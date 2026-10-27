@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Access\Application\LogIn;
+
+use ValorePay\Access\Domain\Admin\AdminRepository;
+use ValorePay\Access\Domain\Admin\Email;
+
+final class LogInHandler
+{
+    public function __construct(
+        private readonly AdminRepository $admins,
+        private readonly PasswordHasher $hasher,
+        private readonly AccessTokenIssuer $tokens,
+    ) {}
+
+    public function handle(LogInCommand $command): IssuedToken
+    {
+        $admin = $this->admins->findByEmail(new Email($command->email));
+
+        if ($admin === null || ! $this->hasher->verify($command->password, $admin->passwordHash())) {
+            throw new InvalidCredentials;
+        }
+
+        return $this->tokens->issueFor($admin->id());
+    }
+}

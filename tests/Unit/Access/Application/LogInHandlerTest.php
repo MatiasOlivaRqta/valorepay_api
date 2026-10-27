@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+use ValorePay\Access\Application\LogIn\AccessTokenIssuer;
+use ValorePay\Access\Application\LogIn\InvalidCredentials;
+use ValorePay\Access\Application\LogIn\IssuedToken;
+use ValorePay\Access\Application\LogIn\LogInCommand;
+use ValorePay\Access\Application\LogIn\LogInHandler;
+use ValorePay\Access\Application\LogIn\PasswordHasher;
+use ValorePay\Access\Domain\Admin\Admin;
+use ValorePay\Access\Domain\Admin\AdminId;
+use ValorePay\Access\Domain\Admin\AdminProfile;
+use ValorePay\Access\Domain\Admin\AdminRepository;
+use ValorePay\Access\Domain\Admin\Email;
+
+beforeEach(function (): void {
+    $admin = new Admin(
+        new AdminId('0199f1d2-6c3a-7b4e-9a2f-3d5c8e1f4a6b'),
+        new AdminProfile('Demo Admin', new Email('admin@valorepay.test')),
+        'hashed:correct-password',
+    );
+
+    $admins = new class(['admin@valorepay.test' => $admin]) implements AdminRepository
+    {
+        /** @param array<string, Admin> $adminsByEmail */
+        public function __construct(private readonly array $adminsByEmail) {}
+
+        public function findByEmail(Email $email): ?Admin
+        {
+            return $this->adminsByEmail[$email->value] ?? null;
+        }
+
+        public function findById(AdminId $id): ?Admin
+        {
+            return null;
+        }
+    };
+
+    $hasher = new class implements PasswordHasher
+    {
+        public function verify(string $plainPassword, string $passwordHash): bool
+        {
+            return $passwordHash === 'hashed:'.$plainPassword;
+        }
+    };
+
+    $tokens = new class implements AccessTokenIssuer
+    {
+        public function issueFor(AdminId $adminId): IssuedToken
+        {
+            return new IssuedToken('token-for-'.$adminId->value, new DateTimeImmutable('2026-10-27 13:00:00'));
+        }
+    };
+
+    $this->handler = new LogInHandler($admins, $hasher, $tokens);
+});
+
+it('issues a token when the password matches', function (): void {
+    $issuedToken = $this->handler->handle(new LogInCommand('admin@valorepay.test', 'correct-password'));
+
+    expect($issuedToken->token)->toBe('token-for-0199f1d2-6c3a-7b4e-9a2f-3d5c8e1f4a6b');
+});
+
+it('throws InvalidCredentials for an unknown email', function (): void {
+    $this->handler->handle(new LogInCommand('unknown@valorepay.test', 'correct-password'));
+})->throws(InvalidCredentials::class);
+
+it('throws InvalidCredentials for a wrong password', function (): void {
+    $this->handler->handle(new LogInCommand('admin@valorepay.test', 'wrong-password'));
+})->throws(InvalidCredentials::class);
