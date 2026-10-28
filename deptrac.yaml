@@ -1,0 +1,34 @@
+deptrac:
+  paths:
+    - ./src
+    - ./app
+  layers:
+    - name: Domain
+      collectors:
+        - type: classNameRegex
+          value: '#^ValorePay\\[^\\]+\\Domain\\#'
+    - name: Application
+      collectors:
+        - type: classNameRegex
+          value: '#^ValorePay\\[^\\]+\\Application\\#'
+    - name: Infrastructure
+      collectors:
+        - type: classNameRegex
+          value: '#^ValorePay\\[^\\]+\\Infrastructure\\#'
+    - name: App
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\#'
+    - name: Framework
+      collectors:
+        - type: classNameRegex
+          value: '#^Illuminate\\#'
+        - type: classNameRegex
+          value: '#^Laravel\\#'
+        - type: classNameRegex
+          value: '#^Symfony\\#'
+  ruleset:
+    Domain: []
+    Application: [Domain]
+    Infrastructure: [Application, Domain, App, Framework]
+    App: [Application, Domain, Infrastructure, Framework]

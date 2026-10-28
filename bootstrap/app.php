@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\ErrorCode;
 use App\Http\Middleware\AssignRequestId;
 use Illuminate\Auth\AuthenticationException;

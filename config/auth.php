@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
 return [
