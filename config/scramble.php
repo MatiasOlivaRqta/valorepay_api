@@ -119,7 +119,7 @@ return [
      * ],
      * ```
      */
-    'servers' => null,
+    'servers' => ['Local' => 'http://127.0.0.1:8000/api/v1'],
 
     /**
      * Determines how Scramble stores the descriptions of enum cases.

@@ -25,9 +25,11 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
         <env name="DB_DATABASE" value="valorepay_test" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <!-- Laravel reads $_SERVER first and Docker sets DB_DATABASE in the container; without these overrides tests would wipe the dev database. -->
         <server name="DB_CONNECTION" value="pgsql" force="true"/>
         <server name="DB_DATABASE" value="valorepay_test" force="true"/>
-        <env name="DB_URL" value=""/>
+        <server name="DB_URL" value="" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
