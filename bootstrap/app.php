@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\ErrorCode;
+use App\Http\ErrorMap;
 use App\Http\Middleware\AssignRequestId;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,40 +36,22 @@ return Application::configure(basePath: dirname(__DIR__))
                 'route' => request()->route()?->uri(),
                 'guard' => $guard->hasUser() ? 'admin' : null,
                 'user_id' => $guard->hasUser() ? $guard->id() : null,
-                'code' => match (true) {
-                    $exception instanceof InvalidCredentials => ErrorCode::InvalidCredentials->value,
-                    $exception instanceof AdminNotFound => ErrorCode::Unauthenticated->value,
-                    default => null,
-                },
+                'code' => ErrorMap::find($exception::class)['code']->value ?? null,
             ];
         });
 
-        $exceptions->render(function (ValidationException $exception): JsonResponse {
-            return new JsonResponse([
-                'message' => 'The given data was invalid.',
-                'data' => null,
-                'errors' => $exception->errors(),
-                'code' => ErrorCode::ValidationError->value,
-            ], 422);
-        });
-
-        $exceptions->render(function (InvalidCredentials $exception): JsonResponse {
-            return new JsonResponse([
-                'message' => 'Invalid credentials.',
-                'data' => null,
-                'code' => ErrorCode::InvalidCredentials->value,
-            ], 401);
-        });
-
-        $exceptions->render(function (AuthenticationException|AdminNotFound $exception): JsonResponse {
-            return new JsonResponse([
-                'message' => 'Unauthenticated.',
-                'data' => null,
-                'code' => ErrorCode::Unauthenticated->value,
-            ], 401);
-        });
-
         $exceptions->render(function (Throwable $exception, Request $request): ?JsonResponse {
+            $error = ErrorMap::find($exception::class);
+
+            if ($error !== null) {
+                return new JsonResponse([
+                    'message' => $error['message'],
+                    'data' => null,
+                    ...($exception instanceof ValidationException ? ['errors' => $exception->errors()] : []),
+                    'code' => $error['code']->value,
+                ], $error['status']);
+            }
+
             if (! $request->is('api/*') || $exception instanceof HttpExceptionInterface) {
                 return null;
             }

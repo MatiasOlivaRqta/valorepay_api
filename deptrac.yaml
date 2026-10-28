@@ -27,6 +27,8 @@ deptrac:
           value: '#^Laravel\\#'
         - type: classNameRegex
           value: '#^Symfony\\#'
+        - type: classNameRegex
+          value: '#^Dedoc\\#'
   ruleset:
     Domain: []
     Application: [Domain]

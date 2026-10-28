@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use ValorePay\Access\Application\LogIn\IssuedToken;
 
+/** @property IssuedToken $resource */
 final class AccessTokenResource extends JsonResource
 {
     /** @return array{token: string, expires_at: string} */

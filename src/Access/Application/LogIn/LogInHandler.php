@@ -15,6 +15,7 @@ final class LogInHandler
         private readonly AccessTokenIssuer $tokens,
     ) {}
 
+    /** @throws InvalidCredentials */
     public function handle(LogInCommand $command): IssuedToken
     {
         $admin = $this->admins->findByEmail(new Email($command->email));

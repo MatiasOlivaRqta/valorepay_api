@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http;
+
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+use ValorePay\Access\Application\GetCurrentAdmin\AdminNotFound;
+use ValorePay\Access\Application\LogIn\InvalidCredentials;
+
+final class ErrorMap
+{
+    /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
+    public const ERRORS = [
+        InvalidCredentials::class => ['status' => 401, 'code' => ErrorCode::InvalidCredentials, 'message' => 'Invalid credentials.'],
+        AuthenticationException::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],
+        AdminNotFound::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],
+        ValidationException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'The given data was invalid.'],
+    ];
+
+    /** @return array{status: int, code: ErrorCode, message: string}|null */
+    public static function find(string $exceptionClass): ?array
+    {
+        foreach (self::ERRORS as $class => $error) {
+            if (is_a($exceptionClass, $class, true)) {
+                return $error;
+            }
+        }
+
+        return null;
+    }
+}
