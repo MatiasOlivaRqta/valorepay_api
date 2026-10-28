@@ -43,6 +43,16 @@ it('returns 401 INVALID_CREDENTIALS for a wrong password', function (): void {
         ]);
 });
 
+it('returns 422 VALIDATION_ERROR when fields are missing', function (): void {
+    $response = $this->postJson('/api/v1/admin/auth/login', []);
+
+    $response->assertUnprocessable()
+        ->assertJsonPath('message', 'The given data was invalid.')
+        ->assertJsonPath('data', null)
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors(['email', 'password']);
+});
+
 it('returns the same 401 INVALID_CREDENTIALS for an unknown email', function (): void {
     $response = $this->postJson('/api/v1/admin/auth/login', [
         'email' => 'unknown@valorepay.test',
