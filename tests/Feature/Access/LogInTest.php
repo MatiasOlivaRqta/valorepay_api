@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
 uses(RefreshDatabase::class);
@@ -51,6 +52,16 @@ it('returns 422 VALIDATION_ERROR when fields are missing', function (): void {
         ->assertJsonPath('data', null)
         ->assertJsonPath('code', 'VALIDATION_ERROR')
         ->assertJsonValidationErrors(['email', 'password']);
+});
+
+it('includes an X-Request-Id header in the response', function (): void {
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'wrong-password',
+    ]);
+
+    $response->assertHeader('X-Request-Id');
+    expect(Str::isUuid($response->headers->get('X-Request-Id')))->toBeTrue();
 });
 
 it('returns the same 401 INVALID_CREDENTIALS for an unknown email', function (): void {

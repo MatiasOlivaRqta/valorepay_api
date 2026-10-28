@@ -17,6 +17,11 @@ final class Admin
         return $this->id;
     }
 
+    public function profile(): AdminProfile
+    {
+        return $this->profile;
+    }
+
     public function passwordHash(): string
     {
         return $this->passwordHash;
