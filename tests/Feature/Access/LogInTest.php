@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    AdminModel::create([
+        'name' => 'Demo Admin',
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+});
+
+it('returns a token that expires in 1 hour for valid credentials', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-10-28 12:00:00 UTC'));
+
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+
+    $response->assertOk()
+        ->assertJsonStructure(['message', 'data' => ['token', 'expires_at']])
+        ->assertJsonPath('data.expires_at', '2026-10-28T13:00:00+00:00');
+    expect($response->json('data.token'))->toBeString()->not->toBeEmpty();
+});
+
+it('returns 401 INVALID_CREDENTIALS for a wrong password', function (): void {
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'wrong-password',
+    ]);
+
+    $response->assertUnauthorized()
+        ->assertExactJson([
+            'message' => 'Invalid credentials.',
+            'data' => null,
+            'code' => 'INVALID_CREDENTIALS',
+        ]);
+});
