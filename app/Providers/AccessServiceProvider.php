@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Access\Application\LogIn\AccessTokenIssuer;
 use ValorePay\Access\Application\LogIn\PasswordHasher;
+use ValorePay\Access\Application\LogOut\AccessTokenRevoker;
 use ValorePay\Access\Domain\Admin\AdminRepository;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\EloquentAdminRepository;
 use ValorePay\Access\Infrastructure\Security\LaravelPasswordHasher;
 use ValorePay\Access\Infrastructure\Security\SanctumAccessTokenIssuer;
+use ValorePay\Access\Infrastructure\Security\SanctumAccessTokenRevoker;
 
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -20,6 +22,7 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->bind(AdminRepository::class, EloquentAdminRepository::class);
         $this->app->bind(PasswordHasher::class, LaravelPasswordHasher::class);
         $this->app->bind(AccessTokenIssuer::class, SanctumAccessTokenIssuer::class);
+        $this->app->bind(AccessTokenRevoker::class, SanctumAccessTokenRevoker::class);
     }
 
     public function boot(): void
