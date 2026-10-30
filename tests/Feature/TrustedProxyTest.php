@@ -26,7 +26,7 @@ function registerClientIpRoute(): void
 
 it('uses the forwarded IP when the request comes from the address in TRUSTED_PROXIES', function (): void {
     $_SERVER['TRUSTED_PROXIES'] = '10.0.0.10';
-    $this->refreshApplication();
+    config(['trustedproxy' => require config_path('trustedproxy.php')]);
     registerClientIpRoute();
 
     $response = $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.10'])
