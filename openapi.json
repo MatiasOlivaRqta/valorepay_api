@@ -143,6 +143,35 @@
                             }
                         }
                     },
+                    "429": {
+                        "description": "Too many login attempts. Try again later.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "TOO_MANY_LOGIN_ATTEMPTS"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "The given data was invalid.",
                         "content": {

@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+use ValorePay\Access\Application\LogIn\AccessTokenIssuer;
+use ValorePay\Access\Application\LogIn\IssuedToken;
+use ValorePay\Access\Application\LogIn\LogInAttemptLimiter;
+use ValorePay\Access\Application\LogIn\LogInCommand;
+use ValorePay\Access\Application\LogIn\LogInHandler;
+use ValorePay\Access\Application\LogIn\PasswordHasher;
+use ValorePay\Access\Application\LogIn\ThrottledLogInHandler;
+use ValorePay\Access\Application\LogIn\TooManyLogInAttempts;
+use ValorePay\Access\Domain\Admin\Admin;
+use ValorePay\Access\Domain\Admin\AdminId;
+use ValorePay\Access\Domain\Admin\AdminRepository;
+use ValorePay\Access\Domain\Admin\Email;
+
+it('does not run the log in while locked out', function (): void {
+    $admins = new class implements AdminRepository
+    {
+        public function findByEmail(Email $email): ?Admin
+        {
+            return null;
+        }
+
+        public function findById(AdminId $id): ?Admin
+        {
+            return null;
+        }
+    };
+
+    $hasher = new class implements PasswordHasher
+    {
+        public int $verifications = 0;
+
+        public function verify(string $plainPassword, string $passwordHash): bool
+        {
+            $this->verifications++;
+
+            return false;
+        }
+    };
+
+    $tokens = new class implements AccessTokenIssuer
+    {
+        public function issueFor(AdminId $adminId): IssuedToken
+        {
+            throw new LogicException('No token should be issued while locked out.');
+        }
+    };
+
+    $lockedOut = new class implements LogInAttemptLimiter
+    {
+        public function isLockedOut(string $email, string $ipAddress): bool
+        {
+            return true;
+        }
+
+        public function recordFailure(string $email, string $ipAddress): void {}
+
+        public function clear(string $email, string $ipAddress): void {}
+    };
+
+    $handler = new ThrottledLogInHandler(new LogInHandler($admins, $hasher, $tokens), $lockedOut);
+
+    expect(fn () => $handler->handle(new LogInCommand('admin@valorepay.test', 'any-password', '203.0.113.7')))
+        ->toThrow(TooManyLogInAttempts::class)
+        ->and($hasher->verifications)->toBe(0);
+});

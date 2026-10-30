@@ -15,6 +15,7 @@ use Psr\Log\LogLevel;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use ValorePay\Access\Application\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Application\LogIn\InvalidCredentials;
+use ValorePay\Access\Application\LogIn\TooManyLogInAttempts;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->level(InvalidCredentials::class, LogLevel::INFO);
+        $exceptions->level(TooManyLogInAttempts::class, LogLevel::INFO);
         $exceptions->level(AdminNotFound::class, LogLevel::INFO);
 
         $exceptions->context(function (Throwable $exception): array {

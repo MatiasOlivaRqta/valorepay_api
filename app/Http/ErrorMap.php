@@ -9,12 +9,14 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 use ValorePay\Access\Application\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Application\LogIn\InvalidCredentials;
+use ValorePay\Access\Application\LogIn\TooManyLogInAttempts;
 
 final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
         InvalidCredentials::class => ['status' => 401, 'code' => ErrorCode::InvalidCredentials, 'message' => 'Invalid credentials.'],
+        TooManyLogInAttempts::class => ['status' => 429, 'code' => ErrorCode::TooManyLogInAttempts, 'message' => 'Too many login attempts. Try again later.'],
         AuthenticationException::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],
         AdminNotFound::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],
         ValidationException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'The given data was invalid.'],

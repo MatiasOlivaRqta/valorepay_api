@@ -59,17 +59,17 @@ beforeEach(function (): void {
 });
 
 it('issues a token when the password matches', function (): void {
-    $issuedToken = $this->handler->handle(new LogInCommand('admin@valorepay.test', 'correct-password'));
+    $issuedToken = $this->handler->handle(new LogInCommand('admin@valorepay.test', 'correct-password', '203.0.113.7'));
 
     expect($issuedToken->token)->toBe('token-for-0199f1d2-6c3a-7b4e-9a2f-3d5c8e1f4a6b');
 });
 
 it('throws InvalidCredentials for an unknown email', function (): void {
-    $this->handler->handle(new LogInCommand('unknown@valorepay.test', 'correct-password'));
+    $this->handler->handle(new LogInCommand('unknown@valorepay.test', 'correct-password', '203.0.113.7'));
 })->throws(InvalidCredentials::class);
 
 it('throws InvalidCredentials for a wrong password', function (): void {
-    $this->handler->handle(new LogInCommand('admin@valorepay.test', 'wrong-password'));
+    $this->handler->handle(new LogInCommand('admin@valorepay.test', 'wrong-password', '203.0.113.7'));
 })->throws(InvalidCredentials::class);
 
 it('verifies a password even when the email is unknown', function (): void {
@@ -86,7 +86,7 @@ it('verifies a password even when the email is unknown', function (): void {
     };
     $handler = new LogInHandler($this->admins, $hasher, $this->tokens);
 
-    expect(fn () => $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password')))
+    expect(fn () => $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password', '203.0.113.7')))
         ->toThrow(InvalidCredentials::class)
         ->and($hasher->verifications)->toBe(1);
 });
@@ -101,5 +101,5 @@ it('rejects an unknown email even if the password matches the hash', function ()
     };
     $handler = new LogInHandler($this->admins, $hasher, $this->tokens);
 
-    $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password'));
+    $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password', '203.0.113.7'));
 })->throws(InvalidCredentials::class);

@@ -75,6 +75,108 @@ it('includes an X-Request-Id header in the response', function (): void {
     expect(Str::isUuid($response->headers->get('X-Request-Id')))->toBeTrue();
 });
 
+it('returns 429 TOO_MANY_LOGIN_ATTEMPTS after 5 failed attempts, even with the correct password', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'admin@valorepay.test',
+            'password' => 'wrong-password',
+        ])->assertUnauthorized();
+    }
+
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+
+    $response->assertTooManyRequests()
+        ->assertExactJson([
+            'message' => 'Too many login attempts. Try again later.',
+            'data' => null,
+            'code' => 'TOO_MANY_LOGIN_ATTEMPTS',
+        ]);
+});
+
+it('locks an email that belongs to no admin with the same response', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'unknown@valorepay.test',
+            'password' => 'any-password',
+        ])->assertUnauthorized();
+    }
+
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'unknown@valorepay.test',
+        'password' => 'any-password',
+    ]);
+
+    $response->assertTooManyRequests()
+        ->assertExactJson([
+            'message' => 'Too many login attempts. Try again later.',
+            'data' => null,
+            'code' => 'TOO_MANY_LOGIN_ATTEMPTS',
+        ]);
+});
+
+it('lets the admin in again once the 5 minutes have passed', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+    $lockedAt = new DateTimeImmutable('2026-10-28 12:00:00 UTC');
+    $this->travelTo($lockedAt);
+    $credentials = ['email' => 'admin@valorepay.test', 'password' => 'correct-password'];
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/admin/auth/login', [...$credentials, 'password' => 'wrong-password'])
+            ->assertUnauthorized();
+    }
+
+    $this->travelTo($lockedAt->modify('+4 minutes 59 seconds'));
+    $this->postJson('/api/v1/admin/auth/login', $credentials)->assertTooManyRequests();
+
+    $this->travelTo($lockedAt->modify('+5 minutes'));
+    $this->postJson('/api/v1/admin/auth/login', $credentials)->assertOk();
+});
+
+it('does not lock the same email from another IP', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'admin@valorepay.test',
+            'password' => 'wrong-password',
+        ])->assertUnauthorized();
+    }
+
+    $response = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+        ->postJson('/api/v1/admin/auth/login', [
+            'email' => 'admin@valorepay.test',
+            'password' => 'correct-password',
+        ]);
+
+    $response->assertOk();
+});
+
+it('starts the count again after a successful login', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+    $credentials = ['email' => 'admin@valorepay.test', 'password' => 'correct-password'];
+
+    foreach (range(1, 4) as $attempt) {
+        $this->postJson('/api/v1/admin/auth/login', [...$credentials, 'password' => 'wrong-password'])
+            ->assertUnauthorized();
+    }
+
+    $this->postJson('/api/v1/admin/auth/login', $credentials)->assertOk();
+
+    foreach (range(1, 4) as $attempt) {
+        $this->postJson('/api/v1/admin/auth/login', [...$credentials, 'password' => 'wrong-password'])
+            ->assertUnauthorized();
+    }
+
+    $this->postJson('/api/v1/admin/auth/login', $credentials)->assertOk();
+});
+
 it('returns the same 401 INVALID_CREDENTIALS for an unknown email', function (): void {
     $response = $this->postJson('/api/v1/admin/auth/login', [
         'email' => 'unknown@valorepay.test',
