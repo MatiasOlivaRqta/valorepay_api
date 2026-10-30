@@ -6,6 +6,8 @@ namespace ValorePay\Access\Domain\Admin;
 
 final class Admin
 {
+    public const UNKNOWN_ADMIN_PASSWORD_HASH = '$2y$12$ek.RZcpPHQobn.n5spU.0uL6m.n9QbkGFOHfmOop.m4Uv3OANMINy';
+
     public function __construct(
         private AdminId $id,
         private AdminProfile $profile,

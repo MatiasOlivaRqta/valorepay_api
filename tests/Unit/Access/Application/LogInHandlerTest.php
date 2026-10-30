@@ -53,6 +53,8 @@ beforeEach(function (): void {
         }
     };
 
+    $this->admins = $admins;
+    $this->tokens = $tokens;
     $this->handler = new LogInHandler($admins, $hasher, $tokens);
 });
 
@@ -68,4 +70,36 @@ it('throws InvalidCredentials for an unknown email', function (): void {
 
 it('throws InvalidCredentials for a wrong password', function (): void {
     $this->handler->handle(new LogInCommand('admin@valorepay.test', 'wrong-password'));
+})->throws(InvalidCredentials::class);
+
+it('verifies a password even when the email is unknown', function (): void {
+    $hasher = new class implements PasswordHasher
+    {
+        public int $verifications = 0;
+
+        public function verify(string $plainPassword, string $passwordHash): bool
+        {
+            $this->verifications++;
+
+            return false;
+        }
+    };
+    $handler = new LogInHandler($this->admins, $hasher, $this->tokens);
+
+    expect(fn () => $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password')))
+        ->toThrow(InvalidCredentials::class)
+        ->and($hasher->verifications)->toBe(1);
+});
+
+it('rejects an unknown email even if the password matches the hash', function (): void {
+    $hasher = new class implements PasswordHasher
+    {
+        public function verify(string $plainPassword, string $passwordHash): bool
+        {
+            return true;
+        }
+    };
+    $handler = new LogInHandler($this->admins, $hasher, $this->tokens);
+
+    $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password'));
 })->throws(InvalidCredentials::class);
