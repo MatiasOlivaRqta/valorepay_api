@@ -54,6 +54,17 @@ it('returns 422 VALIDATION_ERROR when fields are missing', function (): void {
         ->assertJsonValidationErrors(['email', 'password']);
 });
 
+it('returns 422 VALIDATION_ERROR for an email the domain does not accept', function (string $email): void {
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => $email,
+        'password' => 'correct-password',
+    ]);
+
+    $response->assertUnprocessable()
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors(['email']);
+})->with(['a@localhost', 'ñ@valorepay.test']);
+
 it('includes an X-Request-Id header in the response', function (): void {
     $response = $this->postJson('/api/v1/admin/auth/login', [
         'email' => 'admin@valorepay.test',

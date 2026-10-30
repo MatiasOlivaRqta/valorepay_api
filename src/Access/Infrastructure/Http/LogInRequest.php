@@ -17,7 +17,8 @@ final class LogInRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            // Validated with PHP's FILTER_VALIDATE_EMAIL, stricter than RFC 5322 (e.g. rejects a@localhost).
+            'email' => ['required', 'string', 'email:filter'],
             'password' => ['required', 'string'],
         ];
     }
