@@ -6,10 +6,10 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use ValorePay\Access\Application\LogIn\AccessTokenIssuer;
-use ValorePay\Access\Application\LogIn\LogInAttemptLimiter;
-use ValorePay\Access\Application\LogIn\PasswordHasher;
-use ValorePay\Access\Application\LogOut\AccessTokenRevoker;
+use ValorePay\Access\Application\Auth\LogIn\AccessTokenIssuer;
+use ValorePay\Access\Application\Auth\LogIn\LogInAttemptLimiter;
+use ValorePay\Access\Application\Auth\LogIn\PasswordHasher;
+use ValorePay\Access\Application\Auth\LogOut\AccessTokenRevoker;
 use ValorePay\Access\Application\TwoFactor\ConfirmTwoFactorLinking\TwoFactorCodeVerifier;
 use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\TwoFactorEnrollment;
 use ValorePay\Access\Domain\Admin\AdminRepository;

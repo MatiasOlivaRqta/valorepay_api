@@ -40,12 +40,17 @@ final class Admin
 
     public function confirmTwoFactorLinking(): void
     {
+        $this->linkedTwoFactorSecret = $this->pendingTwoFactorSecretToConfirm();
+        $this->pendingTwoFactorSecret = null;
+    }
+
+    public function pendingTwoFactorSecretToConfirm(): string
+    {
         if ($this->pendingTwoFactorSecret === null) {
             throw new TwoFactorNotStarted;
         }
 
-        $this->linkedTwoFactorSecret = $this->pendingTwoFactorSecret;
-        $this->pendingTwoFactorSecret = null;
+        return $this->pendingTwoFactorSecret;
     }
 
     public function pendingTwoFactorSecret(): ?string

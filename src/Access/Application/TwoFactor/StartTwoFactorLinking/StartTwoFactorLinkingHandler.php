@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking;
 
-use ValorePay\Access\Application\GetCurrentAdmin\AdminNotFound;
+use ValorePay\Access\Application\Admin\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminRepository;
 

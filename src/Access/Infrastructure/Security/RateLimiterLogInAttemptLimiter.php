@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Access\Infrastructure\Security;
 
 use Illuminate\Cache\RateLimiter;
-use ValorePay\Access\Application\LogIn\LogInAttemptLimiter;
+use ValorePay\Access\Application\Auth\LogIn\LogInAttemptLimiter;
 
 final class RateLimiterLogInAttemptLimiter implements LogInAttemptLimiter
 {

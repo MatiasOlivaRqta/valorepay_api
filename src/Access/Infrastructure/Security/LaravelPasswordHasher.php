@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Access\Infrastructure\Security;
 
 use Illuminate\Contracts\Hashing\Hasher;
-use ValorePay\Access\Application\LogIn\PasswordHasher;
+use ValorePay\Access\Application\Auth\LogIn\PasswordHasher;
 
 final class LaravelPasswordHasher implements PasswordHasher
 {
