@@ -35,6 +35,8 @@ beforeEach(function (): void {
         {
             return null;
         }
+
+        public function save(Admin $admin): void {}
     };
 
     $hasher = new class implements PasswordHasher

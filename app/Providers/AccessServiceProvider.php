@@ -10,12 +10,15 @@ use ValorePay\Access\Application\LogIn\AccessTokenIssuer;
 use ValorePay\Access\Application\LogIn\LogInAttemptLimiter;
 use ValorePay\Access\Application\LogIn\PasswordHasher;
 use ValorePay\Access\Application\LogOut\AccessTokenRevoker;
+use ValorePay\Access\Application\TwoFactor\ConfirmTwoFactorLinking\TwoFactorCodeVerifier;
+use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\TwoFactorEnrollment;
 use ValorePay\Access\Domain\Admin\AdminRepository;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\EloquentAdminRepository;
 use ValorePay\Access\Infrastructure\Security\LaravelPasswordHasher;
 use ValorePay\Access\Infrastructure\Security\RateLimiterLogInAttemptLimiter;
 use ValorePay\Access\Infrastructure\Security\SanctumAccessTokenIssuer;
 use ValorePay\Access\Infrastructure\Security\SanctumAccessTokenRevoker;
+use ValorePay\Access\Infrastructure\TwoFactor\RobThree\RobThreeTwoFactorAuthenticator;
 
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,8 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->bind(LogInAttemptLimiter::class, RateLimiterLogInAttemptLimiter::class);
         $this->app->bind(AccessTokenIssuer::class, SanctumAccessTokenIssuer::class);
         $this->app->bind(AccessTokenRevoker::class, SanctumAccessTokenRevoker::class);
+        $this->app->bind(TwoFactorEnrollment::class, RobThreeTwoFactorAuthenticator::class);
+        $this->app->bind(TwoFactorCodeVerifier::class, RobThreeTwoFactorAuthenticator::class);
     }
 
     public function boot(): void

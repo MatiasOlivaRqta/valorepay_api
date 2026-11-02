@@ -14,13 +14,17 @@ final class AdminModel extends User
 
     protected $table = 'admins';
 
-    protected $fillable = ['name', 'email', 'password'];
+    protected $fillable = ['name', 'email', 'password', 'two_factor_secret', 'pending_two_factor_secret'];
 
-    protected $hidden = ['password'];
+    protected $hidden = ['password', 'two_factor_secret', 'pending_two_factor_secret'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['password' => 'hashed'];
+        return [
+            'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',
+            'pending_two_factor_secret' => 'encrypted',
+        ];
     }
 }

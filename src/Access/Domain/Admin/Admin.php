@@ -10,6 +10,8 @@ final class Admin
         private AdminId $id,
         private AdminProfile $profile,
         private string $passwordHash,
+        private ?string $pendingTwoFactorSecret = null,
+        private ?string $linkedTwoFactorSecret = null,
     ) {}
 
     public function id(): AdminId
@@ -25,5 +27,39 @@ final class Admin
     public function passwordHash(): string
     {
         return $this->passwordHash;
+    }
+
+    public function startTwoFactorLinking(string $secret): void
+    {
+        if ($this->isTwoFactorEnabled()) {
+            throw new TwoFactorAlreadyEnabled;
+        }
+
+        $this->pendingTwoFactorSecret = $secret;
+    }
+
+    public function confirmTwoFactorLinking(): void
+    {
+        if ($this->pendingTwoFactorSecret === null) {
+            throw new TwoFactorNotStarted;
+        }
+
+        $this->linkedTwoFactorSecret = $this->pendingTwoFactorSecret;
+        $this->pendingTwoFactorSecret = null;
+    }
+
+    public function pendingTwoFactorSecret(): ?string
+    {
+        return $this->pendingTwoFactorSecret;
+    }
+
+    public function isTwoFactorEnabled(): bool
+    {
+        return $this->linkedTwoFactorSecret !== null;
+    }
+
+    public function twoFactorSecret(): ?string
+    {
+        return $this->linkedTwoFactorSecret;
     }
 }
