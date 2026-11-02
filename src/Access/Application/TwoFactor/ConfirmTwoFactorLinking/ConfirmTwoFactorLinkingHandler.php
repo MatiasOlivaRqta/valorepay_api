@@ -7,6 +7,7 @@ namespace ValorePay\Access\Application\TwoFactor\ConfirmTwoFactorLinking;
 use ValorePay\Access\Application\Admin\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminRepository;
+use ValorePay\Access\Domain\Admin\TwoFactorNotStarted;
 
 final class ConfirmTwoFactorLinkingHandler
 {
@@ -15,6 +16,10 @@ final class ConfirmTwoFactorLinkingHandler
         private readonly TwoFactorCodeVerifier $verifier,
     ) {}
 
+    /**
+     * @throws TwoFactorNotStarted
+     * @throws InvalidTwoFactorCode
+     */
     public function handle(ConfirmTwoFactorLinkingCommand $command): void
     {
         $admin = $this->admins->findById(new AdminId($command->adminId));

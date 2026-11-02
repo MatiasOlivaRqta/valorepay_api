@@ -7,6 +7,7 @@ namespace ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking;
 use ValorePay\Access\Application\Admin\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminRepository;
+use ValorePay\Access\Domain\Admin\TwoFactorAlreadyEnabled;
 
 final class StartTwoFactorLinkingHandler
 {
@@ -15,6 +16,7 @@ final class StartTwoFactorLinkingHandler
         private readonly TwoFactorEnrollment $enrollment,
     ) {}
 
+    /** @throws TwoFactorAlreadyEnabled */
     public function handle(StartTwoFactorLinkingCommand $command): string
     {
         $admin = $this->admins->findById(new AdminId($command->adminId));
