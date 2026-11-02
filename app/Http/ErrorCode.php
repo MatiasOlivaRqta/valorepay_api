@@ -6,6 +6,7 @@ namespace App\Http;
 
 enum ErrorCode: string
 {
+    case Forbidden = 'FORBIDDEN';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
     case TooManyLogInAttempts = 'TOO_MANY_LOGIN_ATTEMPTS';

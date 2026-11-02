@@ -8,5 +8,8 @@ use ValorePay\Access\Infrastructure\Http\LogInController;
 use ValorePay\Access\Infrastructure\Http\LogOutController;
 
 Route::post('auth/login', LogInController::class);
-Route::post('auth/logout', LogOutController::class)->middleware('auth:admin');
-Route::get('me', GetCurrentAdminController::class)->middleware('auth:admin');
+
+Route::middleware(['auth:admin', 'abilities:admin'])->group(function (): void {
+    Route::post('auth/logout', LogOutController::class);
+    Route::get('me', GetCurrentAdminController::class);
+});

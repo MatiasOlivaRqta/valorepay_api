@@ -5,12 +5,15 @@ declare(strict_types=1);
 use App\Http\ErrorCode;
 use App\Http\ErrorMap;
 use App\Http\Middleware\AssignRequestId;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Exceptions\MissingAbilityException;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Psr\Log\LogLevel;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use ValorePay\Access\Application\GetCurrentAdmin\AdminNotFound;
@@ -25,11 +28,14 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(AssignRequestId::class);
+        $middleware->alias(['abilities' => CheckAbilities::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->stopIgnoring(AuthorizationException::class);
         $exceptions->level(InvalidCredentials::class, LogLevel::INFO);
         $exceptions->level(TooManyLogInAttempts::class, LogLevel::INFO);
         $exceptions->level(AdminNotFound::class, LogLevel::INFO);
+        $exceptions->level(MissingAbilityException::class, LogLevel::INFO);
 
         $exceptions->context(function (Throwable $exception): array {
             $guard = auth('admin');
@@ -44,6 +50,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (Throwable $exception, Request $request): ?JsonResponse {
             $error = ErrorMap::find($exception::class);
+
+            // Laravel converts AuthorizationException into AccessDeniedHttpException in prepareException() before render callbacks.
+            if ($error === null && ($previous = $exception->getPrevious()) !== null) {
+                $error = ErrorMap::find($previous::class);
+            }
 
             if ($error !== null) {
                 return new JsonResponse([

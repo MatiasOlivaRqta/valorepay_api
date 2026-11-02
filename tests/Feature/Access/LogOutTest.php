@@ -70,3 +70,19 @@ it('returns 401 UNAUTHENTICATED without a token', function (): void {
             'code' => 'UNAUTHENTICATED',
         ]);
 });
+
+it('returns 403 FORBIDDEN and keeps the sessions open for a token without the admin ability', function (): void {
+    $limitedToken = $this->admin->createToken('other', ['other'], now()->addHour())->plainTextToken;
+    $adminToken = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+
+    $this->withToken($limitedToken)->postJson('/api/v1/admin/auth/logout')
+        ->assertForbidden()
+        ->assertExactJson([
+            'message' => 'Forbidden.',
+            'data' => null,
+            'code' => 'FORBIDDEN',
+        ]);
+    app('auth')->forgetGuards();
+
+    $this->withToken($adminToken)->getJson('/api/v1/admin/me')->assertOk();
+});
