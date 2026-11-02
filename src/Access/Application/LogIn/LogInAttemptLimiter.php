@@ -6,9 +6,9 @@ namespace ValorePay\Access\Application\LogIn;
 
 interface LogInAttemptLimiter
 {
-    public function isLockedOut(string $email, string $ipAddress): bool;
+    public function isLockedOut(string $ipAddress): bool;
 
-    public function recordFailure(string $email, string $ipAddress): void;
+    public function recordFailure(string $ipAddress): void;
 
-    public function clear(string $email, string $ipAddress): void;
+    public function clear(string $ipAddress): void;
 }

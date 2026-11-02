@@ -60,14 +60,14 @@ it('does not run the log in while locked out', function (): void {
 
     $lockedOut = new class implements LogInAttemptLimiter
     {
-        public function isLockedOut(string $email, string $ipAddress): bool
+        public function isLockedOut(string $ipAddress): bool
         {
             return true;
         }
 
-        public function recordFailure(string $email, string $ipAddress): void {}
+        public function recordFailure(string $ipAddress): void {}
 
-        public function clear(string $email, string $ipAddress): void {}
+        public function clear(string $ipAddress): void {}
     };
 
     $handler = new ThrottledLogInHandler(new LogInHandler($admins, $hasher, $tokens), $lockedOut);
