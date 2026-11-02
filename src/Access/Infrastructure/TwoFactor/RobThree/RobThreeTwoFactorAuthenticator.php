@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace ValorePay\Access\Infrastructure\TwoFactor\RobThree;
 
 use RobThree\Auth\TwoFactorAuth;
-use ValorePay\Access\Application\TwoFactor\ConfirmTwoFactorLinking\TwoFactorCodeVerifier;
 use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\TwoFactorEnrollment;
+use ValorePay\Access\Application\TwoFactor\TwoFactorCodeVerifier;
 
 final class RobThreeTwoFactorAuthenticator implements TwoFactorCodeVerifier, TwoFactorEnrollment
 {

@@ -11,8 +11,9 @@ use Throwable;
 use ValorePay\Access\Application\Admin\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Application\Auth\LogIn\InvalidCredentials;
 use ValorePay\Access\Application\Auth\LogIn\TooManyLogInAttempts;
-use ValorePay\Access\Application\TwoFactor\ConfirmTwoFactorLinking\InvalidTwoFactorCode;
+use ValorePay\Access\Application\TwoFactor\InvalidTwoFactorCode;
 use ValorePay\Access\Domain\Admin\TwoFactorAlreadyEnabled;
+use ValorePay\Access\Domain\Admin\TwoFactorNotEnabled;
 use ValorePay\Access\Domain\Admin\TwoFactorNotStarted;
 
 final class ErrorMap
@@ -24,6 +25,7 @@ final class ErrorMap
         InvalidTwoFactorCode::class => ['status' => 422, 'code' => ErrorCode::InvalidTwoFactorCode, 'message' => 'Invalid two-factor code.'],
         TooManyLogInAttempts::class => ['status' => 429, 'code' => ErrorCode::TooManyLogInAttempts, 'message' => 'Too many login attempts. Try again later.'],
         TwoFactorAlreadyEnabled::class => ['status' => 409, 'code' => ErrorCode::TwoFactorAlreadyEnabled, 'message' => 'Two-factor authentication is already enabled.'],
+        TwoFactorNotEnabled::class => ['status' => 409, 'code' => ErrorCode::TwoFactorNotEnabled, 'message' => 'Two-factor authentication is not enabled.'],
         TwoFactorNotStarted::class => ['status' => 409, 'code' => ErrorCode::TwoFactorNotStarted, 'message' => 'Two-factor linking was not started.'],
         AuthenticationException::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],
         AdminNotFound::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],

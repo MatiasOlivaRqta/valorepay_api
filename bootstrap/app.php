@@ -19,8 +19,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use ValorePay\Access\Application\Admin\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Application\Auth\LogIn\InvalidCredentials;
 use ValorePay\Access\Application\Auth\LogIn\TooManyLogInAttempts;
-use ValorePay\Access\Application\TwoFactor\ConfirmTwoFactorLinking\InvalidTwoFactorCode;
+use ValorePay\Access\Application\TwoFactor\InvalidTwoFactorCode;
 use ValorePay\Access\Domain\Admin\TwoFactorAlreadyEnabled;
+use ValorePay\Access\Domain\Admin\TwoFactorNotEnabled;
 use ValorePay\Access\Domain\Admin\TwoFactorNotStarted;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->level(InvalidCredentials::class, LogLevel::INFO);
         $exceptions->level(InvalidTwoFactorCode::class, LogLevel::INFO);
         $exceptions->level(TwoFactorAlreadyEnabled::class, LogLevel::INFO);
+        $exceptions->level(TwoFactorNotEnabled::class, LogLevel::INFO);
         $exceptions->level(TwoFactorNotStarted::class, LogLevel::INFO);
         $exceptions->level(TooManyLogInAttempts::class, LogLevel::INFO);
         $exceptions->level(AdminNotFound::class, LogLevel::INFO);

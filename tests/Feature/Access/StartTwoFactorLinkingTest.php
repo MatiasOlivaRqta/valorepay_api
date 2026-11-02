@@ -16,7 +16,7 @@ beforeEach(function (): void {
 });
 
 it('returns a QR code for an admin without two-factor', function (): void {
-    $token = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+    $token = $this->admin->createToken('two-factor', ['two-factor'], now()->addMinutes(10))->plainTextToken;
 
     $response = $this->withToken($token)->postJson('/api/v1/admin/two-factor');
 
@@ -30,7 +30,7 @@ it('returns a QR code for an admin without two-factor', function (): void {
 
 it('returns 409 TWO_FACTOR_ALREADY_ENABLED when already enabled', function (): void {
     $this->admin->update(['two_factor_secret' => 'JBSWY3DPEHPK3PXP']);
-    $token = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+    $token = $this->admin->createToken('two-factor', ['two-factor'], now()->addMinutes(10))->plainTextToken;
 
     $response = $this->withToken($token)->postJson('/api/v1/admin/two-factor');
 
@@ -40,5 +40,14 @@ it('returns 409 TWO_FACTOR_ALREADY_ENABLED when already enabled', function (): v
             'data' => null,
             'code' => 'TWO_FACTOR_ALREADY_ENABLED',
         ]);
+    expect($this->admin->fresh()->pending_two_factor_secret)->toBeNull();
+});
+
+it('returns 403 FORBIDDEN with an admin token', function (): void {
+    $token = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+
+    $this->withToken($token)->postJson('/api/v1/admin/two-factor')
+        ->assertForbidden()
+        ->assertJsonPath('code', 'FORBIDDEN');
     expect($this->admin->fresh()->pending_two_factor_secret)->toBeNull();
 });

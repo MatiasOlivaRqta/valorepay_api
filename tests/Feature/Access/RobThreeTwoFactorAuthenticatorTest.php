@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use ValorePay\Access\Application\TwoFactor\ConfirmTwoFactorLinking\TwoFactorCodeVerifier;
 use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\TwoFactorEnrollment;
+use ValorePay\Access\Application\TwoFactor\TwoFactorCodeVerifier;
 
 it('builds an SVG QR code data URI for a new base32 secret', function (): void {
     $enrollment = app(TwoFactorEnrollment::class);
