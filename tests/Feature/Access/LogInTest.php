@@ -139,7 +139,7 @@ it('lets the admin in again once the 5 minutes have passed', function (): void {
     $this->postJson('/api/v1/admin/auth/login', $credentials)->assertOk();
 });
 
-it('does not lock the same email from another IP', function (): void {
+it('does not lock another client IP', function (): void {
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
 
     foreach (range(1, 5) as $attempt) {
@@ -204,5 +204,28 @@ it('returns 401 INVALID_CREDENTIALS for an unknown email with the Argon driver',
             'message' => 'Invalid credentials.',
             'data' => null,
             'code' => 'INVALID_CREDENTIALS',
+        ]);
+});
+
+it('locks the client IP after 5 failures with different emails, even with the correct credentials', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => "unknown{$attempt}@valorepay.test",
+            'password' => 'any-password',
+        ])->assertUnauthorized();
+    }
+
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+
+    $response->assertTooManyRequests()
+        ->assertExactJson([
+            'message' => 'Too many login attempts. Try again later.',
+            'data' => null,
+            'code' => 'TOO_MANY_LOGIN_ATTEMPTS',
         ]);
 });

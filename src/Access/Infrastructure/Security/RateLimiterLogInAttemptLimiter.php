@@ -15,23 +15,23 @@ final class RateLimiterLogInAttemptLimiter implements LogInAttemptLimiter
 
     public function __construct(private readonly RateLimiter $rateLimiter) {}
 
-    public function isLockedOut(string $email, string $ipAddress): bool
+    public function isLockedOut(string $ipAddress): bool
     {
-        return $this->rateLimiter->tooManyAttempts($this->key($email, $ipAddress), self::MAX_ATTEMPTS);
+        return $this->rateLimiter->tooManyAttempts($this->key($ipAddress), self::MAX_ATTEMPTS);
     }
 
-    public function recordFailure(string $email, string $ipAddress): void
+    public function recordFailure(string $ipAddress): void
     {
-        $this->rateLimiter->hit($this->key($email, $ipAddress), self::DECAY_SECONDS);
+        $this->rateLimiter->hit($this->key($ipAddress), self::DECAY_SECONDS);
     }
 
-    public function clear(string $email, string $ipAddress): void
+    public function clear(string $ipAddress): void
     {
-        $this->rateLimiter->clear($this->key($email, $ipAddress));
+        $this->rateLimiter->clear($this->key($ipAddress));
     }
 
-    private function key(string $email, string $ipAddress): string
+    private function key(string $ipAddress): string
     {
-        return 'admin-login:'.hash('sha256', $email.'|'.$ipAddress);
+        return 'admin-login:'.hash('sha256', $ipAddress);
     }
 }

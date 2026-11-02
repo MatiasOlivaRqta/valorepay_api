@@ -17,19 +17,19 @@ final class ThrottledLogInHandler
      */
     public function handle(LogInCommand $command): IssuedToken
     {
-        if ($this->attempts->isLockedOut($command->email, $command->ipAddress)) {
+        if ($this->attempts->isLockedOut($command->ipAddress)) {
             throw new TooManyLogInAttempts;
         }
 
         try {
             $token = $this->logIn->handle($command);
         } catch (InvalidCredentials $exception) {
-            $this->attempts->recordFailure($command->email, $command->ipAddress);
+            $this->attempts->recordFailure($command->ipAddress);
 
             throw $exception;
         }
 
-        $this->attempts->clear($command->email, $command->ipAddress);
+        $this->attempts->clear($command->ipAddress);
 
         return $token;
     }
