@@ -33,11 +33,20 @@ it('does not run the log in while locked out', function (): void {
     {
         public int $verifications = 0;
 
+        public int $hashes = 0;
+
         public function verify(string $plainPassword, string $passwordHash): bool
         {
             $this->verifications++;
 
             return false;
+        }
+
+        public function hash(string $plainPassword): string
+        {
+            $this->hashes++;
+
+            return 'hashed:'.$plainPassword;
         }
     };
 
@@ -65,5 +74,6 @@ it('does not run the log in while locked out', function (): void {
 
     expect(fn () => $handler->handle(new LogInCommand('admin@valorepay.test', 'any-password', '203.0.113.7')))
         ->toThrow(TooManyLogInAttempts::class)
-        ->and($hasher->verifications)->toBe(0);
+        ->and($hasher->verifications)->toBe(0)
+        ->and($hasher->hashes)->toBe(0);
 });

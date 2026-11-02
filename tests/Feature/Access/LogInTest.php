@@ -190,3 +190,19 @@ it('returns the same 401 INVALID_CREDENTIALS for an unknown email', function ():
             'code' => 'INVALID_CREDENTIALS',
         ]);
 });
+
+it('returns 401 INVALID_CREDENTIALS for an unknown email with the Argon driver', function (): void {
+    config(['hashing.driver' => 'argon2id']);
+
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'unknown@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+
+    $response->assertUnauthorized()
+        ->assertExactJson([
+            'message' => 'Invalid credentials.',
+            'data' => null,
+            'code' => 'INVALID_CREDENTIALS',
+        ]);
+});

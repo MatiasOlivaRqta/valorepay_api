@@ -43,6 +43,11 @@ beforeEach(function (): void {
         {
             return $passwordHash === 'hashed:'.$plainPassword;
         }
+
+        public function hash(string $plainPassword): string
+        {
+            return 'hashed:'.$plainPassword;
+        }
     };
 
     $tokens = new class implements AccessTokenIssuer
@@ -72,10 +77,12 @@ it('throws InvalidCredentials for a wrong password', function (): void {
     $this->handler->handle(new LogInCommand('admin@valorepay.test', 'wrong-password', '203.0.113.7'));
 })->throws(InvalidCredentials::class);
 
-it('verifies a password even when the email is unknown', function (): void {
+it('hashes the password and verifies nothing when the email is unknown', function (): void {
     $hasher = new class implements PasswordHasher
     {
         public int $verifications = 0;
+
+        public int $hashes = 0;
 
         public function verify(string $plainPassword, string $passwordHash): bool
         {
@@ -83,12 +90,20 @@ it('verifies a password even when the email is unknown', function (): void {
 
             return false;
         }
+
+        public function hash(string $plainPassword): string
+        {
+            $this->hashes++;
+
+            return 'hashed:'.$plainPassword;
+        }
     };
     $handler = new LogInHandler($this->admins, $hasher, $this->tokens);
 
     expect(fn () => $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password', '203.0.113.7')))
         ->toThrow(InvalidCredentials::class)
-        ->and($hasher->verifications)->toBe(1);
+        ->and($hasher->hashes)->toBe(1)
+        ->and($hasher->verifications)->toBe(0);
 });
 
 it('rejects an unknown email even if the password matches the hash', function (): void {
@@ -97,6 +112,11 @@ it('rejects an unknown email even if the password matches the hash', function ()
         public function verify(string $plainPassword, string $passwordHash): bool
         {
             return true;
+        }
+
+        public function hash(string $plainPassword): string
+        {
+            return 'hashed:'.$plainPassword;
         }
     };
     $handler = new LogInHandler($this->admins, $hasher, $this->tokens);

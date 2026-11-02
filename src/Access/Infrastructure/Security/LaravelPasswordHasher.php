@@ -11,6 +11,11 @@ final class LaravelPasswordHasher implements PasswordHasher
 {
     public function __construct(private readonly Hasher $hasher) {}
 
+    public function hash(string $plainPassword): string
+    {
+        return $this->hasher->make($plainPassword);
+    }
+
     public function verify(string $plainPassword, string $passwordHash): bool
     {
         return $this->hasher->check($plainPassword, $passwordHash);
