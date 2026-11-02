@@ -55,3 +55,16 @@ it('returns 401 UNAUTHENTICATED for an expired token', function (): void {
             'code' => 'UNAUTHENTICATED',
         ]);
 });
+
+it('returns 403 FORBIDDEN for a token without the admin ability', function (): void {
+    $token = $this->admin->createToken('other', ['other'], now()->addHour())->plainTextToken;
+
+    $response = $this->withToken($token)->getJson('/api/v1/admin/me');
+
+    $response->assertForbidden()
+        ->assertExactJson([
+            'message' => 'Forbidden.',
+            'data' => null,
+            'code' => 'FORBIDDEN',
+        ]);
+});

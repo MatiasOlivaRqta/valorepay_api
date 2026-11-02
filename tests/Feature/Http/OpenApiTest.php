@@ -29,6 +29,8 @@ it('documents the error responses with the API envelope and their code', functio
     'login with invalid credentials' => ['/admin/auth/login', 'post', '401', 'INVALID_CREDENTIALS'],
     'login with invalid input' => ['/admin/auth/login', 'post', '422', 'VALIDATION_ERROR'],
     'me without a valid session' => ['/admin/me', 'get', '401', 'UNAUTHENTICATED'],
+    'me with a token without the admin ability' => ['/admin/me', 'get', '403', 'FORBIDDEN'],
+    'logout with a token without the admin ability' => ['/admin/auth/logout', 'post', '403', 'FORBIDDEN'],
 ]);
 
 it('documents the validation errors by field', function (): void {
