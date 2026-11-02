@@ -15,12 +15,12 @@ final class LogInController
 
     public function __invoke(LogInRequest $request): JsonResponse
     {
-        $token = $this->handler->handle(new LogInCommand(
+        $result = $this->handler->handle(new LogInCommand(
             (string) $request->validated('email'),
             (string) $request->validated('password'),
             (string) $request->ip(),
         ));
 
-        return ApiResponse::success('Logged in.', new AccessTokenResource($token));
+        return ApiResponse::success('Two-factor authentication required.', new LogInResource($result));
     }
 }

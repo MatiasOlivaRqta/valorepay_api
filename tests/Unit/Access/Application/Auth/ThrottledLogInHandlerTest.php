@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use ValorePay\Access\Application\Auth\LogIn\AccessTokenIssuer;
 use ValorePay\Access\Application\Auth\LogIn\IssuedToken;
 use ValorePay\Access\Application\Auth\LogIn\LogInAttemptLimiter;
 use ValorePay\Access\Application\Auth\LogIn\LogInCommand;
@@ -10,6 +9,7 @@ use ValorePay\Access\Application\Auth\LogIn\LogInHandler;
 use ValorePay\Access\Application\Auth\LogIn\PasswordHasher;
 use ValorePay\Access\Application\Auth\LogIn\ThrottledLogInHandler;
 use ValorePay\Access\Application\Auth\LogIn\TooManyLogInAttempts;
+use ValorePay\Access\Application\Auth\LogIn\TwoFactorTokens;
 use ValorePay\Access\Domain\Admin\Admin;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminRepository;
@@ -52,12 +52,14 @@ it('does not run the log in while locked out', function (): void {
         }
     };
 
-    $tokens = new class implements AccessTokenIssuer
+    $tokens = new class implements TwoFactorTokens
     {
         public function issueFor(AdminId $adminId): IssuedToken
         {
             throw new LogicException('No token should be issued while locked out.');
         }
+
+        public function revokeFor(AdminId $adminId): void {}
     };
 
     $lockedOut = new class implements LogInAttemptLimiter

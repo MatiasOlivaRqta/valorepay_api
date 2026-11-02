@@ -58,7 +58,7 @@ it('documents the success data with its resource schema', function (string $path
 
     expect($data['properties'] ?? [])->toHaveKeys($fields);
 })->with([
-    'login' => ['/admin/auth/login', 'post', ['token', 'expires_at']],
+    'login' => ['/admin/auth/login', 'post', ['two_factor', 'token', 'expires_at']],
     'me' => ['/admin/me', 'get', ['id', 'name', 'email']],
     'start two-factor' => ['/admin/two-factor', 'post', ['qr_code']],
 ]);

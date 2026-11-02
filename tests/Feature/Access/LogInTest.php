@@ -16,7 +16,7 @@ beforeEach(function (): void {
     ]);
 });
 
-it('returns a token that expires in 1 hour for valid credentials', function (): void {
+it('returns a limited token that expires in 10 minutes with the setup step', function (): void {
     $this->travelTo(new DateTimeImmutable('2026-10-28 12:00:00 UTC'));
 
     $response = $this->postJson('/api/v1/admin/auth/login', [
@@ -25,9 +25,33 @@ it('returns a token that expires in 1 hour for valid credentials', function (): 
     ]);
 
     $response->assertOk()
-        ->assertJsonStructure(['message', 'data' => ['token', 'expires_at']])
-        ->assertJsonPath('data.expires_at', '2026-10-28T13:00:00+00:00');
+        ->assertJsonPath('message', 'Two-factor authentication required.')
+        ->assertJsonPath('data.two_factor', 'setup')
+        ->assertJsonPath('data.expires_at', '2026-10-28T12:10:00+00:00');
     expect($response->json('data.token'))->toBeString()->not->toBeEmpty();
+});
+
+it('returns the challenge step for an admin with two-factor', function (): void {
+    AdminModel::query()->where('email', 'admin@valorepay.test')->first()
+        ->update(['two_factor_secret' => 'JBSWY3DPEHPK3PXP']);
+
+    $response = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+
+    $response->assertOk()->assertJsonPath('data.two_factor', 'challenge');
+});
+
+it('does not let the limited token access the panel', function (): void {
+    $token = $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ])->json('data.token');
+
+    $this->withToken($token)->getJson('/api/v1/admin/me')
+        ->assertForbidden()
+        ->assertJsonPath('code', 'FORBIDDEN');
 });
 
 it('returns 401 INVALID_CREDENTIALS for a wrong password', function (): void {

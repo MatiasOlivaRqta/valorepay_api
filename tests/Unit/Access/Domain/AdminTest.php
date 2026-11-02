@@ -7,6 +7,7 @@ use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminProfile;
 use ValorePay\Access\Domain\Admin\Email;
 use ValorePay\Access\Domain\Admin\TwoFactorAlreadyEnabled;
+use ValorePay\Access\Domain\Admin\TwoFactorNotEnabled;
 use ValorePay\Access\Domain\Admin\TwoFactorNotStarted;
 
 beforeEach(function (): void {
@@ -43,3 +44,16 @@ it('refuses to start a linking when two-factor is already enabled', function ():
 
     $this->admin->startTwoFactorLinking('KRSXG5CTMVRXEZLU');
 })->throws(TwoFactorAlreadyEnabled::class);
+
+it('returns the linked secret to verify', function (): void {
+    $this->admin->startTwoFactorLinking('JBSWY3DPEHPK3PXP');
+    $this->admin->confirmTwoFactorLinking();
+
+    expect($this->admin->twoFactorSecretToVerify())->toBe('JBSWY3DPEHPK3PXP');
+});
+
+it('refuses to verify when two-factor is not enabled', function (): void {
+    $this->admin->startTwoFactorLinking('JBSWY3DPEHPK3PXP');
+
+    $this->admin->twoFactorSecretToVerify();
+})->throws(TwoFactorNotEnabled::class);

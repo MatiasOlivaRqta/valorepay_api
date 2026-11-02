@@ -12,11 +12,11 @@ final class LogInHandler
     public function __construct(
         private readonly AdminRepository $admins,
         private readonly PasswordHasher $hasher,
-        private readonly AccessTokenIssuer $tokens,
+        private readonly TwoFactorTokens $twoFactorTokens,
     ) {}
 
     /** @throws InvalidCredentials */
-    public function handle(LogInCommand $command): IssuedToken
+    public function handle(LogInCommand $command): LogInResult
     {
         $admin = $this->admins->findByEmail(new Email($command->email));
 
@@ -35,6 +35,9 @@ final class LogInHandler
             throw new InvalidCredentials;
         }
 
-        return $this->tokens->issueFor($admin->id());
+        return new LogInResult(
+            $admin->isTwoFactorEnabled() ? TwoFactorStep::Challenge : TwoFactorStep::Setup,
+            $this->twoFactorTokens->issueFor($admin->id()),
+        );
     }
 }

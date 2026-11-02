@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-use ValorePay\Access\Application\Auth\LogIn\AccessTokenIssuer;
 use ValorePay\Access\Application\Auth\LogIn\InvalidCredentials;
 use ValorePay\Access\Application\Auth\LogIn\IssuedToken;
 use ValorePay\Access\Application\Auth\LogIn\LogInCommand;
 use ValorePay\Access\Application\Auth\LogIn\LogInHandler;
 use ValorePay\Access\Application\Auth\LogIn\PasswordHasher;
+use ValorePay\Access\Application\Auth\LogIn\TwoFactorStep;
+use ValorePay\Access\Application\Auth\LogIn\TwoFactorTokens;
 use ValorePay\Access\Domain\Admin\Admin;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminProfile;
@@ -20,8 +21,14 @@ beforeEach(function (): void {
         new AdminProfile('Demo Admin', new Email('admin@valorepay.test')),
         'hashed:correct-password',
     );
+    $adminWithTwoFactor = new Admin(
+        new AdminId('0199f1d2-7d4b-7c5f-8b3a-4e6d9f2a5b7c'),
+        new AdminProfile('Secure Admin', new Email('secure@valorepay.test')),
+        'hashed:correct-password',
+        linkedTwoFactorSecret: 'JBSWY3DPEHPK3PXP',
+    );
 
-    $admins = new class(['admin@valorepay.test' => $admin]) implements AdminRepository
+    $admins = new class(['admin@valorepay.test' => $admin, 'secure@valorepay.test' => $adminWithTwoFactor]) implements AdminRepository
     {
         /** @param array<string, Admin> $adminsByEmail */
         public function __construct(private readonly array $adminsByEmail) {}
@@ -52,12 +59,14 @@ beforeEach(function (): void {
         }
     };
 
-    $tokens = new class implements AccessTokenIssuer
+    $tokens = new class implements TwoFactorTokens
     {
         public function issueFor(AdminId $adminId): IssuedToken
         {
-            return new IssuedToken('token-for-'.$adminId->value, new DateTimeImmutable('2026-10-27 13:00:00'));
+            return new IssuedToken('two-factor-token-for-'.$adminId->value, new DateTimeImmutable('2026-10-27 12:10:00'));
         }
+
+        public function revokeFor(AdminId $adminId): void {}
     };
 
     $this->admins = $admins;
@@ -65,10 +74,18 @@ beforeEach(function (): void {
     $this->handler = new LogInHandler($admins, $hasher, $tokens);
 });
 
-it('issues a token when the password matches', function (): void {
-    $issuedToken = $this->handler->handle(new LogInCommand('admin@valorepay.test', 'correct-password', '203.0.113.7'));
+it('returns the setup step and a limited token for an admin without two-factor', function (): void {
+    $result = $this->handler->handle(new LogInCommand('admin@valorepay.test', 'correct-password', '203.0.113.7'));
 
-    expect($issuedToken->token)->toBe('token-for-0199f1d2-6c3a-7b4e-9a2f-3d5c8e1f4a6b');
+    expect($result->step)->toBe(TwoFactorStep::Setup)
+        ->and($result->token->token)->toBe('two-factor-token-for-0199f1d2-6c3a-7b4e-9a2f-3d5c8e1f4a6b');
+});
+
+it('returns the challenge step and a limited token for an admin with two-factor', function (): void {
+    $result = $this->handler->handle(new LogInCommand('secure@valorepay.test', 'correct-password', '203.0.113.7'));
+
+    expect($result->step)->toBe(TwoFactorStep::Challenge)
+        ->and($result->token->token)->toBe('two-factor-token-for-0199f1d2-7d4b-7c5f-8b3a-4e6d9f2a5b7c');
 });
 
 it('throws InvalidCredentials for an unknown email', function (): void {

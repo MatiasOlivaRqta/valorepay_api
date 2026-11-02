@@ -67,4 +67,13 @@ final class Admin
     {
         return $this->linkedTwoFactorSecret;
     }
+
+    public function twoFactorSecretToVerify(): string
+    {
+        if ($this->linkedTwoFactorSecret === null) {
+            throw new TwoFactorNotEnabled;
+        }
+
+        return $this->linkedTwoFactorSecret;
+    }
 }

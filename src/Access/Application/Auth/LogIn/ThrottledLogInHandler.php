@@ -15,7 +15,7 @@ final class ThrottledLogInHandler
      * @throws InvalidCredentials
      * @throws TooManyLogInAttempts
      */
-    public function handle(LogInCommand $command): IssuedToken
+    public function handle(LogInCommand $command): LogInResult
     {
         if ($this->attempts->isLockedOut($command->ipAddress)) {
             throw new TooManyLogInAttempts;
