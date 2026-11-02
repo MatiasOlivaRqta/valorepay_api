@@ -22,6 +22,15 @@ final class EloquentAdminRepository implements AdminRepository
         return $this->toDomain(AdminModel::query()->find($id->value));
     }
 
+    public function save(Admin $admin): void
+    {
+        $model = AdminModel::query()->findOrFail($admin->id()->value);
+        $model->update([
+            'two_factor_secret' => $admin->twoFactorSecret(),
+            'pending_two_factor_secret' => $admin->pendingTwoFactorSecret(),
+        ]);
+    }
+
     private function toDomain(?AdminModel $model): ?Admin
     {
         if ($model === null) {
@@ -32,6 +41,8 @@ final class EloquentAdminRepository implements AdminRepository
             new AdminId($model->id),
             new AdminProfile($model->name, new Email($model->email)),
             $model->password,
+            pendingTwoFactorSecret: $model->pending_two_factor_secret,
+            linkedTwoFactorSecret: $model->two_factor_secret,
         );
     }
 }

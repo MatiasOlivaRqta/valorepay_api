@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Access\Infrastructure\Http\TwoFactor;
+
+use App\Http\ApiResponse;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
+use ValorePay\Access\Application\TwoFactor\VerifyTwoFactorChallenge\VerifyTwoFactorChallengeCommand;
+use ValorePay\Access\Application\TwoFactor\VerifyTwoFactorChallenge\VerifyTwoFactorChallengeHandler;
+use ValorePay\Access\Infrastructure\Http\Auth\AccessTokenResource;
+
+final class VerifyTwoFactorChallengeController
+{
+    public function __construct(private readonly VerifyTwoFactorChallengeHandler $handler) {}
+
+    public function __invoke(VerifyTwoFactorChallengeRequest $request): JsonResponse
+    {
+        $authenticatedAdmin = $request->user('admin') ?? throw new AuthenticationException;
+
+        $token = $this->handler->handle(new VerifyTwoFactorChallengeCommand(
+            (string) $authenticatedAdmin->getAuthIdentifier(),
+            (string) $request->validated('code'),
+        ));
+
+        return ApiResponse::success('Logged in.', new AccessTokenResource($token));
+    }
+}

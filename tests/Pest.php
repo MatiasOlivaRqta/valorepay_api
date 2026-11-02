@@ -49,3 +49,13 @@ function something()
 {
     // ..
 }
+
+// Raw key of the base32 secret JBSWY3DPEHPK3PXP, so the expected code is computed without the adapter (RFC 6238).
+function totpCodeForDemoSecret(int $timeStep): string
+{
+    $hmac = hash_hmac('sha1', pack('J', $timeStep), "Hello!\xDE\xAD\xBE\xEF", true);
+    $offset = ord($hmac[19]) & 0x0F;
+    $value = unpack('N', substr($hmac, $offset, 4))[1] & 0x7FFFFFFF;
+
+    return str_pad((string) ($value % 1_000_000), 6, '0', STR_PAD_LEFT);
+}

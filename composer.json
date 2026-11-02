@@ -8,9 +8,11 @@
     "require": {
         "php": "^8.3",
         "dedoc/scramble": "^0.13.51",
+        "endroid/qr-code": "^6.0",
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
-        "laravel/tinker": "^2.10.1"
+        "laravel/tinker": "^2.10.1",
+        "robthree/twofactorauth": "^3.0"
     },
     "require-dev": {
         "deptrac/deptrac": "^4.7",
