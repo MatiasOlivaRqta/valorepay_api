@@ -11,6 +11,7 @@ use Throwable;
 use ValorePay\Access\Application\GetCurrentAdmin\AdminNotFound;
 use ValorePay\Access\Application\LogIn\InvalidCredentials;
 use ValorePay\Access\Application\LogIn\TooManyLogInAttempts;
+use ValorePay\Access\Domain\Admin\TwoFactorAlreadyEnabled;
 
 final class ErrorMap
 {
@@ -19,6 +20,7 @@ final class ErrorMap
         MissingAbilityException::class => ['status' => 403, 'code' => ErrorCode::Forbidden, 'message' => 'Forbidden.'],
         InvalidCredentials::class => ['status' => 401, 'code' => ErrorCode::InvalidCredentials, 'message' => 'Invalid credentials.'],
         TooManyLogInAttempts::class => ['status' => 429, 'code' => ErrorCode::TooManyLogInAttempts, 'message' => 'Too many login attempts. Try again later.'],
+        TwoFactorAlreadyEnabled::class => ['status' => 409, 'code' => ErrorCode::TwoFactorAlreadyEnabled, 'message' => 'Two-factor authentication is already enabled.'],
         AuthenticationException::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],
         AdminNotFound::class => ['status' => 401, 'code' => ErrorCode::Unauthenticated, 'message' => 'Unauthenticated.'],
         ValidationException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'The given data was invalid.'],

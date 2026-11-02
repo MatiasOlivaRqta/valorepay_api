@@ -10,6 +10,7 @@ enum ErrorCode: string
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
     case TooManyLogInAttempts = 'TOO_MANY_LOGIN_ATTEMPTS';
+    case TwoFactorAlreadyEnabled = 'TWO_FACTOR_ALREADY_ENABLED';
     case Unauthenticated = 'UNAUTHENTICATED';
     case ValidationError = 'VALIDATION_ERROR';
 }
