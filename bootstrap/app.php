@@ -18,14 +18,14 @@ use Laravel\Sanctum\Exceptions\MissingAbilityException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Psr\Log\LogLevel;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
-use ValorePay\Access\Application\Admin\GetCurrentAdmin\AdminNotFound;
-use ValorePay\Access\Application\Auth\LogIn\InvalidCredentials;
-use ValorePay\Access\Application\Auth\LogIn\TooManyLogInAttempts;
-use ValorePay\Access\Application\TwoFactor\InvalidTwoFactorCode;
-use ValorePay\Access\Application\TwoFactor\VerifyTwoFactorChallenge\TooManyTwoFactorAttempts;
-use ValorePay\Access\Domain\Admin\TwoFactorAlreadyEnabled;
-use ValorePay\Access\Domain\Admin\TwoFactorNotEnabled;
-use ValorePay\Access\Domain\Admin\TwoFactorNotStarted;
+use ValorePay\Access\Application\Exceptions\InvalidTwoFactorCodeException;
+use ValorePay\Access\Application\GetCurrentAdmin\AdminNotFoundException;
+use ValorePay\Access\Application\LogIn\InvalidCredentialsException;
+use ValorePay\Access\Application\LogIn\TooManyLogInAttemptsException;
+use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemptsException;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -40,14 +40,14 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->stopIgnoring(AuthorizationException::class);
-        $exceptions->level(InvalidCredentials::class, LogLevel::INFO);
-        $exceptions->level(InvalidTwoFactorCode::class, LogLevel::INFO);
-        $exceptions->level(TwoFactorAlreadyEnabled::class, LogLevel::INFO);
-        $exceptions->level(TwoFactorNotEnabled::class, LogLevel::INFO);
-        $exceptions->level(TwoFactorNotStarted::class, LogLevel::INFO);
-        $exceptions->level(TooManyLogInAttempts::class, LogLevel::INFO);
-        $exceptions->level(TooManyTwoFactorAttempts::class, LogLevel::INFO);
-        $exceptions->level(AdminNotFound::class, LogLevel::INFO);
+        $exceptions->level(InvalidCredentialsException::class, LogLevel::INFO);
+        $exceptions->level(InvalidTwoFactorCodeException::class, LogLevel::INFO);
+        $exceptions->level(TwoFactorAlreadyEnabledException::class, LogLevel::INFO);
+        $exceptions->level(TwoFactorNotEnabledException::class, LogLevel::INFO);
+        $exceptions->level(TwoFactorNotStartedException::class, LogLevel::INFO);
+        $exceptions->level(TooManyLogInAttemptsException::class, LogLevel::INFO);
+        $exceptions->level(TooManyTwoFactorAttemptsException::class, LogLevel::INFO);
+        $exceptions->level(AdminNotFoundException::class, LogLevel::INFO);
         $exceptions->level(MissingAbilityException::class, LogLevel::INFO);
 
         $exceptions->context(function (Throwable $exception): array {

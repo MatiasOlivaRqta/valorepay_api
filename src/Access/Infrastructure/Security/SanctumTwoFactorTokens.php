@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace ValorePay\Access\Infrastructure\Security;
 
 use Laravel\Sanctum\PersonalAccessToken;
-use ValorePay\Access\Application\Auth\LogIn\IssuedToken;
-use ValorePay\Access\Application\Auth\LogIn\TwoFactorTokens;
+use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
+use ValorePay\Access\Application\LogIn\IssuedToken;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
-final class SanctumTwoFactorTokens implements TwoFactorTokens
+final class SanctumTwoFactorTokens implements TwoFactorTokensInterface
 {
     private const EXPIRATION_MINUTES = 10;
 

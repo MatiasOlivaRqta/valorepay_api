@@ -7,8 +7,8 @@ namespace ValorePay\Access\Infrastructure\Http\TwoFactor;
 use App\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
-use ValorePay\Access\Application\TwoFactor\VerifyTwoFactorChallenge\ThrottledVerifyTwoFactorChallengeHandler;
-use ValorePay\Access\Application\TwoFactor\VerifyTwoFactorChallenge\VerifyTwoFactorChallengeCommand;
+use ValorePay\Access\Application\VerifyTwoFactorChallenge\ThrottledVerifyTwoFactorChallengeHandler;
+use ValorePay\Access\Application\VerifyTwoFactorChallenge\VerifyTwoFactorChallengeCommand;
 use ValorePay\Access\Infrastructure\Http\Auth\AccessTokenResource;
 
 final class VerifyTwoFactorChallengeController

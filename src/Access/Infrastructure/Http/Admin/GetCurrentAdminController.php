@@ -8,8 +8,8 @@ use App\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use ValorePay\Access\Application\Admin\GetCurrentAdmin\GetCurrentAdminCommand;
-use ValorePay\Access\Application\Admin\GetCurrentAdmin\GetCurrentAdminHandler;
+use ValorePay\Access\Application\GetCurrentAdmin\GetCurrentAdminCommand;
+use ValorePay\Access\Application\GetCurrentAdmin\GetCurrentAdminHandler;
 
 final class GetCurrentAdminController
 {

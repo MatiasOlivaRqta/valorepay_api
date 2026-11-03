@@ -6,8 +6,8 @@ namespace ValorePay\Access\Infrastructure\Http\Auth;
 
 use App\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use ValorePay\Access\Application\Auth\LogIn\LogInCommand;
-use ValorePay\Access\Application\Auth\LogIn\ThrottledLogInHandler;
+use ValorePay\Access\Application\LogIn\LogInCommand;
+use ValorePay\Access\Application\LogIn\ThrottledLogInHandler;
 
 final class LogInController
 {

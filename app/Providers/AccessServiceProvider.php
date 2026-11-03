@@ -6,15 +6,15 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use ValorePay\Access\Application\Auth\LogIn\AccessTokenIssuer;
-use ValorePay\Access\Application\Auth\LogIn\LogInAttemptLimiter;
-use ValorePay\Access\Application\Auth\LogIn\PasswordHasher;
-use ValorePay\Access\Application\Auth\LogIn\TwoFactorTokens;
-use ValorePay\Access\Application\Auth\LogOut\AccessTokenRevoker;
-use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\TwoFactorEnrollment;
-use ValorePay\Access\Application\TwoFactor\TwoFactorCodeVerifier;
-use ValorePay\Access\Application\TwoFactor\VerifyTwoFactorChallenge\TwoFactorAttemptLimiter;
-use ValorePay\Access\Domain\Admin\AdminRepository;
+use ValorePay\Access\Application\Contracts\AccessTokenIssuerInterface;
+use ValorePay\Access\Application\Contracts\AccessTokenRevokerInterface;
+use ValorePay\Access\Application\Contracts\LogInAttemptLimiterInterface;
+use ValorePay\Access\Application\Contracts\PasswordHasherInterface;
+use ValorePay\Access\Application\Contracts\TwoFactorAttemptLimiterInterface;
+use ValorePay\Access\Application\Contracts\TwoFactorCodeVerifierInterface;
+use ValorePay\Access\Application\Contracts\TwoFactorEnrollmentInterface;
+use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
+use ValorePay\Access\Domain\Admin\AdminRepositoryInterface;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\EloquentAdminRepository;
 use ValorePay\Access\Infrastructure\Security\LaravelPasswordHasher;
 use ValorePay\Access\Infrastructure\Security\RateLimiterLogInAttemptLimiter;
@@ -28,15 +28,15 @@ final class AccessServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(AdminRepository::class, EloquentAdminRepository::class);
-        $this->app->bind(PasswordHasher::class, LaravelPasswordHasher::class);
-        $this->app->bind(LogInAttemptLimiter::class, RateLimiterLogInAttemptLimiter::class);
-        $this->app->bind(TwoFactorAttemptLimiter::class, RateLimiterTwoFactorAttemptLimiter::class);
-        $this->app->bind(AccessTokenIssuer::class, SanctumAccessTokenIssuer::class);
-        $this->app->bind(TwoFactorTokens::class, SanctumTwoFactorTokens::class);
-        $this->app->bind(AccessTokenRevoker::class, SanctumAccessTokenRevoker::class);
-        $this->app->bind(TwoFactorEnrollment::class, RobThreeTwoFactorAuthenticator::class);
-        $this->app->bind(TwoFactorCodeVerifier::class, RobThreeTwoFactorAuthenticator::class);
+        $this->app->bind(AdminRepositoryInterface::class, EloquentAdminRepository::class);
+        $this->app->bind(PasswordHasherInterface::class, LaravelPasswordHasher::class);
+        $this->app->bind(LogInAttemptLimiterInterface::class, RateLimiterLogInAttemptLimiter::class);
+        $this->app->bind(TwoFactorAttemptLimiterInterface::class, RateLimiterTwoFactorAttemptLimiter::class);
+        $this->app->bind(AccessTokenIssuerInterface::class, SanctumAccessTokenIssuer::class);
+        $this->app->bind(TwoFactorTokensInterface::class, SanctumTwoFactorTokens::class);
+        $this->app->bind(AccessTokenRevokerInterface::class, SanctumAccessTokenRevoker::class);
+        $this->app->bind(TwoFactorEnrollmentInterface::class, RobThreeTwoFactorAuthenticator::class);
+        $this->app->bind(TwoFactorCodeVerifierInterface::class, RobThreeTwoFactorAuthenticator::class);
     }
 
     public function boot(): void

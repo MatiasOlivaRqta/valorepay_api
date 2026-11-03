@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace ValorePay\Access\Domain\Admin;
 
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
+
 final class Admin
 {
     public function __construct(
@@ -32,7 +36,7 @@ final class Admin
     public function startTwoFactorLinking(string $secret): void
     {
         if ($this->isTwoFactorEnabled()) {
-            throw new TwoFactorAlreadyEnabled;
+            throw new TwoFactorAlreadyEnabledException;
         }
 
         $this->pendingTwoFactorSecret = $secret;
@@ -47,7 +51,7 @@ final class Admin
     public function pendingTwoFactorSecretToConfirm(): string
     {
         if ($this->pendingTwoFactorSecret === null) {
-            throw new TwoFactorNotStarted;
+            throw new TwoFactorNotStartedException;
         }
 
         return $this->pendingTwoFactorSecret;
@@ -71,7 +75,7 @@ final class Admin
     public function twoFactorSecretToVerify(): string
     {
         if ($this->linkedTwoFactorSecret === null) {
-            throw new TwoFactorNotEnabled;
+            throw new TwoFactorNotEnabledException;
         }
 
         return $this->linkedTwoFactorSecret;

@@ -8,8 +8,8 @@ use App\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use ValorePay\Access\Application\Auth\LogOut\LogOutCommand;
-use ValorePay\Access\Application\Auth\LogOut\LogOutHandler;
+use ValorePay\Access\Application\LogOut\LogOutCommand;
+use ValorePay\Access\Application\LogOut\LogOutHandler;
 
 final class LogOutController
 {

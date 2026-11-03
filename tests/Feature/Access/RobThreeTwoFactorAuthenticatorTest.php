@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\TwoFactorEnrollment;
-use ValorePay\Access\Application\TwoFactor\TwoFactorCodeVerifier;
+use ValorePay\Access\Application\Contracts\TwoFactorCodeVerifierInterface;
+use ValorePay\Access\Application\Contracts\TwoFactorEnrollmentInterface;
 
 it('builds an SVG QR code data URI for a new base32 secret', function (): void {
-    $enrollment = app(TwoFactorEnrollment::class);
+    $enrollment = app(TwoFactorEnrollmentInterface::class);
 
     $secret = $enrollment->generateSecret();
     $dataUri = $enrollment->qrCodeDataUri($secret, 'admin@valorepay.test');
@@ -17,7 +17,7 @@ it('builds an SVG QR code data URI for a new base32 secret', function (): void {
 });
 
 it('verifies a code generated for the secret and rejects another one', function (): void {
-    $verifier = app(TwoFactorCodeVerifier::class);
+    $verifier = app(TwoFactorCodeVerifierInterface::class);
     $currentTimeStep = intdiv(time(), 30);
 
     expect($verifier->verify('JBSWY3DPEHPK3PXP', totpCodeForDemoSecret($currentTimeStep)))->toBeTrue()

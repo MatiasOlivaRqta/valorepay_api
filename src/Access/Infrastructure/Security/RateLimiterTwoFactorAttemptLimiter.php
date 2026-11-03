@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace ValorePay\Access\Infrastructure\Security;
 
 use Illuminate\Cache\RateLimiter;
-use ValorePay\Access\Application\TwoFactor\VerifyTwoFactorChallenge\TwoFactorAttemptLimiter;
+use ValorePay\Access\Application\Contracts\TwoFactorAttemptLimiterInterface;
 
-final class RateLimiterTwoFactorAttemptLimiter implements TwoFactorAttemptLimiter
+final class RateLimiterTwoFactorAttemptLimiter implements TwoFactorAttemptLimiterInterface
 {
     private const MAX_ATTEMPTS = 5;
 

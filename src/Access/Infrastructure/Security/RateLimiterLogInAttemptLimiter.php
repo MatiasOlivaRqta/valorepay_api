@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace ValorePay\Access\Infrastructure\Security;
 
 use Illuminate\Cache\RateLimiter;
-use ValorePay\Access\Application\Auth\LogIn\LogInAttemptLimiter;
+use ValorePay\Access\Application\Contracts\LogInAttemptLimiterInterface;
 
-final class RateLimiterLogInAttemptLimiter implements LogInAttemptLimiter
+final class RateLimiterLogInAttemptLimiter implements LogInAttemptLimiterInterface
 {
     private const MAX_ATTEMPTS = 5;
 
