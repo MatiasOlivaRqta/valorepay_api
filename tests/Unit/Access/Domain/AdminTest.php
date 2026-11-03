@@ -6,9 +6,9 @@ use ValorePay\Access\Domain\Admin\Admin;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminProfile;
 use ValorePay\Access\Domain\Admin\Email;
-use ValorePay\Access\Domain\Admin\TwoFactorAlreadyEnabled;
-use ValorePay\Access\Domain\Admin\TwoFactorNotEnabled;
-use ValorePay\Access\Domain\Admin\TwoFactorNotStarted;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
+use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
 
 beforeEach(function (): void {
     $this->admin = new Admin(
@@ -36,14 +36,14 @@ it('enables two-factor when the linking is confirmed', function (): void {
 
 it('refuses to confirm a linking that was not started', function (): void {
     $this->admin->confirmTwoFactorLinking();
-})->throws(TwoFactorNotStarted::class);
+})->throws(TwoFactorNotStartedException::class);
 
 it('refuses to start a linking when two-factor is already enabled', function (): void {
     $this->admin->startTwoFactorLinking('JBSWY3DPEHPK3PXP');
     $this->admin->confirmTwoFactorLinking();
 
     $this->admin->startTwoFactorLinking('KRSXG5CTMVRXEZLU');
-})->throws(TwoFactorAlreadyEnabled::class);
+})->throws(TwoFactorAlreadyEnabledException::class);
 
 it('returns the linked secret to verify', function (): void {
     $this->admin->startTwoFactorLinking('JBSWY3DPEHPK3PXP');
@@ -56,4 +56,4 @@ it('refuses to verify when two-factor is not enabled', function (): void {
     $this->admin->startTwoFactorLinking('JBSWY3DPEHPK3PXP');
 
     $this->admin->twoFactorSecretToVerify();
-})->throws(TwoFactorNotEnabled::class);
+})->throws(TwoFactorNotEnabledException::class);

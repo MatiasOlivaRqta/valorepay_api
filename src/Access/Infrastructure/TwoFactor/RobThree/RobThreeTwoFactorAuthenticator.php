@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace ValorePay\Access\Infrastructure\TwoFactor\RobThree;
 
 use RobThree\Auth\TwoFactorAuth;
-use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\TwoFactorEnrollment;
-use ValorePay\Access\Application\TwoFactor\TwoFactorCodeVerifier;
+use ValorePay\Access\Application\Contracts\TwoFactorCodeVerifierInterface;
+use ValorePay\Access\Application\Contracts\TwoFactorEnrollmentInterface;
 
-final class RobThreeTwoFactorAuthenticator implements TwoFactorCodeVerifier, TwoFactorEnrollment
+final class RobThreeTwoFactorAuthenticator implements TwoFactorCodeVerifierInterface, TwoFactorEnrollmentInterface
 {
     private readonly TwoFactorAuth $authenticator;
 

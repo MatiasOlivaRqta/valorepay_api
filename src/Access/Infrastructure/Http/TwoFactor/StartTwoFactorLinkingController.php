@@ -8,8 +8,8 @@ use App\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\StartTwoFactorLinkingCommand;
-use ValorePay\Access\Application\TwoFactor\StartTwoFactorLinking\StartTwoFactorLinkingHandler;
+use ValorePay\Access\Application\StartTwoFactorLinking\StartTwoFactorLinkingCommand;
+use ValorePay\Access\Application\StartTwoFactorLinking\StartTwoFactorLinkingHandler;
 
 final class StartTwoFactorLinkingController
 {

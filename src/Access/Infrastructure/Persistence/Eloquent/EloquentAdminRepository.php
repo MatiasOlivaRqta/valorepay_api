@@ -7,10 +7,10 @@ namespace ValorePay\Access\Infrastructure\Persistence\Eloquent;
 use ValorePay\Access\Domain\Admin\Admin;
 use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminProfile;
-use ValorePay\Access\Domain\Admin\AdminRepository;
+use ValorePay\Access\Domain\Admin\AdminRepositoryInterface;
 use ValorePay\Access\Domain\Admin\Email;
 
-final class EloquentAdminRepository implements AdminRepository
+final class EloquentAdminRepository implements AdminRepositoryInterface
 {
     public function findByEmail(Email $email): ?Admin
     {

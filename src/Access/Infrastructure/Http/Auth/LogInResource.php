@@ -6,7 +6,7 @@ namespace ValorePay\Access\Infrastructure\Http\Auth;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use ValorePay\Access\Application\Auth\LogIn\LogInResult;
+use ValorePay\Access\Application\LogIn\LogInResult;
 
 /** @property LogInResult $resource */
 final class LogInResource extends JsonResource
