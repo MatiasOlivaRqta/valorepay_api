@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ValorePay\Access\Application\LogIn;
 
+use ValorePay\Access\Application\Contracts\AuditedAction;
+use ValorePay\Access\Application\Contracts\AuditTrailInterface;
 use ValorePay\Access\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
 use ValorePay\Access\Domain\Admin\AdminRepositoryInterface;
@@ -15,6 +17,7 @@ final class LogInHandler
         private readonly AdminRepositoryInterface $admins,
         private readonly PasswordHasherInterface $hasher,
         private readonly TwoFactorTokensInterface $twoFactorTokens,
+        private readonly AuditTrailInterface $auditTrail,
     ) {}
 
     /** @throws InvalidCredentialsException */
@@ -36,6 +39,8 @@ final class LogInHandler
         if (! $passwordIsValid) {
             throw new InvalidCredentialsException;
         }
+
+        $this->auditTrail->record($admin->id()->value, AuditedAction::PasswordVerified, $command->ipAddress);
 
         return new LogInResult(
             $admin->isTwoFactorEnabled() ? TwoFactorStep::Challenge : TwoFactorStep::Setup,

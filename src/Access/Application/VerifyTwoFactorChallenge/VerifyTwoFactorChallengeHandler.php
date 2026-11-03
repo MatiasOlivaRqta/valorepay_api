@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace ValorePay\Access\Application\VerifyTwoFactorChallenge;
 
 use ValorePay\Access\Application\Contracts\AccessTokenIssuerInterface;
+use ValorePay\Access\Application\Contracts\AuditedAction;
+use ValorePay\Access\Application\Contracts\AuditTrailInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorCodeVerifierInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
 use ValorePay\Access\Application\Exceptions\InvalidTwoFactorCodeException;
@@ -21,6 +23,7 @@ final class VerifyTwoFactorChallengeHandler
         private readonly TwoFactorCodeVerifierInterface $verifier,
         private readonly AccessTokenIssuerInterface $accessTokens,
         private readonly TwoFactorTokensInterface $twoFactorTokens,
+        private readonly AuditTrailInterface $auditTrail,
     ) {}
 
     /**
@@ -43,6 +46,10 @@ final class VerifyTwoFactorChallengeHandler
 
         $this->twoFactorTokens->revokeFor($admin->id());
 
-        return $this->accessTokens->issueFor($admin->id());
+        $token = $this->accessTokens->issueFor($admin->id());
+
+        $this->auditTrail->record($admin->id()->value, AuditedAction::LoggedIn, $command->ipAddress);
+
+        return $token;
     }
 }

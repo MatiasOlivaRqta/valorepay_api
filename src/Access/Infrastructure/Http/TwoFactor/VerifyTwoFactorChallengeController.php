@@ -22,6 +22,7 @@ final class VerifyTwoFactorChallengeController
         $token = $this->handler->handle(new VerifyTwoFactorChallengeCommand(
             (string) $authenticatedAdmin->getAuthIdentifier(),
             (string) $request->validated('code'),
+            (string) $request->ip(),
         ));
 
         return ApiResponse::success('Logged in.', new AccessTokenResource($token));

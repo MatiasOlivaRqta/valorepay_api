@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use ValorePay\Access\Application\Contracts\AuditedAction;
+use ValorePay\Access\Application\Contracts\AuditTrailInterface;
 use ValorePay\Access\Application\Contracts\LogInAttemptLimiterInterface;
 use ValorePay\Access\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
@@ -74,7 +76,10 @@ it('does not run the log in while locked out', function (): void {
         public function clear(string $ipAddress): void {}
     };
 
-    $handler = new ThrottledLogInHandler(new LogInHandler($admins, $hasher, $tokens), $lockedOut);
+    $handler = new ThrottledLogInHandler(new LogInHandler($admins, $hasher, $tokens, new class implements AuditTrailInterface
+    {
+        public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+    }), $lockedOut);
 
     expect(fn () => $handler->handle(new LogInCommand('admin@valorepay.test', 'any-password', '203.0.113.7')))
         ->toThrow(TooManyLogInAttemptsException::class)
