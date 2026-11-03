@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
 uses(RefreshDatabase::class);
@@ -85,4 +86,32 @@ it('returns 403 FORBIDDEN and keeps the sessions open for a token without the ad
     app('auth')->forgetGuards();
 
     $this->withToken($adminToken)->getJson('/api/v1/admin/me')->assertOk();
+});
+
+it('records a "logged out" audit entry with the admin, date and time, and IP', function (): void {
+    $token = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+    $before = new DateTimeImmutable;
+
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+        ->withToken($token)
+        ->postJson('/api/v1/admin/auth/logout')
+        ->assertOk();
+
+    $entry = DB::table('audit_system')->sole();
+
+    expect($entry->actor_type)->toBe('admin')
+        ->and($entry->actor_id)->toBe($this->admin->id)
+        ->and($entry->action)->toBe('logged_out')
+        ->and($entry->ip_address)->toBe('203.0.113.7')
+        ->and(new DateTimeImmutable($entry->occurred_at))
+        ->toBeGreaterThanOrEqual($before->modify('-1 second'))
+        ->toBeLessThanOrEqual((new DateTimeImmutable)->modify('+1 second'));
+});
+
+it('records no audit entry when logging out without the admin ability', function (): void {
+    $limitedToken = $this->admin->createToken('two-factor', ['two-factor'], now()->addMinutes(10))->plainTextToken;
+
+    $this->withToken($limitedToken)->postJson('/api/v1/admin/auth/logout')->assertForbidden();
+
+    expect(DB::table('audit_system')->count())->toBe(0);
 });

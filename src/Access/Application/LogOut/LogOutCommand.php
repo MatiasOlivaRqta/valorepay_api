@@ -8,5 +8,6 @@ final readonly class LogOutCommand
 {
     public function __construct(
         public readonly string $adminId,
+        public readonly string $ipAddress,
     ) {}
 }

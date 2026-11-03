@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use ValorePay\Access\Application\Contracts\AuditedAction;
+use ValorePay\Access\Application\Contracts\AuditTrailInterface;
 use ValorePay\Access\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
 use ValorePay\Access\Application\LogIn\InvalidCredentialsException;
@@ -71,7 +73,11 @@ beforeEach(function (): void {
 
     $this->admins = $admins;
     $this->tokens = $tokens;
-    $this->handler = new LogInHandler($admins, $hasher, $tokens);
+    $this->auditTrail = new class implements AuditTrailInterface
+    {
+        public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+    };
+    $this->handler = new LogInHandler($admins, $hasher, $tokens, $this->auditTrail);
 });
 
 it('returns the setup step and a limited token for an admin without two-factor', function (): void {
@@ -117,7 +123,7 @@ it('hashes the password and verifies nothing when the email is unknown', functio
             return 'hashed:'.$plainPassword;
         }
     };
-    $handler = new LogInHandler($this->admins, $hasher, $this->tokens);
+    $handler = new LogInHandler($this->admins, $hasher, $this->tokens, $this->auditTrail);
 
     expect(fn () => $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password', '203.0.113.7')))
         ->toThrow(InvalidCredentialsException::class)
@@ -138,7 +144,7 @@ it('rejects an unknown email even if the password matches the hash', function ()
             return 'hashed:'.$plainPassword;
         }
     };
-    $handler = new LogInHandler($this->admins, $hasher, $this->tokens);
+    $handler = new LogInHandler($this->admins, $hasher, $this->tokens, $this->auditTrail);
 
     $handler->handle(new LogInCommand('unknown@valorepay.test', 'any-password', '203.0.113.7'));
 })->throws(InvalidCredentialsException::class);

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use ValorePay\Access\Application\Contracts\AccessTokenIssuerInterface;
+use ValorePay\Access\Application\Contracts\AuditedAction;
+use ValorePay\Access\Application\Contracts\AuditTrailInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorAttemptLimiterInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorCodeVerifierInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
@@ -83,14 +85,17 @@ it('rejects a locked admin and revokes the limited token', function (): void {
     };
 
     $handler = new ThrottledVerifyTwoFactorChallengeHandler(
-        new VerifyTwoFactorChallengeHandler($admins, $verifier, $accessTokens, $twoFactorTokens),
+        new VerifyTwoFactorChallengeHandler($admins, $verifier, $accessTokens, $twoFactorTokens, new class implements AuditTrailInterface
+        {
+            public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+        }),
         $lockedOut,
         $twoFactorTokens,
     );
 
     $adminId = '0b7c2a1e-5d4f-4a8b-9c3e-1f2a3b4c5d6e';
 
-    expect(fn () => $handler->handle(new VerifyTwoFactorChallengeCommand($adminId, '123456')))
+    expect(fn () => $handler->handle(new VerifyTwoFactorChallengeCommand($adminId, '123456', '203.0.113.7')))
         ->toThrow(TooManyTwoFactorAttemptsException::class)
         ->and($verifier->verifications)->toBe(0)
         ->and($twoFactorTokens->revokedFor)->toBe([$adminId]);
@@ -166,12 +171,15 @@ it('records a failure on a wrong code', function (): void {
     };
 
     $handler = new ThrottledVerifyTwoFactorChallengeHandler(
-        new VerifyTwoFactorChallengeHandler($admins, $rejectsEveryCode, $accessTokens, $twoFactorTokens),
+        new VerifyTwoFactorChallengeHandler($admins, $rejectsEveryCode, $accessTokens, $twoFactorTokens, new class implements AuditTrailInterface
+        {
+            public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+        }),
         $attempts,
         $twoFactorTokens,
     );
 
-    expect(fn () => $handler->handle(new VerifyTwoFactorChallengeCommand($adminId, '000000')))
+    expect(fn () => $handler->handle(new VerifyTwoFactorChallengeCommand($adminId, '000000', '203.0.113.7')))
         ->toThrow(InvalidTwoFactorCodeException::class)
         ->and($attempts->failuresFor)->toBe([$adminId]);
 });
@@ -246,12 +254,15 @@ it('clears the count on a correct code', function (): void {
     };
 
     $handler = new ThrottledVerifyTwoFactorChallengeHandler(
-        new VerifyTwoFactorChallengeHandler($admins, $acceptsEveryCode, $accessTokens, $twoFactorTokens),
+        new VerifyTwoFactorChallengeHandler($admins, $acceptsEveryCode, $accessTokens, $twoFactorTokens, new class implements AuditTrailInterface
+        {
+            public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+        }),
         $attempts,
         $twoFactorTokens,
     );
 
-    $token = $handler->handle(new VerifyTwoFactorChallengeCommand($adminId, '123456'));
+    $token = $handler->handle(new VerifyTwoFactorChallengeCommand($adminId, '123456', '203.0.113.7'));
 
     expect($token->token)->toBe('admin-token')
         ->and($attempts->clearedFor)->toBe([$adminId]);

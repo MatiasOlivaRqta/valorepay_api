@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Audit\Domain\AuditEntry;
+
+enum AuditAction: string
+{
+    case PasswordVerified = 'password_verified';
+    case LoggedIn = 'logged_in';
+    case LoggedOut = 'logged_out';
+}

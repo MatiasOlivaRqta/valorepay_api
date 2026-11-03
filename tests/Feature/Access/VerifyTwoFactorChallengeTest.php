@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
@@ -190,4 +191,32 @@ it('clears the wrong-code count after a correct code', function (): void {
             'password' => 'correct-password',
         ])->assertOk()->json('data.token');
     }
+});
+
+it('records a "logged in" audit entry when the admin token is issued', function (): void {
+    $before = new DateTimeImmutable;
+
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+        ->withToken($this->token)
+        ->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+        ])->assertOk();
+
+    $entry = DB::table('audit_system')->sole();
+
+    expect($entry->actor_type)->toBe('admin')
+        ->and($entry->actor_id)->toBe($this->admin->id)
+        ->and($entry->action)->toBe('logged_in')
+        ->and($entry->ip_address)->toBe('203.0.113.7')
+        ->and(new DateTimeImmutable($entry->occurred_at))
+        ->toBeGreaterThanOrEqual($before->modify('-1 second'))
+        ->toBeLessThanOrEqual((new DateTimeImmutable)->modify('+1 second'));
+});
+
+it('records no "logged in" entry for a wrong code', function (): void {
+    $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30) - 20),
+    ])->assertUnprocessable();
+
+    expect(DB::table('audit_system')->where('action', 'logged_in')->count())->toBe(0);
 });

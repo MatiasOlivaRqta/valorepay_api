@@ -253,3 +253,33 @@ it('locks the client IP after 5 failures with different emails, even with the co
             'code' => 'TOO_MANY_LOGIN_ATTEMPTS',
         ]);
 });
+
+it('records a "password verified" audit entry with the admin, date and time, and IP', function (): void {
+    $adminId = AdminModel::query()->where('email', 'admin@valorepay.test')->value('id');
+    $before = new DateTimeImmutable;
+
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+        ->postJson('/api/v1/admin/auth/login', [
+            'email' => 'admin@valorepay.test',
+            'password' => 'correct-password',
+        ])->assertOk();
+
+    $entry = DB::table('audit_system')->sole();
+
+    expect($entry->actor_type)->toBe('admin')
+        ->and($entry->actor_id)->toBe($adminId)
+        ->and($entry->action)->toBe('password_verified')
+        ->and($entry->ip_address)->toBe('203.0.113.7')
+        ->and(new DateTimeImmutable($entry->occurred_at))
+        ->toBeGreaterThanOrEqual($before->modify('-1 second'))
+        ->toBeLessThanOrEqual((new DateTimeImmutable)->modify('+1 second'));
+});
+
+it('records no audit entry for a wrong password', function (): void {
+    $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'wrong-password',
+    ])->assertUnauthorized();
+
+    expect(DB::table('audit_system')->count())->toBe(0);
+});

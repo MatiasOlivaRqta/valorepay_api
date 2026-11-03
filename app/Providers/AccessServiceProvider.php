@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Access\Application\Contracts\AccessTokenIssuerInterface;
 use ValorePay\Access\Application\Contracts\AccessTokenRevokerInterface;
+use ValorePay\Access\Application\Contracts\AuditTrailInterface;
 use ValorePay\Access\Application\Contracts\LogInAttemptLimiterInterface;
 use ValorePay\Access\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorAttemptLimiterInterface;
@@ -15,6 +16,7 @@ use ValorePay\Access\Application\Contracts\TwoFactorCodeVerifierInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorEnrollmentInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
 use ValorePay\Access\Domain\Admin\AdminRepositoryInterface;
+use ValorePay\Access\Infrastructure\Audit\AuditTrail;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\EloquentAdminRepository;
 use ValorePay\Access\Infrastructure\Security\LaravelPasswordHasher;
 use ValorePay\Access\Infrastructure\Security\RateLimiterLogInAttemptLimiter;
@@ -29,6 +31,7 @@ final class AccessServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AdminRepositoryInterface::class, EloquentAdminRepository::class);
+        $this->app->bind(AuditTrailInterface::class, AuditTrail::class);
         $this->app->bind(PasswordHasherInterface::class, LaravelPasswordHasher::class);
         $this->app->bind(LogInAttemptLimiterInterface::class, RateLimiterLogInAttemptLimiter::class);
         $this->app->bind(TwoFactorAttemptLimiterInterface::class, RateLimiterTwoFactorAttemptLimiter::class);

@@ -21,6 +21,7 @@ final class LogOutController
 
         $this->handler->handle(new LogOutCommand(
             (string) $authenticatedAdmin->getAuthIdentifier(),
+            (string) $request->ip(),
         ));
 
         return ApiResponse::success('Logged out.', null);
