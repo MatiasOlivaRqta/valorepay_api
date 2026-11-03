@@ -812,6 +812,35 @@
                             }
                         }
                     },
+                    "429": {
+                        "description": "Too many wrong codes. Try again later.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "TOO_MANY_TWO_FACTOR_ATTEMPTS"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "403": {
                         "description": "Forbidden.",
                         "content": {

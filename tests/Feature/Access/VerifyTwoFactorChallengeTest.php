@@ -83,3 +83,111 @@ it('returns 403 FORBIDDEN with an admin token', function (): void {
         'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
     ])->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
 });
+
+it('locks the code step after 5 wrong codes, even with a correct code', function (): void {
+    foreach (range(1, 5) as $attempt) {
+        $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30) - 20),
+        ])->assertJsonPath('code', 'INVALID_TWO_FACTOR_CODE');
+    }
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+    ]);
+
+    $response->assertTooManyRequests()
+        ->assertExactJson([
+            'message' => 'Too many wrong codes. Try again later.',
+            'data' => null,
+            'code' => 'TOO_MANY_TWO_FACTOR_ATTEMPTS',
+        ]);
+    expect(PersonalAccessToken::query()->where('name', 'admin')->count())->toBe(0);
+});
+
+it('revokes the limited token when the code step is locked', function (): void {
+    foreach (range(1, 5) as $attempt) {
+        $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30) - 20),
+        ]);
+    }
+
+    $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+    ])->assertTooManyRequests();
+
+    expect(PersonalAccessToken::query()->where('name', 'two-factor')->count())->toBe(0);
+
+    app('auth')->forgetGuards();
+    $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+    ])->assertUnauthorized();
+});
+
+it('keeps the lock when the admin logs in again within 5 minutes', function (): void {
+    foreach (range(1, 5) as $attempt) {
+        $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30) - 20),
+        ]);
+    }
+
+    $this->travel(4)->minutes();
+
+    app('auth')->forgetGuards();
+    $newLimitedToken = $this->withToken('')->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ])->assertOk()->json('data.token');
+
+    app('auth')->forgetGuards();
+    $this->withToken($newLimitedToken)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+    ])->assertTooManyRequests()
+        ->assertJsonPath('code', 'TOO_MANY_TWO_FACTOR_ATTEMPTS');
+});
+
+it('lets the admin in with a correct code after 5 minutes', function (): void {
+    foreach (range(1, 5) as $attempt) {
+        $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30) - 20),
+        ]);
+    }
+
+    $this->travel(5)->minutes();
+    $this->travel(1)->seconds();
+
+    app('auth')->forgetGuards();
+    $newLimitedToken = $this->withToken('')->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ])->assertOk()->json('data.token');
+
+    app('auth')->forgetGuards();
+    $this->withToken($newLimitedToken)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+    ])->assertOk()
+        ->assertJsonStructure(['message', 'data' => ['token', 'expires_at']]);
+});
+
+it('clears the wrong-code count after a correct code', function (): void {
+    $limitedToken = $this->token;
+
+    foreach (range(1, 2) as $round) {
+        foreach (range(1, 4) as $attempt) {
+            app('auth')->forgetGuards();
+            $this->withToken($limitedToken)->postJson('/api/v1/admin/auth/two-factor', [
+                'code' => totpCodeForDemoSecret(intdiv(time(), 30) - 20),
+            ])->assertJsonPath('code', 'INVALID_TWO_FACTOR_CODE');
+        }
+
+        app('auth')->forgetGuards();
+        $this->withToken($limitedToken)->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+        ])->assertOk();
+
+        app('auth')->forgetGuards();
+        $limitedToken = $this->withToken('')->postJson('/api/v1/admin/auth/login', [
+            'email' => 'admin@valorepay.test',
+            'password' => 'correct-password',
+        ])->assertOk()->json('data.token');
+    }
+});
