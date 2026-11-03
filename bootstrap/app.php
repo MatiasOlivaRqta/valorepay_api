@@ -5,11 +5,13 @@ declare(strict_types=1);
 use App\Http\ErrorCode;
 use App\Http\ErrorMap;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\TrustProxyBySecret;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Exceptions\MissingAbilityException;
@@ -31,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->replace(TrustProxies::class, TrustProxyBySecret::class);
         $middleware->append(AssignRequestId::class);
         $middleware->alias(['abilities' => CheckAbilities::class]);
     })
