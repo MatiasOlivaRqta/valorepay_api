@@ -10,6 +10,7 @@ use ValorePay\Access\Domain\Admin\AdminId;
 use ValorePay\Access\Domain\Admin\AdminProfile;
 use ValorePay\Access\Domain\Admin\AdminRepositoryInterface;
 use ValorePay\Access\Domain\Admin\Email;
+use ValorePay\Access\Domain\Admin\Exceptions\RecoveryCodeNotFoundException;
 use ValorePay\Access\Domain\Admin\RecoveryCode;
 
 final class EloquentAdminRepository implements AdminRepositoryInterface
@@ -34,12 +35,41 @@ final class EloquentAdminRepository implements AdminRepositoryInterface
             ]);
 
             foreach ($admin->recoveryCodes() as $code) {
-                $model->recoveryCodes()->updateOrCreate(
-                    ['code_hash' => $code->hash],
-                    ['used_at' => $code->usedAt],
-                );
+                $this->persistRecoveryCode($model, $code);
             }
         });
+    }
+
+    private function persistRecoveryCode(AdminModel $model, RecoveryCode $code): void
+    {
+        if ($code->usedAt === null) {
+            $model->recoveryCodes()->firstOrCreate(
+                ['code_hash' => $code->hash],
+                ['used_at' => $code->usedAt],
+            );
+
+            return;
+        }
+
+        $updated = $model->recoveryCodes()
+            ->where('code_hash', $code->hash)
+            ->whereNull('used_at')
+            ->update(['used_at' => $code->usedAt]);
+
+        if ($updated > 0) {
+            return;
+        }
+
+        $storedCode = $model->recoveryCodes()->where('code_hash', $code->hash)->first();
+
+        if ($storedCode !== null && $storedCode->used_at !== null && $storedCode->used_at != $code->usedAt) {
+            throw new RecoveryCodeNotFoundException;
+        }
+
+        $model->recoveryCodes()->firstOrCreate(
+            ['code_hash' => $code->hash],
+            ['used_at' => $code->usedAt],
+        );
     }
 
     private function toDomain(?AdminModel $model): ?Admin
