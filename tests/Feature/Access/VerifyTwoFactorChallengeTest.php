@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
@@ -219,4 +220,90 @@ it('records no "logged in" entry for a wrong code', function (): void {
     ])->assertUnprocessable();
 
     expect(DB::table('audit_system')->where('action', 'logged_in')->count())->toBe(0);
+});
+
+it('logs in with a valid recovery code', function (): void {
+    $this->admin->recoveryCodes()->create(['code_hash' => Hash::make('abcde-12345')]);
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => 'abcde-12345',
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('message', 'Logged in.')
+        ->assertJsonStructure(['message', 'data' => ['token', 'expires_at']]);
+
+    app('auth')->forgetGuards();
+    $this->withToken($response->json('data.token'))->getJson('/api/v1/admin/me')->assertOk();
+});
+
+it('marks the recovery code as used after logging in with it', function (): void {
+    $this->admin->recoveryCodes()->create(['code_hash' => Hash::make('abcde-12345')]);
+
+    $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => 'abcde-12345',
+    ])->assertOk();
+
+    expect(DB::table('admin_recovery_codes')->where('admin_id', $this->admin->id)->value('used_at'))->not->toBeNull();
+});
+
+it('returns 422 INVALID_TWO_FACTOR_CODE for a recovery code that was already used', function (): void {
+    $this->admin->recoveryCodes()->create(['code_hash' => Hash::make('abcde-12345'), 'used_at' => now()]);
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => 'abcde-12345',
+    ]);
+
+    $response->assertUnprocessable()
+        ->assertExactJson([
+            'message' => 'Invalid two-factor code.',
+            'data' => null,
+            'code' => 'INVALID_TWO_FACTOR_CODE',
+        ]);
+});
+
+it('counts wrong recovery codes toward the lock, even with a valid recovery code', function (): void {
+    $this->admin->recoveryCodes()->create(['code_hash' => Hash::make('abcde-12345')]);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => 'wrong-00000',
+        ])->assertJsonPath('code', 'INVALID_TWO_FACTOR_CODE');
+    }
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => 'abcde-12345',
+    ]);
+
+    $response->assertTooManyRequests()
+        ->assertJsonPath('code', 'TOO_MANY_TWO_FACTOR_ATTEMPTS');
+    expect(DB::table('admin_recovery_codes')->where('admin_id', $this->admin->id)->value('used_at'))->toBeNull();
+});
+
+it('records a "recovery code used" audit entry when logging in with a recovery code', function (): void {
+    $this->admin->recoveryCodes()->create(['code_hash' => Hash::make('abcde-12345')]);
+
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+        ->withToken($this->token)
+        ->postJson('/api/v1/admin/auth/two-factor', [
+            'code' => 'abcde-12345',
+        ])->assertOk();
+
+    $entry = DB::table('audit_system')->where('action', 'recovery_code_used')->sole();
+
+    expect($entry->actor_type)->toBe('admin')
+        ->and($entry->actor_id)->toBe($this->admin->id)
+        ->and($entry->ip_address)->toBe('203.0.113.7')
+        ->and(DB::table('audit_system')->where('action', 'logged_in')->count())->toBe(1);
+});
+
+it('rejects a recovery code sent with an admin token and keeps it unused', function (): void {
+    $this->admin->recoveryCodes()->create(['code_hash' => Hash::make('abcde-12345')]);
+    $adminToken = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+
+    $this->withToken($adminToken)->postJson('/api/v1/admin/auth/two-factor', [
+        'code' => 'abcde-12345',
+    ])->assertForbidden();
+
+    expect(DB::table('admin_recovery_codes')->where('admin_id', $this->admin->id)->value('used_at'))->toBeNull();
 });

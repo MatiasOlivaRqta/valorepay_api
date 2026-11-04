@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
 uses(RefreshDatabase::class);
@@ -87,4 +89,32 @@ it('returns 403 FORBIDDEN with an admin token', function (): void {
         'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
     ])->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
     expect($this->admin->fresh()->two_factor_secret)->toBeNull();
+});
+
+it('returns six recovery codes in the expected format', function (): void {
+    $this->admin->update(['pending_two_factor_secret' => 'JBSWY3DPEHPK3PXP']);
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/two-factor/confirm', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+    ]);
+
+    $recoveryCodes = $response->assertOk()->json('data.recovery_codes');
+    expect($recoveryCodes)->toHaveCount(6)
+        ->and(array_unique($recoveryCodes))->toHaveCount(6)
+        ->each->toMatch('/^[a-z0-9]{5}-[a-z0-9]{5}$/');
+});
+
+it('stores the six recovery codes hashed, never in plain text', function (): void {
+    $this->admin->update(['pending_two_factor_secret' => 'JBSWY3DPEHPK3PXP']);
+
+    $recoveryCodes = $this->withToken($this->token)->postJson('/api/v1/admin/two-factor/confirm', [
+        'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+    ])->json('data.recovery_codes');
+
+    $storedHashes = DB::table('admin_recovery_codes')->where('admin_id', $this->admin->id)->pluck('code_hash')->all();
+    expect($storedHashes)->toHaveCount(6);
+    foreach ($recoveryCodes as $index => $recoveryCode) {
+        expect($storedHashes)->not->toContain($recoveryCode)
+            ->and(Hash::check($recoveryCode, $storedHashes[$index]))->toBeTrue();
+    }
 });

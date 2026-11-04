@@ -9,7 +9,6 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use ValorePay\Access\Application\ConfirmTwoFactorLinking\ConfirmTwoFactorLinkingCommand;
 use ValorePay\Access\Application\ConfirmTwoFactorLinking\ConfirmTwoFactorLinkingHandler;
-use ValorePay\Access\Infrastructure\Http\Auth\AccessTokenResource;
 
 final class ConfirmTwoFactorLinkingController
 {
@@ -19,11 +18,11 @@ final class ConfirmTwoFactorLinkingController
     {
         $authenticatedAdmin = $request->user('admin') ?? throw new AuthenticationException;
 
-        $token = $this->handler->handle(new ConfirmTwoFactorLinkingCommand(
+        $linked = $this->handler->handle(new ConfirmTwoFactorLinkingCommand(
             (string) $authenticatedAdmin->getAuthIdentifier(),
             (string) $request->validated('code'),
         ));
 
-        return ApiResponse::success('Two-factor authentication enabled.', new AccessTokenResource($token));
+        return ApiResponse::success('Two-factor authentication enabled.', new TwoFactorLinkedResource($linked));
     }
 }
