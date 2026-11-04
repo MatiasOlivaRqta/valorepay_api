@@ -27,7 +27,7 @@ it('saves the two-factor secrets encrypted and loads them back', function (): vo
     $pendingRow = DB::table('admins')->where('id', $model->id)->first();
     $loadedPendingSecret = $pending->pendingTwoFactorSecret();
 
-    $pending->confirmTwoFactorLinking();
+    $pending->confirmTwoFactorLinking([]);
     $repository->save($pending);
 
     $linked = $repository->findById($adminId);
@@ -41,4 +41,29 @@ it('saves the two-factor secrets encrypted and loads them back', function (): vo
         ->and($linkedRow->two_factor_secret)->not->toBeNull()
         ->and($linkedRow->two_factor_secret)->not->toContain('JBSWY3DPEHPK3PXP')
         ->and($linkedRow->pending_two_factor_secret)->toBeNull();
+});
+
+it('persists the recovery codes and their used_at', function (): void {
+    $model = AdminModel::create([
+        'name' => 'Demo Admin',
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+    $repository = new EloquentAdminRepository;
+    $adminId = new AdminId($model->id);
+    $admin = $repository->findById($adminId);
+    $admin->startTwoFactorLinking('JBSWY3DPEHPK3PXP');
+    $admin->confirmTwoFactorLinking(['first-code-hash', 'second-code-hash']);
+    $repository->save($admin);
+
+    $linked = $repository->findById($adminId);
+    $linked->consumeRecoveryCode('first-code-hash', new DateTimeImmutable('2026-11-04 10:00:00'));
+    $repository->save($linked);
+
+    $reloaded = $repository->findById($adminId);
+    $usedRow = DB::table('admin_recovery_codes')->where('code_hash', 'first-code-hash')->first();
+
+    expect($reloaded->unusedRecoveryCodeHashes())->toBe(['second-code-hash'])
+        ->and(DB::table('admin_recovery_codes')->where('admin_id', $model->id)->count())->toBe(2)
+        ->and($usedRow->used_at)->toBe('2026-11-04 10:00:00');
 });

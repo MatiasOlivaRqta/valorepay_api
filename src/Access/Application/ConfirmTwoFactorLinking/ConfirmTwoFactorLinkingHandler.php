@@ -41,7 +41,7 @@ final class ConfirmTwoFactorLinkingHandler
             throw new InvalidTwoFactorCodeException;
         }
 
-        $admin->confirmTwoFactorLinking();
+        $admin->confirmTwoFactorLinking([]);
         $this->admins->save($admin);
         $this->twoFactorTokens->revokeFor($admin->id());
 
