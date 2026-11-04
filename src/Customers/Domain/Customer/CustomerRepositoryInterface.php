@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Customers\Domain\Customer;
+
+interface CustomerRepositoryInterface
+{
+    public function paginate(int $page, int $perPage): CustomerPage;
+}
