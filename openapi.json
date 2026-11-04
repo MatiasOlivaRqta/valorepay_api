@@ -41,7 +41,7 @@
                                             "const": "Two-factor authentication enabled."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/AccessTokenResource"
+                                            "$ref": "#/components/schemas/TwoFactorLinkedResource"
                                         }
                                     },
                                     "required": [
@@ -967,6 +967,29 @@
                 ],
                 "title": "LogInResource"
             },
+            "TwoFactorLinkedResource": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "recovery_codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "token",
+                    "expires_at",
+                    "recovery_codes"
+                ],
+                "title": "TwoFactorLinkedResource"
+            },
             "TwoFactorQrCodeResource": {
                 "type": "object",
                 "properties": {
@@ -984,7 +1007,7 @@
                 "properties": {
                     "code": {
                         "type": "string",
-                        "pattern": "^\\d{6}$"
+                        "pattern": "^(?:\\d{6}|[a-z0-9]{5}-[a-z0-9]{5})$"
                     }
                 },
                 "required": [

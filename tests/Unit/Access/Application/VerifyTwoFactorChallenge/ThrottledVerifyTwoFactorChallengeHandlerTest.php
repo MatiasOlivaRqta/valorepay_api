@@ -5,6 +5,7 @@ declare(strict_types=1);
 use ValorePay\Access\Application\Contracts\AccessTokenIssuerInterface;
 use ValorePay\Access\Application\Contracts\AuditedAction;
 use ValorePay\Access\Application\Contracts\AuditTrailInterface;
+use ValorePay\Access\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorAttemptLimiterInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorCodeVerifierInterface;
 use ValorePay\Access\Application\Contracts\TwoFactorTokensInterface;
@@ -88,6 +89,17 @@ it('rejects a locked admin and revokes the limited token', function (): void {
         new VerifyTwoFactorChallengeHandler($admins, $verifier, $accessTokens, $twoFactorTokens, new class implements AuditTrailInterface
         {
             public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+        }, new class implements PasswordHasherInterface
+        {
+            public function hash(string $plainPassword): string
+            {
+                return 'hash-of-'.$plainPassword;
+            }
+
+            public function verify(string $plainPassword, string $passwordHash): bool
+            {
+                return false;
+            }
         }),
         $lockedOut,
         $twoFactorTokens,
@@ -174,6 +186,17 @@ it('records a failure on a wrong code', function (): void {
         new VerifyTwoFactorChallengeHandler($admins, $rejectsEveryCode, $accessTokens, $twoFactorTokens, new class implements AuditTrailInterface
         {
             public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+        }, new class implements PasswordHasherInterface
+        {
+            public function hash(string $plainPassword): string
+            {
+                return 'hash-of-'.$plainPassword;
+            }
+
+            public function verify(string $plainPassword, string $passwordHash): bool
+            {
+                return false;
+            }
         }),
         $attempts,
         $twoFactorTokens,
@@ -257,6 +280,17 @@ it('clears the count on a correct code', function (): void {
         new VerifyTwoFactorChallengeHandler($admins, $acceptsEveryCode, $accessTokens, $twoFactorTokens, new class implements AuditTrailInterface
         {
             public function record(string $adminId, AuditedAction $action, string $ipAddress): void {}
+        }, new class implements PasswordHasherInterface
+        {
+            public function hash(string $plainPassword): string
+            {
+                return 'hash-of-'.$plainPassword;
+            }
+
+            public function verify(string $plainPassword, string $passwordHash): bool
+            {
+                return false;
+            }
         }),
         $attempts,
         $twoFactorTokens,

@@ -9,4 +9,5 @@ enum AuditAction: string
     case PasswordVerified = 'password_verified';
     case LoggedIn = 'logged_in';
     case LoggedOut = 'logged_out';
+    case RecoveryCodeUsed = 'recovery_code_used';
 }
