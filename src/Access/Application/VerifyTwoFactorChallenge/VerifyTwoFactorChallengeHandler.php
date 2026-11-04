@@ -67,6 +67,15 @@ final class VerifyTwoFactorChallengeHandler
             return;
         }
 
+        if ($this->consumeMatchingRecoveryCode($admin, $code, $ipAddress)) {
+            return;
+        }
+
+        throw new InvalidTwoFactorCodeException;
+    }
+
+    private function consumeMatchingRecoveryCode(Admin $admin, string $code, string $ipAddress): bool
+    {
         foreach ($admin->unusedRecoveryCodeHashes() as $hash) {
             if (! $this->passwordHasher->verify($code, $hash)) {
                 continue;
@@ -76,9 +85,9 @@ final class VerifyTwoFactorChallengeHandler
             $this->admins->save($admin);
             $this->auditTrail->record($admin->id()->value, AuditedAction::RecoveryCodeUsed, $ipAddress);
 
-            return;
+            return true;
         }
 
-        throw new InvalidTwoFactorCodeException;
+        return false;
     }
 }
