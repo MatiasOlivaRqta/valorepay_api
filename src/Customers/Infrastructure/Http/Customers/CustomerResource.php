@@ -11,7 +11,7 @@ use ValorePay\Customers\Domain\Customer\Customer;
 /** @property Customer $resource */
 final class CustomerResource extends JsonResource
 {
-    /** @return array<string, string|bool> */
+    /** @return array<string, string|bool|null> */
     public function toArray(Request $request): array
     {
         $customer = $this->resource;
@@ -22,6 +22,8 @@ final class CustomerResource extends JsonResource
             'last_name' => $customer->lastName(),
             'email' => $customer->email(),
             'active' => $customer->active(),
+            'transfer' => $customer->transfer(),
+            'deleted_at' => $customer->deletedAt()?->format(DATE_ATOM),
         ];
     }
 }

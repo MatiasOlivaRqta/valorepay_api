@@ -6,5 +6,5 @@ namespace ValorePay\Customers\Domain\Customer;
 
 interface CustomerRepositoryInterface
 {
-    public function paginate(int $page, int $perPage, ?string $search): CustomerPage;
+    public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage;
 }

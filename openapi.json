@@ -333,6 +333,24 @@
                             "pattern": "^.*$",
                             "maxLength": 100
                         }
+                    },
+                    {
+                        "name": "deleted",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CustomerDeletedFilter"
+                        }
+                    },
+                    {
+                        "name": "transfer",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "true",
+                                "false"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -1113,6 +1131,15 @@
                 ],
                 "title": "ConfirmTwoFactorLinkingRequest"
             },
+            "CustomerDeletedFilter": {
+                "type": "string",
+                "enum": [
+                    "without",
+                    "only",
+                    "with"
+                ],
+                "title": "CustomerDeletedFilter"
+            },
             "CustomerResource": {
                 "type": "object",
                 "properties": {
@@ -1130,6 +1157,15 @@
                     },
                     "active": {
                         "type": "boolean"
+                    },
+                    "transfer": {
+                        "type": "boolean"
+                    },
+                    "deleted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -1137,7 +1173,9 @@
                     "first_name",
                     "last_name",
                     "email",
-                    "active"
+                    "active",
+                    "transfer",
+                    "deleted_at"
                 ],
                 "title": "CustomerResource"
             },

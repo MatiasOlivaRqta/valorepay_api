@@ -13,6 +13,6 @@ final class ListCustomersHandler
 
     public function handle(ListCustomersCommand $command): CustomerPage
     {
-        return $this->customers->paginate($command->page, $command->perPage, $command->search);
+        return $this->customers->paginate($command->page, $command->perPage, $command->filters);
     }
 }

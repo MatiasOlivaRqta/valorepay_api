@@ -52,6 +52,8 @@ it('returns the 20 newest customers with the pagination meta', function (): void
             'last_name' => 'Last25',
             'email' => 'customer25@valorepay.test',
             'active' => true,
+            'transfer' => false,
+            'deleted_at' => null,
         ])
         ->assertJsonPath('data.19.email', 'customer6@valorepay.test')
         ->assertJsonPath('meta', [
@@ -352,3 +354,84 @@ it('accepts a search with accents', function (): void {
         ->assertOk()
         ->assertJsonPath('meta.total', 1);
 });
+
+it('returns only the deleted customers with deleted=only', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['deleted_at' => '2026-02-01 10:00:00']);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?deleted=only');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer2@valorepay.test')
+        ->assertJsonPath('data.0.deleted_at', '2026-02-01T10:00:00+00:00')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('returns deleted and non-deleted customers with deleted=with', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['deleted_at' => '2026-02-01 10:00:00']);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?deleted=with');
+
+    $response->assertOk()
+        ->assertJsonCount(3, 'data')
+        ->assertJsonPath('data.1.email', 'customer2@valorepay.test')
+        ->assertJsonPath('data.1.deleted_at', '2026-02-01T10:00:00+00:00')
+        ->assertJsonPath('data.0.deleted_at', null)
+        ->assertJsonPath('meta.total', 3);
+});
+
+it('returns only the customers with transfers enabled with transfer=true', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['transfer' => true]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?transfer=true');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer2@valorepay.test')
+        ->assertJsonPath('data.0.transfer', true)
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('returns only the customers with transfers disabled with transfer=false', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', '!=', 'customer2@valorepay.test')->update(['transfer' => true]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?transfer=false');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer2@valorepay.test')
+        ->assertJsonPath('data.0.transfer', false)
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('combines the filters with each other and with the search', function (): void {
+    insertCustomers(4);
+    DB::table('customers')->update(['last_name' => 'Fernandez', 'transfer' => true, 'deleted_at' => '2026-02-01 10:00:00']);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['last_name' => 'Lopez']);
+    DB::table('customers')->where('email', 'customer3@valorepay.test')->update(['transfer' => false]);
+    DB::table('customers')->where('email', 'customer4@valorepay.test')->update(['deleted_at' => null]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=fernandez&deleted=only&transfer=true');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer1@valorepay.test')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('returns 422 VALIDATION_ERROR for an invalid filter value', function (string $query, string $field): void {
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?'.$query)
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors($field);
+})->with([
+    'unknown deleted' => ['deleted=everything', 'deleted'],
+    'empty deleted' => ['deleted=', 'deleted'],
+    'unknown transfer' => ['transfer=maybe', 'transfer'],
+    'numeric transfer' => ['transfer=1', 'transfer'],
+    'empty transfer' => ['transfer=', 'transfer'],
+]);
