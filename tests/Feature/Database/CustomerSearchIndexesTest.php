@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+
+uses(RefreshDatabase::class);
+
+function customerSearchIndexes(): array
+{
+    return DB::table('pg_indexes')
+        ->where('tablename', 'customers')
+        ->where('indexdef', 'like', '%USING gin%')
+        ->where('indexdef', 'like', '%gin_trgm_ops%')
+        ->pluck('indexdef')
+        ->all();
+}
+
+it('creates trigram indexes for the full name and the email', function (): void {
+    $indexes = customerSearchIndexes();
+
+    expect($indexes)->toHaveCount(2)
+        ->and(implode(' ', $indexes))->toContain('first_name', 'last_name', 'email');
+});
+
+it('removes the search indexes when the migration is reverted', function (): void {
+    $migration = require database_path('migrations/2026_11_06_000000_add_customer_search_indexes.php');
+
+    $migration->down();
+
+    expect(customerSearchIndexes())->toBeEmpty();
+});
