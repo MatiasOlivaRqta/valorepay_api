@@ -12,5 +12,6 @@ final class DatabaseSeeder extends Seeder
     {
         $this->call(DemoAdminSeeder::class);
         $this->call(DemoCustomerSeeder::class);
+        $this->call(E2eAdminSeeder::class);
     }
 }
