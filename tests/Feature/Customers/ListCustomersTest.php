@@ -173,3 +173,163 @@ it('breaks created_at ties by id so every customer appears on exactly one page',
         '0199f1d2-0000-7000-8000-000000000001',
     ]);
 });
+
+it('finds customers by part of the first name across all pages', function (): void {
+    insertCustomers(25);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['first_name' => 'Margarita']);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=garit');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer1@valorepay.test')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('finds customers by part of the last name across all pages', function (): void {
+    insertCustomers(25);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['last_name' => 'Fernandez']);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=nande');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer1@valorepay.test')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('finds customers by part of the full name across all pages', function (): void {
+    insertCustomers(25);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update([
+        'first_name' => 'Margarita',
+        'last_name' => 'Fernandez',
+    ]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.urlencode('rita Fern'));
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer1@valorepay.test')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('finds customers by part of the email across all pages', function (): void {
+    insertCustomers(25);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['email' => 'unique.mailbox@example.org']);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=mailbox@exam');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'unique.mailbox@example.org')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('ignores case when searching', function (): void {
+    insertCustomers(25);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update([
+        'first_name' => 'Margarita',
+        'email' => 'Unique.Mailbox@example.org',
+    ]);
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=MARGARITA')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.first_name', 'Margarita');
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=unique.mailbox')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.first_name', 'Margarita');
+});
+
+it('paginates only the search results', function (): void {
+    insertCustomers(30);
+    DB::table('customers')
+        ->whereIn('email', array_map(static fn (int $number): string => "customer{$number}@valorepay.test", range(1, 25)))
+        ->update(['last_name' => 'Fernandez']);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=fernandez&page=2');
+
+    $response->assertOk()
+        ->assertJsonCount(5, 'data')
+        ->assertJsonPath('data.0.email', 'customer5@valorepay.test')
+        ->assertJsonPath('meta', [
+            'current_page' => 2,
+            'per_page' => 20,
+            'total' => 25,
+            'last_page' => 2,
+        ]);
+});
+
+it('includes inactive customers and excludes deleted ones from the search', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->update(['last_name' => 'Fernandez']);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['active' => false]);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['deleted_at' => now()]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=fernandez');
+
+    $response->assertOk()
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('data.0.email', 'customer3@valorepay.test')
+        ->assertJsonPath('data.1.email', 'customer1@valorepay.test')
+        ->assertJsonPath('data.1.active', false);
+});
+
+it('finds no deleted customer when the email matches', function (): void {
+    insertCustomers(1);
+    DB::table('customers')->update(['deleted_at' => now()]);
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=customer1@')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 0);
+});
+
+it('treats percent, underscore and backslash as literal text when searching', function (string $search, string $expectedEmail): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['first_name' => '100%off']);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['first_name' => 'snake_case']);
+    DB::table('customers')->where('email', 'customer3@valorepay.test')->update(['first_name' => 'back\slash']);
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.urlencode($search))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.email', $expectedEmail);
+})->with([
+    'percent' => ['%', 'customer1@valorepay.test'],
+    'underscore' => ['_', 'customer2@valorepay.test'],
+    'backslash' => [chr(92), 'customer3@valorepay.test'],
+]);
+
+it('returns the full list when the search is blank', function (string $search): void {
+    insertCustomers(3);
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.urlencode($search))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 3);
+})->with([
+    'empty' => [''],
+    'spaces' => ['   '],
+]);
+
+it('ignores spaces around the search text', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['first_name' => 'Margarita']);
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.urlencode('  margarita  '))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('accepts a search of 100 characters', function (): void {
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.str_repeat('a', 100))
+        ->assertOk();
+});
+
+it('returns 422 VALIDATION_ERROR for a search longer than 100 characters', function (): void {
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.str_repeat('a', 101))
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors('search');
+});

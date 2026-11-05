@@ -18,6 +18,7 @@ final class ListCustomersController
         $page = $this->handler->handle(new ListCustomersCommand(
             $request->integer('page', 1),
             $request->integer('per_page', 20),
+            $request->validated('search'),
         ));
 
         return ApiResponse::paginated('Customers.', CustomerResource::collection($page->customers), [

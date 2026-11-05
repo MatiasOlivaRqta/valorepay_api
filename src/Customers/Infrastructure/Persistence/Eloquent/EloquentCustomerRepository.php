@@ -11,9 +11,16 @@ use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 
 final class EloquentCustomerRepository implements CustomerRepositoryInterface
 {
-    public function paginate(int $page, int $perPage): CustomerPage
+    public function paginate(int $page, int $perPage, ?string $search): CustomerPage
     {
-        $customers = CustomerModel::query()
+        $query = CustomerModel::query();
+
+        if ($search !== null) {
+            $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+            $query->whereRaw("((first_name || ' ' || last_name) ILIKE ? OR email ILIKE ?)", [$pattern, $pattern]);
+        }
+
+        $customers = $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($perPage, ['id', 'first_name', 'last_name', 'email', 'active'], 'page', $page);
