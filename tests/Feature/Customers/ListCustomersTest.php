@@ -333,3 +333,22 @@ it('returns 422 VALIDATION_ERROR for a search longer than 100 characters', funct
         ->assertJsonPath('code', 'VALIDATION_ERROR')
         ->assertJsonValidationErrors('search');
 });
+
+it('returns 422 VALIDATION_ERROR for a search with invalid UTF-8', function (string $search): void {
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.$search)
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors('search');
+})->with([
+    'invalid byte' => ['%FF'],
+    'truncated sequence' => ['%C3'],
+]);
+
+it('accepts a search with accents', function (): void {
+    insertCustomers(1);
+    DB::table('customers')->update(['first_name' => 'María']);
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?search='.urlencode('María'))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1);
+});
