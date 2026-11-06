@@ -10,5 +10,6 @@ final readonly class CustomerFilters
         public ?string $search = null,
         public CustomerDeletedFilter $deleted = CustomerDeletedFilter::Without,
         public ?bool $transfer = null,
+        public ?bool $active = null,
     ) {}
 }

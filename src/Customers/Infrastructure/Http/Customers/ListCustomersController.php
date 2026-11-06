@@ -24,6 +24,7 @@ final class ListCustomersController
                 $request->validated('search'),
                 $request->enum('deleted', CustomerDeletedFilter::class) ?? CustomerDeletedFilter::Without,
                 $request->has('transfer') ? $request->boolean('transfer') : null,
+                $request->has('active') ? $request->boolean('active') : null,
             ),
         ));
 
