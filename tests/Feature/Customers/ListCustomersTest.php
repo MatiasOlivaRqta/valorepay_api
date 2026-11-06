@@ -476,3 +476,55 @@ it('finds type B customers by part of the nick', function (): void {
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.nick', 'Acme Industries');
 });
+
+it('returns only the active customers with active=true', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['active' => false]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?active=true');
+
+    $response->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.email', 'customer3@valorepay.test')
+        ->assertJsonPath('data.1.email', 'customer1@valorepay.test')
+        ->assertJsonPath('meta.total', 2);
+});
+
+it('returns only the inactive customers with active=false and the correct total', function (): void {
+    insertCustomers(25);
+    DB::table('customers')->whereIn('email', ['customer2@valorepay.test', 'customer4@valorepay.test'])->update(['active' => false]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?active=false');
+
+    $response->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.email', 'customer4@valorepay.test')
+        ->assertJsonPath('data.0.active', false)
+        ->assertJsonPath('data.1.email', 'customer2@valorepay.test')
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('meta.last_page', 1);
+});
+
+it('combines active with search, transfer and deleted', function (): void {
+    insertCustomers(4);
+    DB::table('customers')->update(['last_name' => 'Fernandez', 'active' => false, 'transfer' => true, 'deleted_at' => '2026-02-01 10:00:00']);
+    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['active' => true]);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['transfer' => false]);
+    DB::table('customers')->where('email', 'customer3@valorepay.test')->update(['last_name' => 'Lopez']);
+
+    $response = $this->withToken($this->token)
+        ->getJson('/api/v1/admin/customers?active=false&search=Fernandez&transfer=true&deleted=only');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'customer4@valorepay.test')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('rejects an invalid active value', function (): void {
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?active=maybe');
+
+    $response->assertUnprocessable()
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors(['active']);
+});

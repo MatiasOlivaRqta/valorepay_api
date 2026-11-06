@@ -21,6 +21,7 @@ final class ListCustomersRequest extends FormRequest
             'search' => ['sometimes', 'nullable', 'string', 'max:100', 'regex:/^.*$/su'],
             'deleted' => ['sometimes', Rule::enum(CustomerDeletedFilter::class)],
             'transfer' => ['sometimes', Rule::in(['true', 'false'])],
+            'active' => ['sometimes', Rule::in(['true', 'false'])],
         ];
     }
 }

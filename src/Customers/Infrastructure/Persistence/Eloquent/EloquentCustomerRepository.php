@@ -93,6 +93,10 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             $query->where('transfer', $filters->transfer);
         }
 
+        if ($filters->active !== null) {
+            $query->where('active', $filters->active);
+        }
+
         return $query;
     }
 }
