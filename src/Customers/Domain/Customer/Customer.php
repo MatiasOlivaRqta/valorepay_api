@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ValorePay\Customers\Domain\Customer;
 
+use DateTimeImmutable;
+
 final readonly class Customer
 {
     public function __construct(
@@ -12,6 +14,8 @@ final readonly class Customer
         private string $lastName,
         private string $email,
         private bool $active,
+        private bool $transfer,
+        private ?DateTimeImmutable $deletedAt,
     ) {}
 
     public function id(): CustomerId
@@ -37,5 +41,15 @@ final readonly class Customer
     public function active(): bool
     {
         return $this->active;
+    }
+
+    public function transfer(): bool
+    {
+        return $this->transfer;
+    }
+
+    public function deletedAt(): ?DateTimeImmutable
+    {
+        return $this->deletedAt;
     }
 }
