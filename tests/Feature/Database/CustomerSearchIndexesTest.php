@@ -17,14 +17,15 @@ function customerSearchIndexes(): array
         ->all();
 }
 
-it('creates trigram indexes for the full name and the email', function (): void {
+it('creates trigram indexes for the full name, the email and the nick', function (): void {
     $indexes = customerSearchIndexes();
 
-    expect($indexes)->toHaveCount(2)
-        ->and(implode(' ', $indexes))->toContain('first_name', 'last_name', 'email');
+    expect($indexes)->toHaveCount(3)
+        ->and(implode(' ', $indexes))->toContain('first_name', 'last_name', 'email', 'nick');
 });
 
 it('removes the search indexes when the migration is reverted', function (): void {
+    (require database_path('migrations/2026_11_07_000000_add_type_and_nick_to_customers.php'))->down();
     $migration = require database_path('migrations/2026_11_06_000000_add_customer_search_indexes.php');
 
     $migration->down();

@@ -48,6 +48,8 @@ it('returns the 20 newest customers with the pagination meta', function (): void
         ->assertJsonCount(20, 'data')
         ->assertJsonPath('data.0', [
             'id' => DB::table('customers')->where('email', 'customer25@valorepay.test')->value('id'),
+            'type' => 'C',
+            'nick' => null,
             'first_name' => 'First25',
             'last_name' => 'Last25',
             'email' => 'customer25@valorepay.test',
@@ -435,3 +437,42 @@ it('returns 422 VALIDATION_ERROR for an invalid filter value', function (string 
     'numeric transfer' => ['transfer=1', 'transfer'],
     'empty transfer' => ['transfer=', 'transfer'],
 ]);
+
+it('returns the type and nick of type B customers', function (): void {
+    DB::table('customers')->insert([
+        'id' => (string) Str::uuid7(),
+        'email' => 'acme@valorepay.test',
+        'active' => false,
+        'transfer' => false,
+        'is_pep' => false,
+        'type' => 'B',
+        'nick' => 'Acme',
+    ]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers');
+
+    $response->assertOk()
+        ->assertJsonPath('data.0.type', 'B')
+        ->assertJsonPath('data.0.nick', 'Acme')
+        ->assertJsonPath('data.0.first_name', null)
+        ->assertJsonPath('data.0.last_name', null);
+});
+
+it('finds type B customers by part of the nick', function (): void {
+    insertCustomers(3);
+    DB::table('customers')->insert([
+        'id' => (string) Str::uuid7(),
+        'email' => 'contact@valorepay.test',
+        'active' => false,
+        'transfer' => false,
+        'is_pep' => false,
+        'type' => 'B',
+        'nick' => 'Acme Industries',
+    ]);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=industr');
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.nick', 'Acme Industries');
+});

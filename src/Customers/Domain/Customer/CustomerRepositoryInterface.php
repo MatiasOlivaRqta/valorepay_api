@@ -6,5 +6,9 @@ namespace ValorePay\Customers\Domain\Customer;
 
 interface CustomerRepositoryInterface
 {
+    public function nextId(): CustomerId;
+
+    public function save(Customer $customer): void;
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage;
 }

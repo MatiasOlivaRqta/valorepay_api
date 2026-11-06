@@ -5,29 +5,62 @@ declare(strict_types=1);
 namespace ValorePay\Customers\Infrastructure\Persistence\Eloquent;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerDeletedFilter;
 use ValorePay\Customers\Domain\Customer\CustomerFilters;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerPage;
+use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 
 final class EloquentCustomerRepository implements CustomerRepositoryInterface
 {
+    public function nextId(): CustomerId
+    {
+        return new CustomerId((string) Str::uuid());
+    }
+
+    public function save(Customer $customer): void
+    {
+        $profile = $customer->profile();
+        $model = new CustomerModel([
+            'email' => $customer->email(),
+            'active' => $customer->active(),
+            'transfer' => $customer->transfer(),
+            'type' => $profile->type,
+            'nick' => $profile->nick,
+            'first_name' => $profile->firstName,
+            'last_name' => $profile->lastName,
+            'dob' => $profile->dob,
+            'gender' => $profile->gender,
+            'is_pep' => $profile->isPep,
+        ]);
+        $model->id = $customer->id()->value;
+        $model->save();
+    }
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage
     {
         $customers = $this->filteredQuery($filters)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($perPage, ['id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at'], 'page', $page);
+            ->paginate($perPage, ['id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep'], 'page', $page);
 
         return new CustomerPage(
             array_values($customers->getCollection()->map(
                 static fn (CustomerModel $model): Customer => new Customer(
                     new CustomerId($model->id),
-                    $model->first_name,
-                    $model->last_name,
                     $model->email,
+                    new CustomerProfile(
+                        $model->type,
+                        $model->nick,
+                        $model->first_name,
+                        $model->last_name,
+                        $model->dob?->toDateTimeImmutable(),
+                        $model->gender,
+                        $model->is_pep,
+                    ),
                     $model->active,
                     $model->transfer,
                     $model->deleted_at?->toDateTimeImmutable(),
@@ -53,7 +86,7 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
 
         if ($search !== null) {
             $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
-            $query->whereRaw("((first_name || ' ' || last_name) ILIKE ? OR email ILIKE ?)", [$pattern, $pattern]);
+            $query->whereRaw("((first_name || ' ' || last_name) ILIKE ? OR email ILIKE ? OR nick ILIKE ?)", [$pattern, $pattern, $pattern]);
         }
 
         if ($filters->transfer !== null) {
