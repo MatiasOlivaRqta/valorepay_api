@@ -207,14 +207,24 @@
                 }
             }
         },
-        "/admin/me": {
-            "get": {
-                "operationId": "admin.getCurrentAdmin",
+        "/admin/customers": {
+            "post": {
+                "operationId": "customers.createCustomer",
                 "tags": [
-                    "GetCurrentAdmin"
+                    "CreateCustomer"
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCustomerRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "",
                         "content": {
                             "application/json": {
@@ -223,10 +233,10 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Current admin."
+                                            "const": "Customer created."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/AdminResource"
+                                            "$ref": "#/components/schemas/CreatedCustomerResource"
                                         }
                                     },
                                     "required": [
@@ -294,11 +304,48 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "description": "The given data was invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "VALIDATION_ERROR"
+                                            ]
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        },
-        "/admin/customers": {
+            },
             "get": {
                 "operationId": "customers.listCustomers",
                 "tags": [
@@ -496,6 +543,97 @@
                                         "data",
                                         "code",
                                         "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/me": {
+            "get": {
+                "operationId": "admin.getCurrentAdmin",
+                "tags": [
+                    "GetCurrentAdmin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Current admin."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AdminResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "UNAUTHENTICATED"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "FORBIDDEN"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
                                     ]
                                 }
                             }
@@ -1131,6 +1269,129 @@
                 ],
                 "title": "ConfirmTwoFactorLinkingRequest"
             },
+            "CreateCustomerRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/CustomerType"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "first_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    },
+                    "last_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    },
+                    "dob": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "gender": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Gender"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "is_pep": {
+                        "type": "boolean"
+                    },
+                    "nick": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "type",
+                    "email"
+                ],
+                "title": "CreateCustomerRequest"
+            },
+            "CreatedCustomerResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "B",
+                            "C"
+                        ]
+                    },
+                    "nick": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "first_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "transfer": {
+                        "type": "boolean"
+                    },
+                    "deleted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "verification_link_sent": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "nick",
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "active",
+                    "transfer",
+                    "deleted_at",
+                    "verification_link_sent"
+                ],
+                "title": "CreatedCustomerResource"
+            },
             "CustomerDeletedFilter": {
                 "type": "string",
                 "enum": [
@@ -1146,11 +1407,30 @@
                     "id": {
                         "type": "string"
                     },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "B",
+                            "C"
+                        ]
+                    },
+                    "nick": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "first_name": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "last_name": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "email": {
                         "type": "string"
@@ -1170,6 +1450,8 @@
                 },
                 "required": [
                     "id",
+                    "type",
+                    "nick",
                     "first_name",
                     "last_name",
                     "email",
@@ -1178,6 +1460,24 @@
                     "deleted_at"
                 ],
                 "title": "CustomerResource"
+            },
+            "CustomerType": {
+                "type": "string",
+                "enum": [
+                    "B",
+                    "C"
+                ],
+                "title": "CustomerType"
+            },
+            "Gender": {
+                "type": "string",
+                "enum": [
+                    "male",
+                    "female",
+                    "other",
+                    "not_specified"
+                ],
+                "title": "Gender"
             },
             "LogInRequest": {
                 "type": "object",

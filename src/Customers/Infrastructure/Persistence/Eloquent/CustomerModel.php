@@ -7,8 +7,15 @@ namespace ValorePay\Customers\Infrastructure\Persistence\Eloquent;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use ValorePay\Customers\Domain\Customer\CustomerType;
 use ValorePay\Customers\Domain\Customer\Gender;
 
+/**
+ * @property CustomerType $type
+ * @property Carbon|null $dob
+ * @property Gender|null $gender
+ */
 final class CustomerModel extends Model
 {
     use HasUuids, SoftDeletes;
@@ -17,7 +24,7 @@ final class CustomerModel extends Model
 
     protected $fillable = [
         'email', 'email_verified_at', 'password', 'two_factor_secret', 'pending_two_factor_secret',
-        'active', 'first_name', 'last_name', 'dob', 'transfer', 'gender', 'is_pep',
+        'active', 'first_name', 'last_name', 'dob', 'transfer', 'gender', 'is_pep', 'type', 'nick',
     ];
 
     protected $hidden = ['password', 'two_factor_secret', 'pending_two_factor_secret'];
@@ -26,6 +33,7 @@ final class CustomerModel extends Model
     protected function casts(): array
     {
         return [
+            'type' => CustomerType::class,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',

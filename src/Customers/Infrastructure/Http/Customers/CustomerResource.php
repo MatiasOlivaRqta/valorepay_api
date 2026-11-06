@@ -18,6 +18,8 @@ final class CustomerResource extends JsonResource
 
         return [
             'id' => $customer->id()->value,
+            'type' => $customer->profile()->type->value,
+            'nick' => $customer->profile()->nick,
             'first_name' => $customer->firstName(),
             'last_name' => $customer->lastName(),
             'email' => $customer->email(),
