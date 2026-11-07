@@ -100,7 +100,7 @@ it('records an approved decision, activates the customer under a row lock and au
         ->and($scenario->events->recorded)->toEqual([new KycWebhookEvent(FakeKycVerificationRepository::NEXT_ID, 'status.updated', 'kyc.status_changed', KYC_EVENT_ID, 'Approved')])
         ->and($scenario->customers->saved[0]->active())->toBeTrue()
         ->and($scenario->customers->lockedLoads)->toBe([['id' => FakeCustomerRepository::NEXT_ID, 'inTransaction' => true]])
-        ->and($scenario->audit->activated)->toBe([['customerId' => FakeCustomerRepository::NEXT_ID, 'ipAddress' => '18.203.201.92']]);
+        ->and($scenario->audit->activated)->toBe([['customerId' => FakeCustomerRepository::NEXT_ID, 'ipAddress' => '18.203.201.92', 'wasActive' => false, 'isActive' => true]]);
 });
 
 it('records a declined decision with its code and reason without activating the customer', function (): void {

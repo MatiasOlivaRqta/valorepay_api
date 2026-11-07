@@ -206,3 +206,28 @@ it('records the Didit verification session of the new customer', function (): vo
         'status' => 'Not Started',
     ]);
 });
+
+it('records the created customer as target with its non-sensitive values', function (): void {
+    $this->withToken($this->token)->postJson('/api/v1/admin/customers', [
+        'type' => 'C',
+        'email' => 'alex.garcia@valorepay.test',
+        'first_name' => 'Alex',
+        'last_name' => 'Garcia',
+        'dob' => '1990-05-15',
+        'gender' => 'not_specified',
+        'is_pep' => true,
+    ])->assertCreated();
+
+    $customerId = DB::table('customers')->where('email', 'alex.garcia@valorepay.test')->value('id');
+    $entry = DB::table('audit_system')->where('action', 'customer_created')->sole();
+
+    expect($entry->target_type)->toBe('customer')
+        ->and($entry->target_id)->toBe($customerId)
+        ->and($entry->old_values)->toBeNull()
+        ->and(json_decode($entry->new_values, true))->toBe([
+            'type' => 'C',
+            'email' => 'alex.garcia@valorepay.test',
+            'active' => false,
+            'transfer' => false,
+        ]);
+});

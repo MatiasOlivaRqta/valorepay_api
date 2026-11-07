@@ -22,7 +22,7 @@ final class CreateCustomerHandler
         $customerId = $this->customers->nextId();
         $customer = Customer::register($customerId, $command->email, $command->profile);
         $this->customers->save($customer);
-        $this->audit->recordCustomerCreated($command->adminId, $command->ipAddress);
+        $this->audit->recordCustomerCreated($command->adminId, $command->ipAddress, $customer);
 
         $verificationLinkSent = $this->linkSender->send($customer);
 

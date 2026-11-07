@@ -174,3 +174,14 @@ it('emails the password link and stores the token on an approved webhook', funct
         && str_starts_with($mail->link, 'https://client.valorepay.test/password?token=')
         && hash('sha256', substr($mail->link, strlen('https://client.valorepay.test/password?token='))) === $customer->password_token);
 });
+
+it('records the activation with the previous and new active and transfer values', function (): void {
+    sendWebhook(webhookPayload())->assertOk();
+
+    $entry = DB::table('audit_system')->where('action', 'customer_activated')->sole();
+
+    expect($entry->target_type)->toBe('customer')
+        ->and($entry->target_id)->toBe(WEBHOOK_CUSTOMER_ID)
+        ->and(json_decode($entry->old_values, true))->toBe(['active' => false, 'transfer' => false])
+        ->and(json_decode($entry->new_values, true))->toBe(['active' => true, 'transfer' => true]);
+});

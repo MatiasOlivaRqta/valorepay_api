@@ -7,12 +7,15 @@ namespace ValorePay\Customers\Infrastructure\Audit;
 use ValorePay\Audit\Application\RecordAuditEntry\RecordAuditEntryCommand;
 use ValorePay\Audit\Application\RecordAuditEntry\RecordAuditEntryHandler;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Domain\Customer\Customer;
 
 final class AuditTrail implements CustomerAuditTrailInterface
 {
     private const ACTOR_TYPE = 'admin';
 
     private const CUSTOMER_ACTOR_TYPE = 'customer';
+
+    private const TARGET_TYPE = 'customer';
 
     private const ACTION = 'customer_created';
 
@@ -24,23 +27,66 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     public function __construct(private readonly RecordAuditEntryHandler $handler) {}
 
-    public function recordCustomerCreated(string $adminId, string $ipAddress): void
+    public function recordCustomerCreated(string $adminId, string $ipAddress, Customer $customer): void
     {
-        $this->handler->handle(new RecordAuditEntryCommand(self::ACTOR_TYPE, $adminId, self::ACTION, $ipAddress));
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $customer->id()->value,
+            newValues: $customer->auditSnapshot(),
+        ));
     }
 
-    public function recordCustomerActivated(string $customerId, string $ipAddress): void
+    public function recordCustomerActivated(Customer $before, Customer $after, string $ipAddress): void
     {
-        $this->handler->handle(new RecordAuditEntryCommand(self::CUSTOMER_ACTOR_TYPE, $customerId, self::CUSTOMER_ACTIVATED, $ipAddress));
+        $beforeSnapshot = $before->auditSnapshot();
+        $afterSnapshot = $after->auditSnapshot();
+        $oldValues = [];
+        $newValues = [];
+
+        foreach ($beforeSnapshot as $key => $value) {
+            if ($value !== $afterSnapshot[$key]) {
+                $oldValues[$key] = $value;
+                $newValues[$key] = $afterSnapshot[$key];
+            }
+        }
+
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::CUSTOMER_ACTOR_TYPE,
+            $after->id()->value,
+            self::CUSTOMER_ACTIVATED,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $after->id()->value,
+            oldValues: $oldValues,
+            newValues: $newValues,
+        ));
     }
 
-    public function recordVerificationEmailResent(string $adminId, string $ipAddress): void
+    public function recordVerificationEmailResent(string $adminId, string $ipAddress, string $customerId): void
     {
-        $this->handler->handle(new RecordAuditEntryCommand(self::ACTOR_TYPE, $adminId, self::VERIFICATION_EMAIL_RESENT, $ipAddress));
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::VERIFICATION_EMAIL_RESENT,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $customerId,
+        ));
     }
 
-    public function recordVerificationEmailResendFailed(string $adminId, string $ipAddress): void
+    public function recordVerificationEmailResendFailed(string $adminId, string $ipAddress, string $customerId): void
     {
-        $this->handler->handle(new RecordAuditEntryCommand(self::ACTOR_TYPE, $adminId, self::VERIFICATION_EMAIL_RESEND_FAILED, $ipAddress));
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::VERIFICATION_EMAIL_RESEND_FAILED,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $customerId,
+        ));
     }
 }

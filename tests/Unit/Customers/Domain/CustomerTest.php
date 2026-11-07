@@ -199,3 +199,14 @@ it('rejects setting the password for a customer that is no longer active', funct
     'inactive customer' => [false, null],
     'deleted customer' => [true, '2026-11-07 12:01:00'],
 ])->throws(CustomerNotActiveException::class);
+
+it('exposes only non-sensitive fields in the audit snapshot', function (): void {
+    $customer = Customer::register(new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'), 'acme@valorepay.test', businessProfile());
+
+    expect($customer->auditSnapshot())->toBe([
+        'type' => 'B',
+        'email' => 'acme@valorepay.test',
+        'active' => false,
+        'transfer' => false,
+    ]);
+});
