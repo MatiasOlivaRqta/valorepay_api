@@ -4,33 +4,50 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
 use ValorePay\Customers\Application\Contracts\KycWebhookEventsInterface;
+use ValorePay\Customers\Application\Contracts\PasswordHasherInterface;
+use ValorePay\Customers\Application\Contracts\PasswordLinkEmailSenderInterface;
+use ValorePay\Customers\Application\Contracts\PasswordTokenGeneratorInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
 use ValorePay\Customers\Application\Contracts\VerificationEmailSenderInterface;
+use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 use ValorePay\Customers\Domain\KycVerification\KycVerificationRepositoryInterface;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditGateway;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditWebhookSignature;
+use ValorePay\Customers\Infrastructure\Mail\LaravelPasswordLinkEmailSender;
 use ValorePay\Customers\Infrastructure\Mail\LaravelVerificationEmailSender;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentCustomerRepository;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentKycVerificationRepository;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentKycWebhookEvents;
 use ValorePay\Customers\Infrastructure\Persistence\LaravelTransactionManager;
+use ValorePay\Customers\Infrastructure\Security\LaravelPasswordHasher;
+use ValorePay\Customers\Infrastructure\Security\RandomPasswordTokenGenerator;
 
 final class CustomersServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->when(PasswordLinkSender::class)
+            ->needs('$linkUrl')
+            ->give(fn (): string => (string) config('customers.password_link_url', ''));
+
         $this->app->bind(CustomerRepositoryInterface::class, EloquentCustomerRepository::class);
         $this->app->bind(KycVerificationRepositoryInterface::class, EloquentKycVerificationRepository::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
         $this->app->bind(IdentityVerificationGatewayInterface::class, DiditGateway::class);
         $this->app->bind(VerificationEmailSenderInterface::class, LaravelVerificationEmailSender::class);
+        $this->app->bind(PasswordHasherInterface::class, LaravelPasswordHasher::class);
+        $this->app->bind(PasswordLinkEmailSenderInterface::class, LaravelPasswordLinkEmailSender::class);
+        $this->app->bind(PasswordTokenGeneratorInterface::class, RandomPasswordTokenGenerator::class);
         $this->app->bind(CustomerAuditTrailInterface::class, AuditTrail::class);
         $this->app->bind(KycWebhookEventsInterface::class, EloquentKycWebhookEvents::class);
         $this->app->bind(DiditWebhookSignature::class, fn (): DiditWebhookSignature => new DiditWebhookSignature(
@@ -40,6 +57,9 @@ final class CustomersServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('password-link', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by($request->ip().'|'.strtolower($request->string('email')->toString())));
+
         if ($this->app->routesAreCached()) {
             return;
         }

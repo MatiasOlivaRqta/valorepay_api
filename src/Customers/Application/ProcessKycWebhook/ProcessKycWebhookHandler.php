@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace ValorePay\Customers\Application\ProcessKycWebhook;
 
+use DateTimeImmutable;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\KycWebhookEvent;
 use ValorePay\Customers\Application\Contracts\KycWebhookEventsInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
+use ValorePay\Customers\Application\PasswordLink\PasswordLink;
+use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 use ValorePay\Customers\Domain\KycVerification\KycVerification;
@@ -23,34 +26,37 @@ final class ProcessKycWebhookHandler
         private readonly KycWebhookEventsInterface $events,
         private readonly CustomerAuditTrailInterface $audit,
         private readonly TransactionManagerInterface $transactions,
+        private readonly PasswordLinkSender $linkSender,
     ) {}
 
     public function handle(ProcessKycWebhookCommand $command): void
     {
-        $this->transactions->run(function () use ($command): void {
-            $this->process($command);
-        });
+        $link = $this->transactions->run(fn (): ?PasswordLink => $this->process($command));
+
+        if ($link !== null) {
+            $this->linkSender->send($link);
+        }
     }
 
-    private function process(ProcessKycWebhookCommand $command): void
+    private function process(ProcessKycWebhookCommand $command): ?PasswordLink
     {
         $verification = $this->verifications->findBySessionIdForUpdate($command->sessionId);
 
         if ($verification === null) {
-            return;
+            return null;
         }
 
         if (! $this->recordEvent($verification, $command)) {
-            return;
+            return null;
         }
 
         $this->verifications->save($verification->recordStatus($command->decision, $command->receivedAt));
 
         if (! $command->approved) {
-            return;
+            return null;
         }
 
-        $this->activateCustomer($verification->customerId(), $command->ipAddress);
+        return $this->activateCustomer($verification->customerId(), $command->ipAddress, $command->receivedAt);
     }
 
     private function recordEvent(KycVerification $verification, ProcessKycWebhookCommand $command): bool
@@ -64,15 +70,18 @@ final class ProcessKycWebhookHandler
         ));
     }
 
-    private function activateCustomer(CustomerId $customerId, string $ipAddress): void
+    private function activateCustomer(CustomerId $customerId, string $ipAddress, DateTimeImmutable $now): ?PasswordLink
     {
         $customer = $this->customers->findByIdForUpdate($customerId);
 
         if ($customer === null || ! $customer->isPendingVerification()) {
-            return;
+            return null;
         }
 
-        $this->customers->save($customer->activate());
+        $link = $this->linkSender->issue($customer->activate(), $now);
+        $this->customers->save($link->customer);
         $this->audit->recordCustomerActivated($customerId->value, $ipAddress);
+
+        return $link;
     }
 }

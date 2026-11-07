@@ -17,6 +17,7 @@ use ValorePay\Customers\Domain\Customer\Gender;
  * @property Carbon|null $dob
  * @property Gender|null $gender
  * @property CarbonImmutable|null $verification_email_sent_at
+ * @property CarbonImmutable|null $password_token_expires_at
  */
 final class CustomerModel extends Model
 {
@@ -27,10 +28,10 @@ final class CustomerModel extends Model
     protected $fillable = [
         'email', 'email_verified_at', 'password', 'two_factor_secret', 'pending_two_factor_secret',
         'active', 'first_name', 'last_name', 'dob', 'transfer', 'gender', 'is_pep', 'type', 'nick',
-        'verification_email_sent_at',
+        'verification_email_sent_at', 'password_token', 'password_token_expires_at',
     ];
 
-    protected $hidden = ['password', 'two_factor_secret', 'pending_two_factor_secret'];
+    protected $hidden = ['password', 'password_token', 'password_token_expires_at', 'two_factor_secret', 'pending_two_factor_secret'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -40,6 +41,7 @@ final class CustomerModel extends Model
             'email_verified_at' => 'datetime',
             'verification_email_sent_at' => 'immutable_datetime',
             'password' => 'hashed',
+            'password_token_expires_at' => 'immutable_datetime',
             'two_factor_secret' => 'encrypted',
             'pending_two_factor_secret' => 'encrypted',
             'dob' => 'date',

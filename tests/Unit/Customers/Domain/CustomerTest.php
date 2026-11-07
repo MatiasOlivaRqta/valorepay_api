@@ -6,7 +6,10 @@ use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
+use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 
 function pendingCustomerLastEmailedAt(string $sentAt): Customer
@@ -126,3 +129,55 @@ it('rejects activating a customer that is not pending', function (bool $active, 
     'active customer' => [true, null],
     'deleted customer' => [false, '2026-11-01 09:00:00'],
 ])->throws(CustomerNotPendingException::class);
+
+function activeCustomer(?string $passwordHash = null, ?string $tokenHash = null, ?string $tokenExpiresAt = null): Customer
+{
+    return new Customer(
+        id: new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'),
+        email: 'acme@valorepay.test',
+        profile: businessProfile(),
+        active: true,
+        transfer: true,
+        deletedAt: null,
+        passwordHash: $passwordHash,
+        passwordTokenHash: $tokenHash,
+        passwordTokenExpiresAt: $tokenExpiresAt !== null ? new DateTimeImmutable($tokenExpiresAt) : null,
+    );
+}
+
+it('issues a password token that expires in 10 minutes for an active customer without a password', function (): void {
+    $customer = activeCustomer()->issuePasswordToken('token-hash', new DateTimeImmutable('2026-11-07 12:00:00'));
+
+    expect($customer->passwordTokenHash())->toBe('token-hash')
+        ->and($customer->passwordTokenExpiresAt())->toEqual(new DateTimeImmutable('2026-11-07 12:10:00'))
+        ->and($customer->canReceivePasswordLink())->toBeTrue();
+});
+
+it('rejects issuing a password token for a pending customer', function (): void {
+    Customer::register(new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'), 'acme@valorepay.test', businessProfile())
+        ->issuePasswordToken('token-hash', new DateTimeImmutable('2026-11-07 12:00:00'));
+})->throws(CustomerNotActiveException::class);
+
+it('rejects issuing a password token for a customer that already has a password', function (): void {
+    $customer = activeCustomer(passwordHash: 'password-hash');
+
+    expect($customer->canReceivePasswordLink())->toBeFalse();
+
+    $customer->issuePasswordToken('token-hash', new DateTimeImmutable('2026-11-07 12:00:00'));
+})->throws(PasswordAlreadySetException::class);
+
+it('sets the password and clears the token', function (): void {
+    $customer = activeCustomer(tokenHash: 'token-hash', tokenExpiresAt: '2026-11-07 12:10:00')
+        ->setPassword('password-hash', new DateTimeImmutable('2026-11-07 12:09:59'));
+
+    expect($customer->passwordHash())->toBe('password-hash')
+        ->and($customer->passwordTokenHash())->toBeNull()
+        ->and($customer->passwordTokenExpiresAt())->toBeNull()
+        ->and($customer->canReceivePasswordLink())->toBeFalse();
+});
+
+it('rejects setting the password with an expired token', function (string $now): void {
+    activeCustomer(tokenHash: 'token-hash', tokenExpiresAt: '2026-11-07 12:10:00')
+        ->setPassword('password-hash', new DateTimeImmutable($now));
+})->with(['at the expiry' => '2026-11-07 12:10:00', 'after the expiry' => '2026-11-07 12:11:00'])
+    ->throws(PasswordTokenExpiredException::class);

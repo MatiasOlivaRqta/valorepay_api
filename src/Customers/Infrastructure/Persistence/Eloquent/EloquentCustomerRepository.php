@@ -37,6 +37,9 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             'gender' => $profile->gender,
             'is_pep' => $profile->isPep,
             'verification_email_sent_at' => $customer->verificationEmailSentAt(),
+            'password' => $customer->passwordHash(),
+            'password_token' => $customer->passwordTokenHash(),
+            'password_token_expires_at' => $customer->passwordTokenExpiresAt(),
         ]);
         $model->id = $customer->id()->value;
         $model->save();
@@ -64,12 +67,26 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         return $this->toCustomer($model);
     }
 
+    public function findByPasswordTokenForUpdate(string $tokenHash): ?Customer
+    {
+        $model = CustomerModel::withTrashed()->where('password_token', $tokenHash)->lockForUpdate()->first();
+
+        return $model === null ? null : $this->toCustomer($model);
+    }
+
+    public function findByEmailForUpdate(string $email): ?Customer
+    {
+        $model = CustomerModel::withTrashed()->where('email', $email)->lockForUpdate()->first();
+
+        return $model === null ? null : $this->toCustomer($model);
+    }
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage
     {
         $customers = $this->filteredQuery($filters)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($perPage, ['id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep', 'verification_email_sent_at'], 'page', $page);
+            ->paginate($perPage, ['id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep', 'verification_email_sent_at', 'password', 'password_token', 'password_token_expires_at'], 'page', $page);
 
         return new CustomerPage(
             array_values($customers->getCollection()->map(
@@ -100,6 +117,9 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             $model->transfer,
             $model->deleted_at?->toDateTimeImmutable(),
             $model->verification_email_sent_at,
+            $model->password,
+            $model->password_token,
+            $model->password_token_expires_at,
         );
     }
 

@@ -11,9 +11,11 @@ enum ErrorCode: string
     case Forbidden = 'FORBIDDEN';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
+    case InvalidPasswordToken = 'INVALID_PASSWORD_TOKEN';
     case InvalidTwoFactorCode = 'INVALID_TWO_FACTOR_CODE';
     case InvalidWebhookSignature = 'INVALID_WEBHOOK_SIGNATURE';
     case TooManyLogInAttempts = 'TOO_MANY_LOGIN_ATTEMPTS';
+    case TooManyRequests = 'TOO_MANY_REQUESTS';
     case TooManyTwoFactorAttempts = 'TOO_MANY_TWO_FACTOR_ATTEMPTS';
     case TwoFactorAlreadyEnabled = 'TWO_FACTOR_ALREADY_ENABLED';
     case TwoFactorNotEnabled = 'TWO_FACTOR_NOT_ENABLED';

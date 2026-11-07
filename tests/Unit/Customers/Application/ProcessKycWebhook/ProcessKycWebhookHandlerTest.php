@@ -6,8 +6,11 @@ use Tests\Fakes\Customers\FakeCustomerAuditTrail;
 use Tests\Fakes\Customers\FakeCustomerRepository;
 use Tests\Fakes\Customers\FakeKycVerificationRepository;
 use Tests\Fakes\Customers\FakeKycWebhookEvents;
+use Tests\Fakes\Customers\FakePasswordLinkEmailSender;
+use Tests\Fakes\Customers\FakePasswordTokenGenerator;
 use Tests\Fakes\Customers\FakeTransactionManager;
 use ValorePay\Customers\Application\Contracts\KycWebhookEvent;
+use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Application\ProcessKycWebhook\ProcessKycWebhookCommand;
 use ValorePay\Customers\Application\ProcessKycWebhook\ProcessKycWebhookHandler;
 use ValorePay\Customers\Domain\Customer\Customer;
@@ -20,6 +23,7 @@ use ValorePay\Customers\Domain\KycVerification\KycVerificationId;
 
 const KYC_EVENT_ID = '5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b';
 const KYC_SESSION_ID = '11111111-2222-4333-8444-555555555555';
+const PASSWORD_LINK_URL = 'https://client.valorepay.test/password';
 
 final class KycWebhookScenario
 {
@@ -33,6 +37,8 @@ final class KycWebhookScenario
 
     public FakeCustomerAuditTrail $audit;
 
+    public FakePasswordLinkEmailSender $passwordEmails;
+
     public function __construct()
     {
         $this->transactions = new FakeTransactionManager;
@@ -42,6 +48,8 @@ final class KycWebhookScenario
         $this->verifications->transactions = $this->transactions;
         $this->events = new FakeKycWebhookEvents;
         $this->audit = new FakeCustomerAuditTrail;
+        $this->passwordEmails = new FakePasswordLinkEmailSender;
+        $this->passwordEmails->transactions = $this->transactions;
 
         $this->customers->save(Customer::register(
             new CustomerId(FakeCustomerRepository::NEXT_ID),
@@ -57,7 +65,14 @@ final class KycWebhookScenario
 
     public function handle(ProcessKycWebhookCommand $command): void
     {
-        (new ProcessKycWebhookHandler($this->customers, $this->verifications, $this->events, $this->audit, $this->transactions))->handle($command);
+        (new ProcessKycWebhookHandler(
+            $this->customers,
+            $this->verifications,
+            $this->events,
+            $this->audit,
+            $this->transactions,
+            new PasswordLinkSender(new FakePasswordTokenGenerator, $this->passwordEmails, PASSWORD_LINK_URL),
+        ))->handle($command);
     }
 }
 
@@ -118,4 +133,38 @@ it('ignores an event that was already processed', function (): void {
     expect($scenario->verifications->saved[0]->decision()->status)->toBe('Not Started')
         ->and($scenario->customers->saved[0]->active())->toBeFalse()
         ->and($scenario->audit->activated)->toBeEmpty();
+});
+
+it('issues a password token and emails the link after the transaction when the KYC is approved', function (): void {
+    $scenario = new KycWebhookScenario;
+
+    $scenario->handle(kycWebhookCommand(new KycDecision('Approved', null, null), approved: true));
+
+    expect($scenario->customers->saved[0]->passwordTokenHash())->toBe(FakePasswordTokenGenerator::TOKEN_HASH)
+        ->and($scenario->customers->saved[0]->passwordTokenExpiresAt())->toEqual(new DateTimeImmutable('2026-11-07 12:10:00'))
+        ->and($scenario->passwordEmails->sent)->toBe([[
+            'email' => 'acme@valorepay.test',
+            'link' => 'https://client.valorepay.test/password?token=plain-password-token',
+            'inTransaction' => false,
+        ]]);
+});
+
+it('keeps the customer active with its token when the password link email fails', function (): void {
+    $scenario = new KycWebhookScenario;
+    $scenario->passwordEmails->failing = true;
+
+    $scenario->handle(kycWebhookCommand(new KycDecision('Approved', null, null), approved: true));
+
+    expect($scenario->customers->saved[0]->active())->toBeTrue()
+        ->and($scenario->customers->saved[0]->passwordTokenHash())->toBe(FakePasswordTokenGenerator::TOKEN_HASH)
+        ->and($scenario->passwordEmails->sent)->toBeEmpty();
+});
+
+it('sends no password link when the KYC is not approved', function (): void {
+    $scenario = new KycWebhookScenario;
+
+    $scenario->handle(kycWebhookCommand(new KycDecision('Declined', null, null), approved: false));
+
+    expect($scenario->customers->saved[0]->passwordTokenHash())->toBeNull()
+        ->and($scenario->passwordEmails->sent)->toBeEmpty();
 });
