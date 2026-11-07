@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Customers\Application\ResendVerificationEmail;
 
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
 use ValorePay\Customers\Application\VerificationLink\VerificationLinkSender;
 use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerId;
@@ -18,6 +19,7 @@ final class ResendVerificationEmailHandler
         private readonly CustomerRepositoryInterface $customers,
         private readonly VerificationLinkSender $linkSender,
         private readonly CustomerAuditTrailInterface $audit,
+        private readonly TransactionManagerInterface $transactions,
     ) {}
 
     /**
@@ -26,6 +28,11 @@ final class ResendVerificationEmailHandler
      * @throws VerificationEmailCooldownException
      */
     public function handle(ResendVerificationEmailCommand $command): bool
+    {
+        return $this->transactions->run(fn (): bool => $this->resend($command));
+    }
+
+    private function resend(ResendVerificationEmailCommand $command): bool
     {
         $customer = $this->findCustomer($command->customerId);
         $customer->assertCanResendVerificationEmail($command->now);
@@ -44,6 +51,6 @@ final class ResendVerificationEmailHandler
 
     private function findCustomer(string $customerId): Customer
     {
-        return $this->customers->findById(new CustomerId($customerId)) ?? throw new CustomerNotFoundException;
+        return $this->customers->findByIdForUpdate(new CustomerId($customerId)) ?? throw new CustomerNotFoundException;
     }
 }

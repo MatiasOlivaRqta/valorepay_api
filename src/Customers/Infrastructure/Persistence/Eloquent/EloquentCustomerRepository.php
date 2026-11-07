@@ -53,6 +53,17 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         return $this->toCustomer($model);
     }
 
+    public function findByIdForUpdate(CustomerId $id): ?Customer
+    {
+        $model = CustomerModel::withTrashed()->lockForUpdate()->find($id->value);
+
+        if ($model === null) {
+            return null;
+        }
+
+        return $this->toCustomer($model);
+    }
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage
     {
         $customers = $this->filteredQuery($filters)

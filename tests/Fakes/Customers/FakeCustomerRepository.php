@@ -46,6 +46,18 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
         return null;
     }
 
+    /** @var list<array{id: string, inTransaction: bool}> */
+    public array $lockedLoads = [];
+
+    public ?FakeTransactionManager $transactions = null;
+
+    public function findByIdForUpdate(CustomerId $id): ?Customer
+    {
+        $this->lockedLoads[] = ['id' => $id->value, 'inTransaction' => $this->transactions?->inTransaction ?? false];
+
+        return $this->findById($id);
+    }
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage
     {
         return new CustomerPage($this->saved, count($this->saved), $page, $perPage, 1);

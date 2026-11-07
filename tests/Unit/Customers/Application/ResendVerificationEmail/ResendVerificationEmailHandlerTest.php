@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Tests\Fakes\Customers\FakeCustomerAuditTrail;
 use Tests\Fakes\Customers\FakeCustomerRepository;
 use Tests\Fakes\Customers\FakeIdentityVerificationGateway;
+use Tests\Fakes\Customers\FakeTransactionManager;
 use Tests\Fakes\Customers\FakeVerificationEmailSender;
 use ValorePay\Customers\Application\ResendVerificationEmail\ResendVerificationEmailCommand;
 use ValorePay\Customers\Application\ResendVerificationEmail\ResendVerificationEmailHandler;
@@ -24,6 +25,13 @@ function resendCommand(): ResendVerificationEmailCommand
     );
 }
 
+function transactionsFor(FakeCustomerRepository $customers): FakeTransactionManager
+{
+    $customers->transactions = new FakeTransactionManager;
+
+    return $customers->transactions;
+}
+
 function repositoryWithPendingCustomer(): FakeCustomerRepository
 {
     $customers = new FakeCustomerRepository;
@@ -41,7 +49,7 @@ it('resends the link, stores the send date and records the resend', function ():
     $gateway = new FakeIdentityVerificationGateway;
     $emails = new FakeVerificationEmailSender;
     $audit = new FakeCustomerAuditTrail;
-    $handler = new ResendVerificationEmailHandler($customers, new VerificationLinkSender($gateway, $emails), $audit);
+    $handler = new ResendVerificationEmailHandler($customers, new VerificationLinkSender($gateway, $emails), $audit, transactionsFor($customers));
 
     $sent = $handler->handle(resendCommand());
 
@@ -59,7 +67,7 @@ it('keeps the send date empty and records a failed resend when Didit fails', fun
     $gateway->unavailable = true;
     $emails = new FakeVerificationEmailSender;
     $audit = new FakeCustomerAuditTrail;
-    $handler = new ResendVerificationEmailHandler($customers, new VerificationLinkSender($gateway, $emails), $audit);
+    $handler = new ResendVerificationEmailHandler($customers, new VerificationLinkSender($gateway, $emails), $audit, transactionsFor($customers));
 
     $sent = $handler->handle(resendCommand());
 
@@ -75,7 +83,7 @@ it('keeps the send date empty and records a failed resend when the email fails',
     $emails = new FakeVerificationEmailSender;
     $emails->failing = true;
     $audit = new FakeCustomerAuditTrail;
-    $handler = new ResendVerificationEmailHandler($customers, new VerificationLinkSender(new FakeIdentityVerificationGateway, $emails), $audit);
+    $handler = new ResendVerificationEmailHandler($customers, new VerificationLinkSender(new FakeIdentityVerificationGateway, $emails), $audit, transactionsFor($customers));
 
     $sent = $handler->handle(resendCommand());
 
@@ -83,4 +91,20 @@ it('keeps the send date empty and records a failed resend when the email fails',
         ->and($customers->saved[0]->verificationEmailSentAt())->toBeNull()
         ->and($audit->resendFailed)->toHaveCount(1)
         ->and($audit->resent)->toBeEmpty();
+});
+
+it('loads the customer with a row lock inside a transaction', function (): void {
+    $customers = repositoryWithPendingCustomer();
+    $transactions = transactionsFor($customers);
+    $handler = new ResendVerificationEmailHandler(
+        $customers,
+        new VerificationLinkSender(new FakeIdentityVerificationGateway, new FakeVerificationEmailSender),
+        new FakeCustomerAuditTrail,
+        $transactions,
+    );
+
+    $handler->handle(resendCommand());
+
+    expect($transactions->runs)->toBe(1)
+        ->and($customers->lockedLoads)->toBe([['id' => FakeCustomerRepository::NEXT_ID, 'inTransaction' => true]]);
 });
