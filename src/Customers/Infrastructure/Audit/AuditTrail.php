@@ -21,6 +21,8 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     private const CUSTOMER_ACTIVATED = 'customer_activated';
 
+    private const CUSTOMER_DEACTIVATED = 'customer_deactivated';
+
     private const VERIFICATION_EMAIL_RESENT = 'verification_email_resent';
 
     private const VERIFICATION_EMAIL_RESEND_FAILED = 'verification_email_resend_failed';
@@ -63,6 +65,20 @@ final class AuditTrail implements CustomerAuditTrailInterface
             targetId: $after->id()->value,
             oldValues: $oldValues,
             newValues: $newValues,
+        ));
+    }
+
+    public function recordCustomerDeactivated(string $adminId, string $ipAddress, string $customerId): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::CUSTOMER_DEACTIVATED,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $customerId,
+            oldValues: ['deleted' => false],
+            newValues: ['deleted' => true],
         ));
     }
 

@@ -6,6 +6,7 @@ use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
@@ -210,3 +211,15 @@ it('exposes only non-sensitive fields in the audit snapshot', function (): void 
         'transfer' => false,
     ]);
 });
+
+it('deactivates a customer by setting the deletion date', function (): void {
+    $customer = activeCustomer()->deactivate(new DateTimeImmutable('2026-11-07 12:00:00'));
+
+    expect($customer->deletedAt())->toEqual(new DateTimeImmutable('2026-11-07 12:00:00'));
+});
+
+it('rejects deactivating a customer that is already deactivated', function (): void {
+    activeCustomer()
+        ->deactivate(new DateTimeImmutable('2026-11-07 12:00:00'))
+        ->deactivate(new DateTimeImmutable('2026-11-07 12:05:00'));
+})->throws(CustomerAlreadyDeactivatedException::class);

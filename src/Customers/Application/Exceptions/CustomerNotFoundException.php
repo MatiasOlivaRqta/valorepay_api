@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace ValorePay\Customers\Application\ResendVerificationEmail;
+namespace ValorePay\Customers\Application\Exceptions;
 
 final class CustomerNotFoundException extends \RuntimeException {}

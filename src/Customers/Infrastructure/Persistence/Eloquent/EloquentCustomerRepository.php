@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Customers\Infrastructure\Persistence\Eloquent;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerDeletedFilter;
@@ -42,6 +43,7 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             'password_token_expires_at' => $customer->passwordTokenExpiresAt(),
         ]);
         $model->id = $customer->id()->value;
+        $model->deleted_at = $customer->deletedAt() === null ? null : Carbon::instance($customer->deletedAt());
         $model->save();
     }
 

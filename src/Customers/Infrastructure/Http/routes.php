@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use ValorePay\Customers\Infrastructure\Http\Customers\CreateCustomerController;
+use ValorePay\Customers\Infrastructure\Http\Customers\DeactivateCustomerController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ListCustomersController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ResendVerificationEmailController;
 use ValorePay\Customers\Infrastructure\Http\Password\CreatePasswordController;
@@ -21,6 +22,8 @@ Route::prefix('admin')->middleware(['auth:admin', 'abilities:admin'])->group(fun
     Route::get('customers', ListCustomersController::class);
 
     Route::post('customers', CreateCustomerController::class);
+
+    Route::delete('customers/{customer}', DeactivateCustomerController::class)->whereUuid('customer');
 
     Route::post('customers/{customer}/verification-email', ResendVerificationEmailController::class)
         ->whereUuid('customer');
