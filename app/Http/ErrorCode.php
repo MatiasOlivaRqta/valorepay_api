@@ -6,6 +6,8 @@ namespace App\Http;
 
 enum ErrorCode: string
 {
+    case CustomerNotFound = 'CUSTOMER_NOT_FOUND';
+    case CustomerNotPending = 'CUSTOMER_NOT_PENDING';
     case Forbidden = 'FORBIDDEN';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
@@ -17,4 +19,5 @@ enum ErrorCode: string
     case TwoFactorNotStarted = 'TWO_FACTOR_NOT_STARTED';
     case Unauthenticated = 'UNAUTHENTICATED';
     case ValidationError = 'VALIDATION_ERROR';
+    case VerificationEmailCooldown = 'VERIFICATION_EMAIL_COOLDOWN';
 }

@@ -17,7 +17,7 @@ final class DemoCustomerSeeder extends Seeder
 
         foreach ($firstNames as $firstNameIndex => $firstName) {
             foreach ($lastNames as $lastNameIndex => $lastName) {
-                CustomerModel::query()->updateOrCreate(
+                CustomerModel::withTrashed()->updateOrCreate(
                     ['email' => strtolower($firstName.'.'.$lastName).'@valorepay.test'],
                     [
                         'first_name' => $firstName,

@@ -24,7 +24,8 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
     public function save(Customer $customer): void
     {
         $profile = $customer->profile();
-        $model = new CustomerModel([
+        $model = CustomerModel::withTrashed()->findOrNew($customer->id()->value);
+        $model->fill([
             'email' => $customer->email(),
             'active' => $customer->active(),
             'transfer' => $customer->transfer(),
@@ -35,9 +36,32 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             'dob' => $profile->dob,
             'gender' => $profile->gender,
             'is_pep' => $profile->isPep,
+            'verification_email_sent_at' => $customer->verificationEmailSentAt(),
         ]);
         $model->id = $customer->id()->value;
         $model->save();
+    }
+
+    public function findById(CustomerId $id): ?Customer
+    {
+        $model = CustomerModel::withTrashed()->find($id->value);
+
+        if ($model === null) {
+            return null;
+        }
+
+        return $this->toCustomer($model);
+    }
+
+    public function findByIdForUpdate(CustomerId $id): ?Customer
+    {
+        $model = CustomerModel::withTrashed()->lockForUpdate()->find($id->value);
+
+        if ($model === null) {
+            return null;
+        }
+
+        return $this->toCustomer($model);
     }
 
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage
@@ -45,31 +69,37 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         $customers = $this->filteredQuery($filters)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($perPage, ['id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep'], 'page', $page);
+            ->paginate($perPage, ['id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep', 'verification_email_sent_at'], 'page', $page);
 
         return new CustomerPage(
             array_values($customers->getCollection()->map(
-                static fn (CustomerModel $model): Customer => new Customer(
-                    new CustomerId($model->id),
-                    $model->email,
-                    new CustomerProfile(
-                        $model->type,
-                        $model->nick,
-                        $model->first_name,
-                        $model->last_name,
-                        $model->dob?->toDateTimeImmutable(),
-                        $model->gender,
-                        $model->is_pep,
-                    ),
-                    $model->active,
-                    $model->transfer,
-                    $model->deleted_at?->toDateTimeImmutable(),
-                ),
+                fn (CustomerModel $model): Customer => $this->toCustomer($model),
             )->all()),
             $customers->total(),
             $customers->currentPage(),
             $customers->perPage(),
             $customers->lastPage(),
+        );
+    }
+
+    private function toCustomer(CustomerModel $model): Customer
+    {
+        return new Customer(
+            new CustomerId($model->id),
+            $model->email,
+            new CustomerProfile(
+                $model->type,
+                $model->nick,
+                $model->first_name,
+                $model->last_name,
+                $model->dob?->toDateTimeImmutable(),
+                $model->gender,
+                $model->is_pep,
+            ),
+            $model->active,
+            $model->transfer,
+            $model->deleted_at?->toDateTimeImmutable(),
+            $model->verification_email_sent_at,
         );
     }
 
