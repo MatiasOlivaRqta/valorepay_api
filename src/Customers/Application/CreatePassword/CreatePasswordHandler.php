@@ -7,6 +7,7 @@ namespace ValorePay\Customers\Application\CreatePassword;
 use ValorePay\Customers\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\PasswordPolicy;
 
@@ -31,7 +32,7 @@ final class CreatePasswordHandler
 
             try {
                 $customer = $customer->setPassword($this->hasher->hash($command->password), $command->now);
-            } catch (PasswordTokenExpiredException) {
+            } catch (CustomerNotActiveException|PasswordTokenExpiredException) {
                 throw new InvalidPasswordTokenException;
             }
 

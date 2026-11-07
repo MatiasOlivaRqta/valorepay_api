@@ -69,14 +69,14 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
 
     public function findByPasswordTokenForUpdate(string $tokenHash): ?Customer
     {
-        $model = CustomerModel::withTrashed()->where('password_token', $tokenHash)->lockForUpdate()->first();
+        $model = CustomerModel::query()->where('password_token', $tokenHash)->lockForUpdate()->first();
 
         return $model === null ? null : $this->toCustomer($model);
     }
 
     public function findByEmailForUpdate(string $email): ?Customer
     {
-        $model = CustomerModel::withTrashed()->where('email', $email)->lockForUpdate()->first();
+        $model = CustomerModel::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->lockForUpdate()->first();
 
         return $model === null ? null : $this->toCustomer($model);
     }

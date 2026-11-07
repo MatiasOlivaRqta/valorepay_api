@@ -181,3 +181,21 @@ it('rejects setting the password with an expired token', function (string $now):
         ->setPassword('password-hash', new DateTimeImmutable($now));
 })->with(['at the expiry' => '2026-11-07 12:10:00', 'after the expiry' => '2026-11-07 12:11:00'])
     ->throws(PasswordTokenExpiredException::class);
+
+it('rejects setting the password for a customer that is no longer active', function (bool $active, ?string $deletedAt): void {
+    $customer = new Customer(
+        id: new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'),
+        email: 'acme@valorepay.test',
+        profile: businessProfile(),
+        active: $active,
+        transfer: $active,
+        deletedAt: $deletedAt !== null ? new DateTimeImmutable($deletedAt) : null,
+        passwordTokenHash: 'token-hash',
+        passwordTokenExpiresAt: new DateTimeImmutable('2026-11-07 12:10:00'),
+    );
+
+    $customer->setPassword('password-hash', new DateTimeImmutable('2026-11-07 12:05:00'));
+})->with([
+    'inactive customer' => [false, null],
+    'deleted customer' => [true, '2026-11-07 12:01:00'],
+])->throws(CustomerNotActiveException::class);

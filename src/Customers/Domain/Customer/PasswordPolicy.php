@@ -10,7 +10,7 @@ final class PasswordPolicy
 {
     public static function assertValid(string $password): void
     {
-        if (mb_strlen($password) < 8 || preg_match('/[a-z]/i', $password) !== 1 || preg_match('/[0-9]/', $password) !== 1) {
+        if (mb_strlen($password) < 8 || preg_match('/\p{L}/u', $password) !== 1 || preg_match('/[0-9]/', $password) !== 1) {
             throw new InvalidPasswordException;
         }
     }

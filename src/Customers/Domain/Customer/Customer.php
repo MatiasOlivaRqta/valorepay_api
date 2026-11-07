@@ -165,6 +165,10 @@ final readonly class Customer
 
     public function setPassword(string $passwordHash, DateTimeImmutable $now): self
     {
+        if (! $this->active || $this->deletedAt !== null) {
+            throw new CustomerNotActiveException;
+        }
+
         if ($this->passwordTokenHash === null || $this->passwordTokenExpiresAt === null || $now >= $this->passwordTokenExpiresAt) {
             throw new PasswordTokenExpiredException;
         }

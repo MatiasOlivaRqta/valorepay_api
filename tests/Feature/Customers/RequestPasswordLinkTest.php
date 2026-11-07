@@ -66,3 +66,9 @@ it('answers 429 over the rate limit', function (): void {
 
     $response->assertTooManyRequests()->assertJsonPath('code', 'TOO_MANY_REQUESTS');
 });
+
+it('finds the customer whatever the case of the email', function (): void {
+    $this->postJson('/api/v1/client/password/link', ['email' => 'ACME@ValorePay.test'])->assertAccepted();
+
+    Mail::assertSent(PasswordLinkMail::class, static fn (PasswordLinkMail $mail): bool => $mail->hasTo('acme@valorepay.test'));
+});

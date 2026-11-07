@@ -18,3 +18,9 @@ it('rejects a password that is too short, has no letter or has no number', funct
     'no letter' => '12345678',
     'no number' => 'abcdefgh',
 ])->throws(InvalidPasswordException::class);
+
+it('accepts letters outside ASCII', function (): void {
+    PasswordPolicy::assertValid('ñññññññ1');
+
+    expect(true)->toBeTrue();
+});

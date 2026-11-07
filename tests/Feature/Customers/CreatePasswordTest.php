@@ -78,3 +78,18 @@ it('rejects an invalid password and keeps the token', function (array $payload):
     'no letter' => [['token' => PASSWORD_PLAIN_TOKEN, 'password' => '12345678']],
     'missing token' => [['password' => 'abcdef12']],
 ]);
+
+it('creates a password with letters outside ASCII', function (): void {
+    $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'ñññññññ1'])->assertOk();
+
+    expect(Hash::check('ñññññññ1', storedCustomer()->password))->toBeTrue();
+});
+
+it('rejects the token of a deleted customer', function (): void {
+    DB::table('customers')->where('id', PASSWORD_CUSTOMER_ID)->update(['deleted_at' => now()]);
+
+    $response = $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'abcdef12']);
+
+    $response->assertUnprocessable()->assertJsonPath('code', 'INVALID_PASSWORD_TOKEN');
+    expect(storedCustomer()->password)->toBeNull();
+});

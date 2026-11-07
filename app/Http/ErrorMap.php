@@ -20,6 +20,7 @@ use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
 use ValorePay\Customers\Application\ResendVerificationEmail\CustomerNotFoundException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\InvalidPasswordException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\InvalidWebhookSignatureException;
 
@@ -27,6 +28,7 @@ final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        InvalidPasswordException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'The password does not meet the requirements.'],
         InvalidPasswordTokenException::class => ['status' => 422, 'code' => ErrorCode::InvalidPasswordToken, 'message' => 'Invalid password token.'],
         ThrottleRequestsException::class => ['status' => 429, 'code' => ErrorCode::TooManyRequests, 'message' => 'Too many requests. Try again later.'],
         InvalidWebhookSignatureException::class => ['status' => 401, 'code' => ErrorCode::InvalidWebhookSignature, 'message' => 'Invalid webhook signature.'],
