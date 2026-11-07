@@ -8,6 +8,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
 use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
+use ValorePay\Customers\Application\Contracts\VerificationSession;
 use ValorePay\Customers\Application\Exceptions\IdentityVerificationUnavailableException;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerType;
@@ -19,7 +20,7 @@ final class DiditGateway implements IdentityVerificationGatewayInterface
         private readonly DiditMapper $mapper,
     ) {}
 
-    public function createLink(CustomerId $customerId, CustomerType $type): string
+    public function createSession(CustomerId $customerId, CustomerType $type): VerificationSession
     {
         $workflowId = $this->workflowId($type);
 
@@ -28,7 +29,7 @@ final class DiditGateway implements IdentityVerificationGatewayInterface
         }
 
         try {
-            return $this->mapper->verificationLink($this->client->createSession(
+            return $this->mapper->verificationSession($this->client->createSession(
                 $workflowId,
                 $customerId->value,
             ));

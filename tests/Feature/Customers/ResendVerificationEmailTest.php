@@ -131,3 +131,14 @@ it('rejects tokens without the admin ability', function (): void {
     $response->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
     Mail::assertNothingSent();
 });
+
+it('keeps a single verification when Didit returns the same session on a resend', function (): void {
+    insertCustomer();
+
+    $this->withToken($this->token)->postJson(resendUrl())->assertOk();
+    $this->travel(1)->minutes();
+    $this->withToken($this->token)->postJson(resendUrl())->assertOk();
+
+    expect(DB::table('kyc_verifs')->where('customer_id', PENDING_CUSTOMER_ID)->count())->toBe(1);
+    $this->assertDatabaseHas('kyc_verifs', ['session_id' => FakeIdentityVerificationGateway::SESSION_ID, 'customer_id' => PENDING_CUSTOMER_ID]);
+});

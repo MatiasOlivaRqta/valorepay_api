@@ -64,7 +64,7 @@ final readonly class Customer
      */
     public function assertCanResendVerificationEmail(DateTimeImmutable $now): void
     {
-        if (! $this->isPending()) {
+        if (! $this->isPendingVerification()) {
             throw new CustomerNotPendingException;
         }
 
@@ -105,7 +105,27 @@ final readonly class Customer
         );
     }
 
-    private function isPending(): bool
+    /**
+     * @throws CustomerNotPendingException
+     */
+    public function activate(): self
+    {
+        if (! $this->isPendingVerification()) {
+            throw new CustomerNotPendingException;
+        }
+
+        return new self(
+            $this->id,
+            $this->email,
+            $this->profile,
+            true,
+            true,
+            $this->deletedAt,
+            $this->verificationEmailSentAt,
+        );
+    }
+
+    public function isPendingVerification(): bool
     {
         return ! $this->active && $this->deletedAt === null;
     }

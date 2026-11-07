@@ -9,5 +9,5 @@ use ValorePay\Customers\Domain\Customer\CustomerType;
 
 interface IdentityVerificationGatewayInterface
 {
-    public function createLink(CustomerId $customerId, CustomerType $type): string;
+    public function createSession(CustomerId $customerId, CustomerType $type): VerificationSession;
 }

@@ -12,6 +12,7 @@ enum ErrorCode: string
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
     case InvalidTwoFactorCode = 'INVALID_TWO_FACTOR_CODE';
+    case InvalidWebhookSignature = 'INVALID_WEBHOOK_SIGNATURE';
     case TooManyLogInAttempts = 'TOO_MANY_LOGIN_ATTEMPTS';
     case TooManyTwoFactorAttempts = 'TOO_MANY_TWO_FACTOR_ATTEMPTS';
     case TwoFactorAlreadyEnabled = 'TWO_FACTOR_ALREADY_ENABLED';
