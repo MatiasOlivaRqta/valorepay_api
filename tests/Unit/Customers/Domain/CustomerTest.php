@@ -97,3 +97,32 @@ it('registers an inactive customer with transfers disabled', function (): void {
         ->and($customer->transfer())->toBeFalse()
         ->and($customer->deletedAt())->toBeNull();
 });
+
+it('activates a pending customer and enables its transfers', function (): void {
+    $customer = Customer::register(
+        new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'),
+        'acme@valorepay.test',
+        businessProfile(),
+    );
+
+    $activated = $customer->activate();
+
+    expect($activated->active())->toBeTrue()
+        ->and($activated->transfer())->toBeTrue();
+});
+
+it('rejects activating a customer that is not pending', function (bool $active, ?string $deletedAt): void {
+    $customer = new Customer(
+        id: new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'),
+        email: 'acme@valorepay.test',
+        profile: businessProfile(),
+        active: $active,
+        transfer: false,
+        deletedAt: $deletedAt !== null ? new DateTimeImmutable($deletedAt) : null,
+    );
+
+    $customer->activate();
+})->with([
+    'active customer' => [true, null],
+    'deleted customer' => [false, '2026-11-01 09:00:00'],
+])->throws(CustomerNotPendingException::class);

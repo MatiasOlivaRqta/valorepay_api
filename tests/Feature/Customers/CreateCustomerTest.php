@@ -190,3 +190,19 @@ it('rejects tokens without the admin ability', function (): void {
     expect(DB::table('customers')->count())->toBe(0);
     Mail::assertNothingSent();
 });
+
+it('records the Didit verification session of the new customer', function (): void {
+    $this->withToken($this->token)->postJson('/api/v1/admin/customers', [
+        'type' => 'B',
+        'email' => 'acme@valorepay.test',
+        'nick' => 'Acme',
+    ])->assertCreated();
+
+    $customerId = DB::table('customers')->where('email', 'acme@valorepay.test')->value('id');
+    $this->assertDatabaseHas('kyc_verifs', [
+        'provider' => 'didit',
+        'session_id' => FakeIdentityVerificationGateway::SESSION_ID,
+        'customer_id' => $customerId,
+        'status' => 'Not Started',
+    ]);
+});
