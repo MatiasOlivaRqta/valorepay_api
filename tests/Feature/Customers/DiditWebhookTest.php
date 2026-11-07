@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
+use ValorePay\Customers\Infrastructure\Mail\PasswordLinkMail;
 
 uses(RefreshDatabase::class);
 
@@ -158,3 +160,17 @@ it('rejects a signed payload without a valid event id or a session id', function
     'missing session id' => [['session_id' => null]],
     'missing status' => [['status' => null]],
 ]);
+
+it('emails the password link and stores the token on an approved webhook', function (): void {
+    config(['customers.password_link_url' => 'https://client.valorepay.test/password']);
+    Mail::fake();
+
+    sendWebhook(webhookPayload())->assertOk();
+
+    $customer = DB::table('customers')->where('id', WEBHOOK_CUSTOMER_ID)->first();
+    expect($customer->password_token)->toHaveLength(64)
+        ->and($customer->password_token_expires_at)->not->toBeNull();
+    Mail::assertSent(PasswordLinkMail::class, static fn (PasswordLinkMail $mail): bool => $mail->hasTo('acme@valorepay.test')
+        && str_starts_with($mail->link, 'https://client.valorepay.test/password?token=')
+        && hash('sha256', substr($mail->link, strlen('https://client.valorepay.test/password?token='))) === $customer->password_token);
+});

@@ -14,5 +14,9 @@ interface CustomerRepositoryInterface
 
     public function findByIdForUpdate(CustomerId $id): ?Customer;
 
+    public function findByPasswordTokenForUpdate(string $tokenHash): ?Customer;
+
+    public function findByEmailForUpdate(string $email): ?Customer;
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage;
 }

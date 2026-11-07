@@ -58,6 +58,38 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
         return $this->findById($id);
     }
 
+    /** @var list<array{tokenHash: string, inTransaction: bool}> */
+    public array $lockedTokenLoads = [];
+
+    public function findByPasswordTokenForUpdate(string $tokenHash): ?Customer
+    {
+        $this->lockedTokenLoads[] = ['tokenHash' => $tokenHash, 'inTransaction' => $this->transactions?->inTransaction ?? false];
+
+        foreach ($this->saved as $customer) {
+            if ($customer->passwordTokenHash() === $tokenHash) {
+                return $customer;
+            }
+        }
+
+        return null;
+    }
+
+    /** @var list<array{email: string, inTransaction: bool}> */
+    public array $lockedEmailLoads = [];
+
+    public function findByEmailForUpdate(string $email): ?Customer
+    {
+        $this->lockedEmailLoads[] = ['email' => $email, 'inTransaction' => $this->transactions?->inTransaction ?? false];
+
+        foreach ($this->saved as $customer) {
+            if ($customer->email() === $email) {
+                return $customer;
+            }
+        }
+
+        return null;
+    }
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage
     {
         return new CustomerPage($this->saved, count($this->saved), $page, $perPage, 1);

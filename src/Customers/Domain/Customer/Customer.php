@@ -6,12 +6,17 @@ namespace ValorePay\Customers\Domain\Customer;
 
 use DateInterval;
 use DateTimeImmutable;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
+use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 
 final readonly class Customer
 {
     private const VERIFICATION_EMAIL_COOLDOWN = 'PT1M';
+
+    private const PASSWORD_TOKEN_TTL = 'PT10M';
 
     public function __construct(
         private CustomerId $id,
@@ -21,6 +26,9 @@ final readonly class Customer
         private bool $transfer,
         private ?DateTimeImmutable $deletedAt,
         private ?DateTimeImmutable $verificationEmailSentAt = null,
+        private ?string $passwordHash = null,
+        private ?string $passwordTokenHash = null,
+        private ?DateTimeImmutable $passwordTokenExpiresAt = null,
     ) {}
 
     public static function register(CustomerId $id, string $email, CustomerProfile $profile): self
@@ -102,6 +110,9 @@ final readonly class Customer
             $this->transfer,
             $this->deletedAt,
             $sentAt,
+            $this->passwordHash,
+            $this->passwordTokenHash,
+            $this->passwordTokenExpiresAt,
         );
     }
 
@@ -122,7 +133,78 @@ final readonly class Customer
             true,
             $this->deletedAt,
             $this->verificationEmailSentAt,
+            $this->passwordHash,
+            $this->passwordTokenHash,
+            $this->passwordTokenExpiresAt,
         );
+    }
+
+    public function issuePasswordToken(string $tokenHash, DateTimeImmutable $now): self
+    {
+        if (! $this->active || $this->deletedAt !== null) {
+            throw new CustomerNotActiveException;
+        }
+
+        if ($this->passwordHash !== null) {
+            throw new PasswordAlreadySetException;
+        }
+
+        return new self(
+            $this->id,
+            $this->email,
+            $this->profile,
+            $this->active,
+            $this->transfer,
+            $this->deletedAt,
+            $this->verificationEmailSentAt,
+            $this->passwordHash,
+            $tokenHash,
+            $now->add(new DateInterval(self::PASSWORD_TOKEN_TTL)),
+        );
+    }
+
+    public function setPassword(string $passwordHash, DateTimeImmutable $now): self
+    {
+        if (! $this->active || $this->deletedAt !== null) {
+            throw new CustomerNotActiveException;
+        }
+
+        if ($this->passwordTokenHash === null || $this->passwordTokenExpiresAt === null || $now >= $this->passwordTokenExpiresAt) {
+            throw new PasswordTokenExpiredException;
+        }
+
+        return new self(
+            $this->id,
+            $this->email,
+            $this->profile,
+            $this->active,
+            $this->transfer,
+            $this->deletedAt,
+            $this->verificationEmailSentAt,
+            $passwordHash,
+            null,
+            null,
+        );
+    }
+
+    public function canReceivePasswordLink(): bool
+    {
+        return $this->active && $this->deletedAt === null && $this->passwordHash === null;
+    }
+
+    public function passwordHash(): ?string
+    {
+        return $this->passwordHash;
+    }
+
+    public function passwordTokenHash(): ?string
+    {
+        return $this->passwordTokenHash;
+    }
+
+    public function passwordTokenExpiresAt(): ?DateTimeImmutable
+    {
+        return $this->passwordTokenExpiresAt;
     }
 
     public function isPendingVerification(): bool
