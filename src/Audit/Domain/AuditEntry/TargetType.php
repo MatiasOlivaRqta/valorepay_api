@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Audit\Domain\AuditEntry;
+
+enum TargetType: string
+{
+    case Customer = 'customer';
+}

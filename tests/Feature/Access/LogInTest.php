@@ -283,3 +283,17 @@ it('records no audit entry for a wrong password', function (): void {
 
     expect(DB::table('audit_system')->count())->toBe(0);
 });
+
+it('records the login without target or values', function (): void {
+    $this->postJson('/api/v1/admin/auth/login', [
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ])->assertOk();
+
+    $entry = DB::table('audit_system')->sole();
+
+    expect($entry->target_type)->toBeNull()
+        ->and($entry->target_id)->toBeNull()
+        ->and($entry->old_values)->toBeNull()
+        ->and($entry->new_values)->toBeNull();
+});

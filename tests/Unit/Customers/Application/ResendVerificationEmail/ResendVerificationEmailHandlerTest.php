@@ -58,7 +58,7 @@ it('resends the link, stores the send date and records the resend', function ():
         ->and($gateway->requests)->toBe([['id' => FakeCustomerRepository::NEXT_ID, 'type' => CustomerType::Business]])
         ->and($emails->sent)->toBe([['email' => 'acme@valorepay.test', 'link' => FakeIdentityVerificationGateway::LINK]])
         ->and($customers->saved[0]->verificationEmailSentAt())->toEqual(new DateTimeImmutable('2026-11-07 12:00:00'))
-        ->and($audit->resent)->toBe([['adminId' => 'admin-1', 'ipAddress' => '203.0.113.10']])
+        ->and($audit->resent)->toBe([['adminId' => 'admin-1', 'ipAddress' => '203.0.113.10', 'customerId' => FakeCustomerRepository::NEXT_ID]])
         ->and($audit->resendFailed)->toBeEmpty();
 });
 
@@ -75,7 +75,7 @@ it('keeps the send date empty and records a failed resend when Didit fails', fun
     expect($sent)->toBeFalse()
         ->and($emails->sent)->toBeEmpty()
         ->and($customers->saved[0]->verificationEmailSentAt())->toBeNull()
-        ->and($audit->resendFailed)->toBe([['adminId' => 'admin-1', 'ipAddress' => '203.0.113.10']])
+        ->and($audit->resendFailed)->toBe([['adminId' => 'admin-1', 'ipAddress' => '203.0.113.10', 'customerId' => FakeCustomerRepository::NEXT_ID]])
         ->and($audit->resent)->toBeEmpty();
 });
 

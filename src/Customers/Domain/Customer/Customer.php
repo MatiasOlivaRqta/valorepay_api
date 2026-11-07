@@ -66,6 +66,17 @@ final readonly class Customer
         return $this->active;
     }
 
+    /** @return array{type: string, email: string, active: bool, transfer: bool} */
+    public function auditSnapshot(): array
+    {
+        return [
+            'type' => $this->profile->type->value,
+            'email' => $this->email,
+            'active' => $this->active,
+            'transfer' => $this->transfer,
+        ];
+    }
+
     /**
      * @throws CustomerNotPendingException
      * @throws VerificationEmailCooldownException

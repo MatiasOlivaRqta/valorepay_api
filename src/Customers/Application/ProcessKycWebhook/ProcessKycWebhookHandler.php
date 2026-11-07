@@ -80,7 +80,7 @@ final class ProcessKycWebhookHandler
 
         $link = $this->linkSender->issue($customer->activate(), $now);
         $this->customers->save($link->customer);
-        $this->audit->recordCustomerActivated($customerId->value, $ipAddress);
+        $this->audit->recordCustomerActivated($customer, $link->customer, $ipAddress);
 
         return $link;
     }

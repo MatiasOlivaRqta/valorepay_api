@@ -13,13 +13,17 @@ final class AuditEntryModel extends Model
 
     protected $table = 'audit_system';
 
-    protected $fillable = ['id', 'actor_type', 'actor_id', 'action', 'ip_address', 'occurred_at'];
+    protected $fillable = ['id', 'actor_type', 'actor_id', 'action', 'ip_address', 'occurred_at', 'target_type', 'target_id', 'old_values', 'new_values'];
 
     public $timestamps = false;
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['occurred_at' => 'immutable_datetime'];
+        return [
+            'occurred_at' => 'immutable_datetime',
+            'old_values' => 'array',
+            'new_values' => 'array',
+        ];
     }
 }

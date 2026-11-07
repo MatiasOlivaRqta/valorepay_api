@@ -18,6 +18,10 @@ final class EloquentAuditEntryRepository implements AuditEntryRepositoryInterfac
             'action' => $entry->action()->value,
             'ip_address' => $entry->ipAddress(),
             'occurred_at' => $entry->occurredAt(),
+            'target_type' => $entry->target()?->type->value,
+            'target_id' => $entry->target()?->id,
+            'old_values' => $entry->oldValues(),
+            'new_values' => $entry->newValues(),
         ]);
     }
 }

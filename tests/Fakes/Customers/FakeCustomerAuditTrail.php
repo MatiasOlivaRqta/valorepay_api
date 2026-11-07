@@ -5,38 +5,44 @@ declare(strict_types=1);
 namespace Tests\Fakes\Customers;
 
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Domain\Customer\Customer;
 
 final class FakeCustomerAuditTrail implements CustomerAuditTrailInterface
 {
-    /** @var list<array{adminId: string, ipAddress: string}> */
+    /** @var list<array{adminId: string, ipAddress: string, customerId: string}> */
     public array $recorded = [];
 
-    /** @var list<array{adminId: string, ipAddress: string}> */
+    /** @var list<array{adminId: string, ipAddress: string, customerId: string}> */
     public array $resent = [];
 
-    /** @var list<array{adminId: string, ipAddress: string}> */
+    /** @var list<array{adminId: string, ipAddress: string, customerId: string}> */
     public array $resendFailed = [];
 
-    /** @var list<array{customerId: string, ipAddress: string}> */
+    /** @var list<array{customerId: string, ipAddress: string, wasActive: bool, isActive: bool}> */
     public array $activated = [];
 
-    public function recordCustomerActivated(string $customerId, string $ipAddress): void
+    public function recordCustomerActivated(Customer $before, Customer $after, string $ipAddress): void
     {
-        $this->activated[] = ['customerId' => $customerId, 'ipAddress' => $ipAddress];
+        $this->activated[] = [
+            'customerId' => $after->id()->value,
+            'ipAddress' => $ipAddress,
+            'wasActive' => $before->active(),
+            'isActive' => $after->active(),
+        ];
     }
 
-    public function recordCustomerCreated(string $adminId, string $ipAddress): void
+    public function recordCustomerCreated(string $adminId, string $ipAddress, Customer $customer): void
     {
-        $this->recorded[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress];
+        $this->recorded[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $customer->id()->value];
     }
 
-    public function recordVerificationEmailResent(string $adminId, string $ipAddress): void
+    public function recordVerificationEmailResent(string $adminId, string $ipAddress, string $customerId): void
     {
-        $this->resent[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress];
+        $this->resent[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $customerId];
     }
 
-    public function recordVerificationEmailResendFailed(string $adminId, string $ipAddress): void
+    public function recordVerificationEmailResendFailed(string $adminId, string $ipAddress, string $customerId): void
     {
-        $this->resendFailed[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress];
+        $this->resendFailed[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $customerId];
     }
 }

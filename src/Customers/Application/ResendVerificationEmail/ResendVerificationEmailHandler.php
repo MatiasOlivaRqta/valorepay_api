@@ -38,13 +38,13 @@ final class ResendVerificationEmailHandler
         $customer->assertCanResendVerificationEmail($command->now);
 
         if (! $this->linkSender->send($customer)) {
-            $this->audit->recordVerificationEmailResendFailed($command->adminId, $command->ipAddress);
+            $this->audit->recordVerificationEmailResendFailed($command->adminId, $command->ipAddress, $customer->id()->value);
 
             return false;
         }
 
         $this->customers->save($customer->markVerificationEmailSent($command->now));
-        $this->audit->recordVerificationEmailResent($command->adminId, $command->ipAddress);
+        $this->audit->recordVerificationEmailResent($command->adminId, $command->ipAddress, $customer->id()->value);
 
         return true;
     }

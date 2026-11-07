@@ -142,3 +142,23 @@ it('keeps a single verification when Didit returns the same session on a resend'
     expect(DB::table('kyc_verifs')->where('customer_id', PENDING_CUSTOMER_ID)->count())->toBe(1);
     $this->assertDatabaseHas('kyc_verifs', ['session_id' => FakeIdentityVerificationGateway::SESSION_ID, 'customer_id' => PENDING_CUSTOMER_ID]);
 });
+
+it('records the customer as target without values on successful and failed resends', function (): void {
+    insertCustomer();
+    $this->gateway->unavailable = true;
+    $this->withToken($this->token)->postJson(resendUrl())->assertOk();
+    $this->gateway->unavailable = false;
+    $this->withToken($this->token)->postJson(resendUrl())->assertOk();
+
+    $entries = DB::table('audit_system')
+        ->whereIn('action', ['verification_email_resend_failed', 'verification_email_resent'])
+        ->get(['target_type', 'target_id', 'old_values', 'new_values']);
+
+    expect($entries)->toHaveCount(2);
+    foreach ($entries as $entry) {
+        expect($entry->target_type)->toBe('customer')
+            ->and($entry->target_id)->toBe(PENDING_CUSTOMER_ID)
+            ->and($entry->old_values)->toBeNull()
+            ->and($entry->new_values)->toBeNull();
+    }
+});
