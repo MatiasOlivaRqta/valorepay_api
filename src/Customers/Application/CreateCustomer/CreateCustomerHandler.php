@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Customers\Application\CreateCustomer;
 
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
-use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
-use ValorePay\Customers\Application\Contracts\VerificationEmailSenderInterface;
-use ValorePay\Customers\Application\Exceptions\IdentityVerificationUnavailableException;
-use ValorePay\Customers\Application\Exceptions\VerificationEmailFailedException;
+use ValorePay\Customers\Application\VerificationLink\VerificationLinkSender;
 use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 
@@ -16,8 +13,7 @@ final class CreateCustomerHandler
 {
     public function __construct(
         private readonly CustomerRepositoryInterface $customers,
-        private readonly IdentityVerificationGatewayInterface $gateway,
-        private readonly VerificationEmailSenderInterface $emails,
+        private readonly VerificationLinkSender $linkSender,
         private readonly CustomerAuditTrailInterface $audit,
     ) {}
 
@@ -28,18 +24,15 @@ final class CreateCustomerHandler
         $this->customers->save($customer);
         $this->audit->recordCustomerCreated($command->adminId, $command->ipAddress);
 
-        return new CreateCustomerResult($customer, $this->sendVerificationLink($customer));
-    }
+        $verificationLinkSent = $this->linkSender->send($customer);
 
-    private function sendVerificationLink(Customer $customer): bool
-    {
-        try {
-            $link = $this->gateway->createLink($customer->id(), $customer->profile()->type);
-            $this->emails->send($customer->email(), $link);
-        } catch (IdentityVerificationUnavailableException|VerificationEmailFailedException) {
-            return false;
+        if (! $verificationLinkSent) {
+            return new CreateCustomerResult($customer, false);
         }
 
-        return true;
+        $customer = $customer->markVerificationEmailSent($command->now);
+        $this->customers->save($customer);
+
+        return new CreateCustomerResult($customer, true);
     }
 }

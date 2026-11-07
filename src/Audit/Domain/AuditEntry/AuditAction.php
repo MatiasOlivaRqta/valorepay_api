@@ -11,4 +11,6 @@ enum AuditAction: string
     case LoggedOut = 'logged_out';
     case RecoveryCodeUsed = 'recovery_code_used';
     case CustomerCreated = 'customer_created';
+    case VerificationEmailResent = 'verification_email_resent';
+    case VerificationEmailResendFailed = 'verification_email_resend_failed';
 }

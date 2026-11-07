@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Customers\Application\CreateCustomer;
 
+use DateTimeImmutable;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 
 final readonly class CreateCustomerCommand
@@ -13,5 +14,6 @@ final readonly class CreateCustomerCommand
         public string $ipAddress,
         public string $email,
         public CustomerProfile $profile,
+        public DateTimeImmutable $now,
     ) {}
 }

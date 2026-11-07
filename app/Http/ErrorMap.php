@@ -16,11 +16,17 @@ use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemp
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
+use ValorePay\Customers\Application\ResendVerificationEmail\CustomerNotFoundException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 
 final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        CustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
+        CustomerNotPendingException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotPending, 'message' => 'The customer is not pending verification.'],
+        VerificationEmailCooldownException::class => ['status' => 429, 'code' => ErrorCode::VerificationEmailCooldown, 'message' => 'Wait a minute before resending the verification email.'],
         MissingAbilityException::class => ['status' => 403, 'code' => ErrorCode::Forbidden, 'message' => 'Forbidden.'],
         InvalidCredentialsException::class => ['status' => 401, 'code' => ErrorCode::InvalidCredentials, 'message' => 'Invalid credentials.'],
         InvalidTwoFactorCodeException::class => ['status' => 422, 'code' => ErrorCode::InvalidTwoFactorCode, 'message' => 'Invalid two-factor code.'],

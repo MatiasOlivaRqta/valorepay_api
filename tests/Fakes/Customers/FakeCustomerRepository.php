@@ -24,7 +24,26 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
 
     public function save(Customer $customer): void
     {
+        foreach ($this->saved as $index => $savedCustomer) {
+            if ($savedCustomer->id()->value === $customer->id()->value) {
+                $this->saved[$index] = $customer;
+
+                return;
+            }
+        }
+
         $this->saved[] = $customer;
+    }
+
+    public function findById(CustomerId $id): ?Customer
+    {
+        foreach ($this->saved as $customer) {
+            if ($customer->id()->value === $id->value) {
+                return $customer;
+            }
+        }
+
+        return null;
     }
 
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage

@@ -10,5 +10,7 @@ interface CustomerRepositoryInterface
 
     public function save(Customer $customer): void;
 
+    public function findById(CustomerId $id): ?Customer;
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage;
 }

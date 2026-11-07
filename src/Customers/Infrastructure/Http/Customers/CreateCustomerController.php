@@ -37,6 +37,7 @@ final class CreateCustomerController
             (string) $request->ip(),
             $request->validated('email'),
             $profile,
+            now: now()->toDateTimeImmutable(),
         ));
 
         return ApiResponse::success('Customer created.', new CreatedCustomerResource($result), 201);
