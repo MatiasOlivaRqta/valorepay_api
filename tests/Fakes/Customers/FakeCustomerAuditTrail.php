@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Fakes\Customers;
 
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Application\Contracts\CustomerChange;
 use ValorePay\Customers\Domain\Customer\Customer;
 
 final class FakeCustomerAuditTrail implements CustomerAuditTrailInterface
@@ -39,9 +40,9 @@ final class FakeCustomerAuditTrail implements CustomerAuditTrailInterface
     /** @var list<array{adminId: string, ipAddress: string, customerId: string}> */
     public array $deactivated = [];
 
-    public function recordCustomerDeactivated(string $adminId, string $ipAddress, string $customerId): void
+    public function recordCustomerDeactivated(string $adminId, string $ipAddress, CustomerChange $change): void
     {
-        $this->deactivated[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $customerId];
+        $this->deactivated[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $change->after->id()->value];
     }
 
     public function recordVerificationEmailResent(string $adminId, string $ipAddress, string $customerId): void

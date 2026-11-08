@@ -40,6 +40,8 @@ it('deactivates the customer, hides it from the default list and shows it with t
         ->assertJsonPath('message', 'Customer deactivated.')
         ->assertJsonPath('data.id', DEACTIVATION_CUSTOMER_ID);
     expect($response->json('data.deleted_at'))->not->toBeNull();
+    $response->assertJsonPath('data.active', false)->assertJsonPath('data.transfer', false);
+    $this->assertDatabaseHas('customers', ['id' => DEACTIVATION_CUSTOMER_ID, 'active' => false, 'transfer' => false]);
     $this->withToken($this->token)->getJson('/api/v1/admin/customers')->assertJsonCount(0, 'data');
     $this->withToken($this->token)->getJson('/api/v1/admin/customers?deleted=only')
         ->assertJsonCount(1, 'data')
@@ -55,8 +57,8 @@ it('records the deactivation with the customer and the deleted values', function
         ->and($entry->actor_id)->toBe($this->admin->id)
         ->and($entry->target_type)->toBe('customer')
         ->and($entry->target_id)->toBe(DEACTIVATION_CUSTOMER_ID)
-        ->and(json_decode($entry->old_values, true))->toBe(['deleted' => false])
-        ->and(json_decode($entry->new_values, true))->toBe(['deleted' => true]);
+        ->and(json_decode($entry->old_values, true))->toBe(['active' => true, 'transfer' => true, 'deleted' => false])
+        ->and(json_decode($entry->new_values, true))->toBe(['active' => false, 'transfer' => false, 'deleted' => true]);
 });
 
 it('returns 409 CUSTOMER_ALREADY_DEACTIVATED for a deactivated customer without recording anything', function (): void {

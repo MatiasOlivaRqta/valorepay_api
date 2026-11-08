@@ -212,10 +212,12 @@ it('exposes only non-sensitive fields in the audit snapshot', function (): void 
     ]);
 });
 
-it('deactivates a customer by setting the deletion date', function (): void {
+it('deactivates a customer by setting the deletion date and turning off active and transfer', function (): void {
     $customer = activeCustomer()->deactivate(new DateTimeImmutable('2026-11-07 12:00:00'));
 
-    expect($customer->deletedAt())->toEqual(new DateTimeImmutable('2026-11-07 12:00:00'));
+    expect($customer->deletedAt())->toEqual(new DateTimeImmutable('2026-11-07 12:00:00'))
+        ->and($customer->active())->toBeFalse()
+        ->and($customer->transfer())->toBeFalse();
 });
 
 it('rejects deactivating a customer that is already deactivated', function (): void {

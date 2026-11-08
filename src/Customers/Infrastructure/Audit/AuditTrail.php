@@ -7,6 +7,7 @@ namespace ValorePay\Customers\Infrastructure\Audit;
 use ValorePay\Audit\Application\RecordAuditEntry\RecordAuditEntryCommand;
 use ValorePay\Audit\Application\RecordAuditEntry\RecordAuditEntryHandler;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Application\Contracts\CustomerChange;
 use ValorePay\Customers\Domain\Customer\Customer;
 
 final class AuditTrail implements CustomerAuditTrailInterface
@@ -68,17 +69,37 @@ final class AuditTrail implements CustomerAuditTrailInterface
         ));
     }
 
-    public function recordCustomerDeactivated(string $adminId, string $ipAddress, string $customerId): void
+    public function recordCustomerDeactivated(string $adminId, string $ipAddress, CustomerChange $change): void
     {
+        $beforeSnapshot = [
+            'active' => $change->before->active(),
+            'transfer' => $change->before->transfer(),
+            'deleted' => $change->before->deletedAt() !== null,
+        ];
+        $afterSnapshot = [
+            'active' => $change->after->active(),
+            'transfer' => $change->after->transfer(),
+            'deleted' => $change->after->deletedAt() !== null,
+        ];
+        $oldValues = [];
+        $newValues = [];
+
+        foreach ($beforeSnapshot as $key => $value) {
+            if ($value !== $afterSnapshot[$key]) {
+                $oldValues[$key] = $value;
+                $newValues[$key] = $afterSnapshot[$key];
+            }
+        }
+
         $this->handler->handle(new RecordAuditEntryCommand(
             self::ACTOR_TYPE,
             $adminId,
             self::CUSTOMER_DEACTIVATED,
             $ipAddress,
             targetType: self::TARGET_TYPE,
-            targetId: $customerId,
-            oldValues: ['deleted' => false],
-            newValues: ['deleted' => true],
+            targetId: $change->after->id()->value,
+            oldValues: $oldValues,
+            newValues: $newValues,
         ));
     }
 

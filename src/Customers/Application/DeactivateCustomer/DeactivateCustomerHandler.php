@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Customers\Application\DeactivateCustomer;
 
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Application\Contracts\CustomerChange;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Domain\Customer\Customer;
@@ -36,7 +37,7 @@ final class DeactivateCustomerHandler
         $deactivated = $customer->deactivate($command->now);
 
         $this->customers->save($deactivated);
-        $this->audit->recordCustomerDeactivated($command->adminId, $command->ipAddress, $deactivated->id()->value);
+        $this->audit->recordCustomerDeactivated($command->adminId, $command->ipAddress, new CustomerChange($customer, $deactivated));
 
         return $deactivated;
     }
