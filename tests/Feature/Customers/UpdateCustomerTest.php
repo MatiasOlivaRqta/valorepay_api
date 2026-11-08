@@ -146,3 +146,34 @@ it('rejects requests without a token or with a limited token', function (): void
 
     $this->assertDatabaseHas('customers', ['id' => UPDATE_CUSTOMER_ID, 'nick' => 'Acme']);
 });
+
+function clientUpdateBody(string $dob): array
+{
+    return [
+        'type' => 'C',
+        'email' => 'acme@valorepay.test',
+        'first_name' => 'Alex',
+        'last_name' => 'Garcia',
+        'dob' => $dob,
+        'gender' => 'not_specified',
+        'is_pep' => false,
+    ];
+}
+
+it('returns 422 CUSTOMER_UNDERAGE when changing to a type C customer under 18 without changing anything', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-11-08 12:00:00'));
+
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), clientUpdateBody('2008-11-09'));
+
+    $response->assertUnprocessable()->assertJsonPath('code', 'CUSTOMER_UNDERAGE');
+    $this->assertDatabaseHas('customers', ['id' => UPDATE_CUSTOMER_ID, 'type' => 'B', 'nick' => 'Acme']);
+    expect(DB::table('audit_system')->count())->toBe(0);
+});
+
+it('updates a type C customer that turns 18 today', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-11-08 12:00:00'));
+
+    $this->withToken($this->token)->patchJson(updateUrl(), clientUpdateBody('2008-11-08'))
+        ->assertOk()
+        ->assertJsonPath('data.dob', '2008-11-08');
+});

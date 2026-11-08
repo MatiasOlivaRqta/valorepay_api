@@ -15,6 +15,7 @@ use ValorePay\Customers\Application\UpdateCustomer\UpdateCustomerHandler;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Gender;
 
 final class UpdateCustomerController
@@ -26,6 +27,7 @@ final class UpdateCustomerController
      * @throws MissingAbilityException
      * @throws CustomerNotFoundException
      * @throws CustomerAlreadyDeactivatedException
+     * @throws CustomerUnderageException
      */
     public function __invoke(UpdateCustomerRequest $request, string $customer): JsonResponse
     {
@@ -47,6 +49,7 @@ final class UpdateCustomerController
             $customer,
             $request->validated('email'),
             $profile,
+            now()->toDateTimeImmutable(),
         ));
 
         return ApiResponse::success('Customer updated.', new CustomerResource($result));

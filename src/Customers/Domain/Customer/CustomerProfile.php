@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Customers\Domain\Customer;
 
 use DateTimeImmutable;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Exceptions\InvalidCustomerProfileException;
 
 final readonly class CustomerProfile
@@ -32,5 +33,12 @@ final readonly class CustomerProfile
 
         $this->nick = $type === CustomerType::Client ? null : $nick;
         $this->isPep = $type === CustomerType::Business ? false : $isPep;
+    }
+
+    public function assertIsAdult(DateTimeImmutable $today): void
+    {
+        if ($this->type === CustomerType::Client && $this->dob !== null && $this->dob->format('Y-m-d') > $today->modify('-18 years')->format('Y-m-d')) {
+            throw new CustomerUnderageException;
+        }
     }
 }

@@ -22,6 +22,7 @@ use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Exceptions\InvalidPasswordException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\InvalidWebhookSignatureException;
@@ -38,6 +39,7 @@ final class ErrorMap
         CustomerAlreadyDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerAlreadyDeactivated, 'message' => 'Customer already deactivated.'],
         CustomerNotDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotDeactivated, 'message' => 'Customer is not deactivated.'],
         CustomerNotPendingException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotPending, 'message' => 'The customer is not pending verification.'],
+        CustomerUnderageException::class => ['status' => 422, 'code' => ErrorCode::CustomerUnderage, 'message' => 'The customer must be at least 18 years old.'],
         VerificationEmailCooldownException::class => ['status' => 429, 'code' => ErrorCode::VerificationEmailCooldown, 'message' => 'Wait a minute before resending the verification email.'],
         MissingAbilityException::class => ['status' => 403, 'code' => ErrorCode::Forbidden, 'message' => 'Forbidden.'],
         InvalidCredentialsException::class => ['status' => 401, 'code' => ErrorCode::InvalidCredentials, 'message' => 'Invalid credentials.'],

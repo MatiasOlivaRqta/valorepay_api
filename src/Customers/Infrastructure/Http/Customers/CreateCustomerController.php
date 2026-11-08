@@ -12,12 +12,14 @@ use ValorePay\Customers\Application\CreateCustomer\CreateCustomerCommand;
 use ValorePay\Customers\Application\CreateCustomer\CreateCustomerHandler;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Gender;
 
 final class CreateCustomerController
 {
     public function __construct(private readonly CreateCustomerHandler $handler) {}
 
+    /** @throws CustomerUnderageException */
     public function __invoke(CreateCustomerRequest $request): JsonResponse
     {
         $authenticatedAdmin = $request->user('admin') ?? throw new AuthenticationException;

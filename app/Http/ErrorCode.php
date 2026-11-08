@@ -10,6 +10,7 @@ enum ErrorCode: string
     case CustomerNotDeactivated = 'CUSTOMER_NOT_DEACTIVATED';
     case CustomerNotFound = 'CUSTOMER_NOT_FOUND';
     case CustomerNotPending = 'CUSTOMER_NOT_PENDING';
+    case CustomerUnderage = 'CUSTOMER_UNDERAGE';
     case Forbidden = 'FORBIDDEN';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
