@@ -49,17 +49,7 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     public function recordCustomerActivated(Customer $before, Customer $after, string $ipAddress): void
     {
-        $beforeSnapshot = $before->auditSnapshot();
-        $afterSnapshot = $after->auditSnapshot();
-        $oldValues = [];
-        $newValues = [];
-
-        foreach ($beforeSnapshot as $key => $value) {
-            if ($value !== $afterSnapshot[$key]) {
-                $oldValues[$key] = $value;
-                $newValues[$key] = $afterSnapshot[$key];
-            }
-        }
+        $diff = $this->changedValues($before->auditSnapshot(), $after->auditSnapshot());
 
         $this->handler->handle(new RecordAuditEntryCommand(
             self::CUSTOMER_ACTOR_TYPE,
@@ -68,14 +58,17 @@ final class AuditTrail implements CustomerAuditTrailInterface
             $ipAddress,
             targetType: self::TARGET_TYPE,
             targetId: $after->id()->value,
-            oldValues: $oldValues,
-            newValues: $newValues,
+            oldValues: $diff['oldValues'],
+            newValues: $diff['newValues'],
         ));
     }
 
     public function recordCustomerDeactivated(string $adminId, string $ipAddress, CustomerChange $change): void
     {
-        $diff = $this->statusDiff($change);
+        $diff = $this->changedValues(
+            $this->statusSnapshot($change->before),
+            $this->statusSnapshot($change->after),
+        );
 
         $this->handler->handle(new RecordAuditEntryCommand(
             self::ACTOR_TYPE,
@@ -91,7 +84,10 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     public function recordCustomerReactivated(string $adminId, string $ipAddress, CustomerChange $change): void
     {
-        $diff = $this->statusDiff($change);
+        $diff = $this->changedValues(
+            $this->statusSnapshot($change->before),
+            $this->statusSnapshot($change->after),
+        );
 
         $this->handler->handle(new RecordAuditEntryCommand(
             self::ACTOR_TYPE,
@@ -107,17 +103,10 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     public function recordCustomerUpdated(string $adminId, string $ipAddress, CustomerChange $change): void
     {
-        $beforeSnapshot = $this->editableSnapshot($change->before);
-        $afterSnapshot = $this->editableSnapshot($change->after);
-        $oldValues = [];
-        $newValues = [];
-
-        foreach ($beforeSnapshot as $key => $value) {
-            if ($value !== $afterSnapshot[$key]) {
-                $oldValues[$key] = $value;
-                $newValues[$key] = $afterSnapshot[$key];
-            }
-        }
+        $diff = $this->changedValues(
+            $this->editableSnapshot($change->before),
+            $this->editableSnapshot($change->after),
+        );
 
         $this->handler->handle(new RecordAuditEntryCommand(
             self::ACTOR_TYPE,
@@ -126,8 +115,8 @@ final class AuditTrail implements CustomerAuditTrailInterface
             $ipAddress,
             targetType: self::TARGET_TYPE,
             targetId: $change->after->id()->value,
-            oldValues: $oldValues,
-            newValues: $newValues,
+            oldValues: $diff['oldValues'],
+            newValues: $diff['newValues'],
         ));
     }
 
@@ -148,26 +137,30 @@ final class AuditTrail implements CustomerAuditTrailInterface
         ];
     }
 
-    /** @return array{oldValues: array<string, bool>, newValues: array<string, bool>} */
-    private function statusDiff(CustomerChange $change): array
+    /** @return array<string, bool> */
+    private function statusSnapshot(Customer $customer): array
     {
-        $beforeSnapshot = [
-            'active' => $change->before->active(),
-            'transfer' => $change->before->transfer(),
-            'deleted' => $change->before->deletedAt() !== null,
+        return [
+            'active' => $customer->active(),
+            'transfer' => $customer->transfer(),
+            'deleted' => $customer->deletedAt() !== null,
         ];
-        $afterSnapshot = [
-            'active' => $change->after->active(),
-            'transfer' => $change->after->transfer(),
-            'deleted' => $change->after->deletedAt() !== null,
-        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return array{oldValues: array<string, mixed>, newValues: array<string, mixed>}
+     */
+    private function changedValues(array $before, array $after): array
+    {
         $oldValues = [];
         $newValues = [];
 
-        foreach ($beforeSnapshot as $key => $value) {
-            if ($value !== $afterSnapshot[$key]) {
+        foreach ($before as $key => $value) {
+            if ($value !== $after[$key]) {
                 $oldValues[$key] = $value;
-                $newValues[$key] = $afterSnapshot[$key];
+                $newValues[$key] = $after[$key];
             }
         }
 
