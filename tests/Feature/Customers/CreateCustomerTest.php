@@ -231,3 +231,34 @@ it('records the created customer as target with its non-sensitive values', funct
             'transfer' => false,
         ]);
 });
+
+function clientBody(string $dob): array
+{
+    return [
+        'type' => 'C',
+        'email' => 'alex.garcia@valorepay.test',
+        'first_name' => 'Alex',
+        'last_name' => 'Garcia',
+        'dob' => $dob,
+        'gender' => 'not_specified',
+        'is_pep' => false,
+    ];
+}
+
+it('returns 422 CUSTOMER_UNDERAGE for a type C customer under 18 without creating anything', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-11-08 12:00:00'));
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/customers', clientBody('2008-11-09'));
+
+    $response->assertUnprocessable()
+        ->assertJsonPath('code', 'CUSTOMER_UNDERAGE')
+        ->assertJsonPath('message', 'The customer must be at least 18 years old.');
+    expect(DB::table('customers')->count())->toBe(0)
+        ->and(DB::table('audit_system')->count())->toBe(0);
+});
+
+it('creates a type C customer that turns 18 today', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-11-08 12:00:00'));
+
+    $this->withToken($this->token)->postJson('/api/v1/admin/customers', clientBody('2008-11-08'))->assertCreated();
+});

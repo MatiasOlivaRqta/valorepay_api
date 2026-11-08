@@ -19,6 +19,8 @@ final class CreateCustomerHandler
 
     public function handle(CreateCustomerCommand $command): CreateCustomerResult
     {
+        $command->profile->assertIsAdult($command->now);
+
         $customerId = $this->customers->nextId();
         $customer = Customer::register($customerId, $command->email, $command->profile);
         $this->customers->save($customer);

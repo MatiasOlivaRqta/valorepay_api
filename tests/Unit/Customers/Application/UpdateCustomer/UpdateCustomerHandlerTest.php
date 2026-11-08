@@ -21,6 +21,7 @@ function updateCommand(string $customerId = FakeCustomerRepository::NEXT_ID): Up
         customerId: $customerId,
         email: 'corp@valorepay.test',
         profile: new CustomerProfile(CustomerType::Business, 'Acme Corp', null, null, null, null, false),
+        now: new DateTimeImmutable('2026-11-08 12:00:00'),
     );
 }
 

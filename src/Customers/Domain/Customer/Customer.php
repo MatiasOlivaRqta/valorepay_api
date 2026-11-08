@@ -69,8 +69,10 @@ final readonly class Customer
         return $this->emailVerifiedAt;
     }
 
-    public function update(string $email, CustomerProfile $profile): self
+    public function update(string $email, CustomerProfile $profile, DateTimeImmutable $today): self
     {
+        $profile->assertIsAdult($today);
+
         if ($this->deletedAt !== null) {
             throw new CustomerAlreadyDeactivatedException;
         }

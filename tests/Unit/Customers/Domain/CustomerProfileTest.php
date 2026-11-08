@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Exceptions\InvalidCustomerProfileException;
 use ValorePay\Customers\Domain\Customer\Gender;
 
@@ -65,4 +66,26 @@ it('forces is_pep to false for a type B profile', function (): void {
 
     expect($profile->isPep)->toBeFalse()
         ->and($profile->nick)->toBe('Acme');
+});
+
+function clientProfileBornOn(string $dob): CustomerProfile
+{
+    return new CustomerProfile(CustomerType::Client, null, 'Alex', 'Garcia', new DateTimeImmutable($dob), Gender::NotSpecified, false);
+}
+
+it('rejects a type C profile under 18 years old', function (): void {
+    clientProfileBornOn('2008-11-09')->assertIsAdult(new DateTimeImmutable('2026-11-08'));
+})->throws(CustomerUnderageException::class);
+
+it('accepts a type C profile that turns 18 today', function (): void {
+    clientProfileBornOn('2008-11-08')->assertIsAdult(new DateTimeImmutable('2026-11-08'));
+
+    expect(true)->toBeTrue();
+});
+
+it('does not apply the age rule to a type B profile', function (): void {
+    (new CustomerProfile(CustomerType::Business, 'Acme', null, null, null, null, false))
+        ->assertIsAdult(new DateTimeImmutable('2026-11-08'));
+
+    expect(true)->toBeTrue();
 });

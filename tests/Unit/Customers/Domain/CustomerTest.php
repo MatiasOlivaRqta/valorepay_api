@@ -10,9 +10,11 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedExc
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
+use ValorePay\Customers\Domain\Customer\Gender;
 
 function pendingCustomerLastEmailedAt(string $sentAt): Customer
 {
@@ -258,7 +260,7 @@ function verifiedCustomer(): Customer
 it('updates the email and the profile of a customer', function (): void {
     $profile = new CustomerProfile(CustomerType::Business, 'Acme Corp', null, null, null, null, false);
 
-    $customer = verifiedCustomer()->update('corp@valorepay.test', $profile);
+    $customer = verifiedCustomer()->update('corp@valorepay.test', $profile, new DateTimeImmutable('2026-11-08'));
 
     expect($customer->email())->toBe('corp@valorepay.test')
         ->and($customer->profile()->nick)->toBe('Acme Corp')
@@ -267,13 +269,13 @@ it('updates the email and the profile of a customer', function (): void {
 });
 
 it('clears the email verification when the email changes', function (): void {
-    $customer = verifiedCustomer()->update('corp@valorepay.test', businessProfile());
+    $customer = verifiedCustomer()->update('corp@valorepay.test', businessProfile(), new DateTimeImmutable('2026-11-08'));
 
     expect($customer->emailVerifiedAt())->toBeNull();
 });
 
 it('keeps the email verification when the email does not change', function (): void {
-    $customer = verifiedCustomer()->update('acme@valorepay.test', businessProfile());
+    $customer = verifiedCustomer()->update('acme@valorepay.test', businessProfile(), new DateTimeImmutable('2026-11-08'));
 
     expect($customer->emailVerifiedAt())->toEqual(new DateTimeImmutable('2026-11-01 09:00:00'));
 });
@@ -281,5 +283,15 @@ it('keeps the email verification when the email does not change', function (): v
 it('rejects updating a deleted customer', function (): void {
     verifiedCustomer()
         ->deactivate(new DateTimeImmutable('2026-11-07 12:00:00'))
-        ->update('corp@valorepay.test', businessProfile());
+        ->update('corp@valorepay.test', businessProfile(), new DateTimeImmutable('2026-11-08'));
 })->throws(CustomerAlreadyDeactivatedException::class);
+
+it('rejects updating a customer to an underage type C profile without changing it', function (): void {
+    $customer = verifiedCustomer();
+    $minor = new CustomerProfile(CustomerType::Client, null, 'Alex', 'Garcia', new DateTimeImmutable('2008-11-09'), Gender::NotSpecified, false);
+
+    expect(fn () => $customer->update('alex@valorepay.test', $minor, new DateTimeImmutable('2026-11-08')))
+        ->toThrow(CustomerUnderageException::class)
+        ->and($customer->email())->toBe('acme@valorepay.test')
+        ->and($customer->profile()->type)->toBe(CustomerType::Business);
+});

@@ -29,7 +29,7 @@ final class UpdateCustomerHandler
     {
         $customer = $this->customers->findByIdForUpdate(new CustomerId($command->customerId))
             ?? throw new CustomerNotFoundException;
-        $updated = $customer->update($command->email, $command->profile);
+        $updated = $customer->update($command->email, $command->profile, $command->now);
 
         $this->customers->save($updated);
         $this->audit->recordCustomerUpdated($command->adminId, $command->ipAddress, new CustomerChange($customer, $updated));
