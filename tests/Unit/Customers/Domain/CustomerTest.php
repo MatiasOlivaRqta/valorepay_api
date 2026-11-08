@@ -8,6 +8,7 @@ use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
@@ -225,3 +226,18 @@ it('rejects deactivating a customer that is already deactivated', function (): v
         ->deactivate(new DateTimeImmutable('2026-11-07 12:00:00'))
         ->deactivate(new DateTimeImmutable('2026-11-07 12:05:00'));
 })->throws(CustomerAlreadyDeactivatedException::class);
+
+it('reactivates a deactivated customer by clearing the deletion date and turning on active and transfer', function (): void {
+    $customer = activeCustomer()
+        ->deactivate(new DateTimeImmutable('2026-11-07 12:00:00'))
+        ->reactivate();
+
+    expect($customer->deletedAt())->toBeNull()
+        ->and($customer->active())->toBeTrue()
+        ->and($customer->transfer())->toBeTrue()
+        ->and($customer->email())->toBe('acme@valorepay.test');
+});
+
+it('rejects reactivating a customer that is not deactivated', function (): void {
+    activeCustomer()->reactivate();
+})->throws(CustomerNotDeactivatedException::class);

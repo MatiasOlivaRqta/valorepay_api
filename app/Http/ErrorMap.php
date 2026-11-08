@@ -20,6 +20,7 @@ use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
 use ValorePay\Customers\Domain\Customer\Exceptions\InvalidPasswordException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
@@ -35,6 +36,7 @@ final class ErrorMap
         InvalidWebhookSignatureException::class => ['status' => 401, 'code' => ErrorCode::InvalidWebhookSignature, 'message' => 'Invalid webhook signature.'],
         CustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         CustomerAlreadyDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerAlreadyDeactivated, 'message' => 'Customer already deactivated.'],
+        CustomerNotDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotDeactivated, 'message' => 'Customer is not deactivated.'],
         CustomerNotPendingException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotPending, 'message' => 'The customer is not pending verification.'],
         VerificationEmailCooldownException::class => ['status' => 429, 'code' => ErrorCode::VerificationEmailCooldown, 'message' => 'Wait a minute before resending the verification email.'],
         MissingAbilityException::class => ['status' => 403, 'code' => ErrorCode::Forbidden, 'message' => 'Forbidden.'],

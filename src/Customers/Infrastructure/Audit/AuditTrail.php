@@ -24,6 +24,8 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     private const CUSTOMER_DEACTIVATED = 'customer_deactivated';
 
+    private const CUSTOMER_REACTIVATED = 'customer_reactivated';
+
     private const VERIFICATION_EMAIL_RESENT = 'verification_email_resent';
 
     private const VERIFICATION_EMAIL_RESEND_FAILED = 'verification_email_resend_failed';
@@ -71,6 +73,39 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     public function recordCustomerDeactivated(string $adminId, string $ipAddress, CustomerChange $change): void
     {
+        $diff = $this->statusDiff($change);
+
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::CUSTOMER_DEACTIVATED,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $change->after->id()->value,
+            oldValues: $diff['oldValues'],
+            newValues: $diff['newValues'],
+        ));
+    }
+
+    public function recordCustomerReactivated(string $adminId, string $ipAddress, CustomerChange $change): void
+    {
+        $diff = $this->statusDiff($change);
+
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::CUSTOMER_REACTIVATED,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $change->after->id()->value,
+            oldValues: $diff['oldValues'],
+            newValues: $diff['newValues'],
+        ));
+    }
+
+    /** @return array{oldValues: array<string, bool>, newValues: array<string, bool>} */
+    private function statusDiff(CustomerChange $change): array
+    {
         $beforeSnapshot = [
             'active' => $change->before->active(),
             'transfer' => $change->before->transfer(),
@@ -91,16 +126,7 @@ final class AuditTrail implements CustomerAuditTrailInterface
             }
         }
 
-        $this->handler->handle(new RecordAuditEntryCommand(
-            self::ACTOR_TYPE,
-            $adminId,
-            self::CUSTOMER_DEACTIVATED,
-            $ipAddress,
-            targetType: self::TARGET_TYPE,
-            targetId: $change->after->id()->value,
-            oldValues: $oldValues,
-            newValues: $newValues,
-        ));
+        return ['oldValues' => $oldValues, 'newValues' => $newValues];
     }
 
     public function recordVerificationEmailResent(string $adminId, string $ipAddress, string $customerId): void
