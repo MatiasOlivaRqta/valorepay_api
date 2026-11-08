@@ -53,6 +53,14 @@ final class FakeCustomerAuditTrail implements CustomerAuditTrailInterface
         $this->reactivated[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $change->after->id()->value];
     }
 
+    /** @var list<array{adminId: string, ipAddress: string, customerId: string}> */
+    public array $updated = [];
+
+    public function recordCustomerUpdated(string $adminId, string $ipAddress, CustomerChange $change): void
+    {
+        $this->updated[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $change->after->id()->value];
+    }
+
     public function recordVerificationEmailResent(string $adminId, string $ipAddress, string $customerId): void
     {
         $this->resent[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $customerId];

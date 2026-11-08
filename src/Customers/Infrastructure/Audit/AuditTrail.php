@@ -26,6 +26,8 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     private const CUSTOMER_REACTIVATED = 'customer_reactivated';
 
+    private const CUSTOMER_UPDATED = 'customer_updated';
+
     private const VERIFICATION_EMAIL_RESENT = 'verification_email_resent';
 
     private const VERIFICATION_EMAIL_RESEND_FAILED = 'verification_email_resend_failed';
@@ -101,6 +103,49 @@ final class AuditTrail implements CustomerAuditTrailInterface
             oldValues: $diff['oldValues'],
             newValues: $diff['newValues'],
         ));
+    }
+
+    public function recordCustomerUpdated(string $adminId, string $ipAddress, CustomerChange $change): void
+    {
+        $beforeSnapshot = $this->editableSnapshot($change->before);
+        $afterSnapshot = $this->editableSnapshot($change->after);
+        $oldValues = [];
+        $newValues = [];
+
+        foreach ($beforeSnapshot as $key => $value) {
+            if ($value !== $afterSnapshot[$key]) {
+                $oldValues[$key] = $value;
+                $newValues[$key] = $afterSnapshot[$key];
+            }
+        }
+
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::CUSTOMER_UPDATED,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $change->after->id()->value,
+            oldValues: $oldValues,
+            newValues: $newValues,
+        ));
+    }
+
+    /** @return array<string, string|bool|null> */
+    private function editableSnapshot(Customer $customer): array
+    {
+        $profile = $customer->profile();
+
+        return [
+            'type' => $profile->type->value,
+            'email' => $customer->email(),
+            'nick' => $profile->nick,
+            'first_name' => $profile->firstName,
+            'last_name' => $profile->lastName,
+            'dob' => $profile->dob?->format('Y-m-d'),
+            'gender' => $profile->gender?->value,
+            'is_pep' => $profile->isPep,
+        ];
     }
 
     /** @return array{oldValues: array<string, bool>, newValues: array<string, bool>} */
