@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Application\Contracts\EmailConfirmationEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
 use ValorePay\Customers\Application\Contracts\KycWebhookEventsInterface;
 use ValorePay\Customers\Application\Contracts\PasswordHasherInterface;
@@ -17,12 +18,14 @@ use ValorePay\Customers\Application\Contracts\PasswordLinkEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\PasswordTokenGeneratorInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
 use ValorePay\Customers\Application\Contracts\VerificationEmailSenderInterface;
+use ValorePay\Customers\Application\EmailConfirmation\EmailConfirmationLinkSender;
 use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 use ValorePay\Customers\Domain\KycVerification\KycVerificationRepositoryInterface;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditGateway;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditWebhookSignature;
+use ValorePay\Customers\Infrastructure\Mail\LaravelEmailConfirmationEmailSender;
 use ValorePay\Customers\Infrastructure\Mail\LaravelPasswordLinkEmailSender;
 use ValorePay\Customers\Infrastructure\Mail\LaravelVerificationEmailSender;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentCustomerRepository;
@@ -36,6 +39,10 @@ final class CustomersServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->when(EmailConfirmationLinkSender::class)
+            ->needs('$linkUrl')
+            ->give(fn (): string => (string) config('customers.email_confirmation_url', ''));
+
         $this->app->when(PasswordLinkSender::class)
             ->needs('$linkUrl')
             ->give(fn (): string => (string) config('customers.password_link_url', ''));
@@ -47,6 +54,7 @@ final class CustomersServiceProvider extends ServiceProvider
         $this->app->bind(VerificationEmailSenderInterface::class, LaravelVerificationEmailSender::class);
         $this->app->bind(PasswordHasherInterface::class, LaravelPasswordHasher::class);
         $this->app->bind(PasswordLinkEmailSenderInterface::class, LaravelPasswordLinkEmailSender::class);
+        $this->app->bind(EmailConfirmationEmailSenderInterface::class, LaravelEmailConfirmationEmailSender::class);
         $this->app->bind(PasswordTokenGeneratorInterface::class, RandomPasswordTokenGenerator::class);
         $this->app->bind(CustomerAuditTrailInterface::class, AuditTrail::class);
         $this->app->bind(KycWebhookEventsInterface::class, EloquentKycWebhookEvents::class);

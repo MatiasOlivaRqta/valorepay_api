@@ -10,6 +10,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Laravel\Sanctum\Exceptions\MissingAbilityException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
+use ValorePay\Customers\Application\Exceptions\VerificationEmailFailedException;
 use ValorePay\Customers\Application\UpdateCustomer\UpdateCustomerCommand;
 use ValorePay\Customers\Application\UpdateCustomer\UpdateCustomerHandler;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
@@ -28,6 +29,7 @@ final class UpdateCustomerController
      * @throws CustomerNotFoundException
      * @throws CustomerAlreadyDeactivatedException
      * @throws CustomerUnderageException
+     * @throws VerificationEmailFailedException
      */
     public function __invoke(UpdateCustomerRequest $request, string $customer): JsonResponse
     {
@@ -52,6 +54,6 @@ final class UpdateCustomerController
             now()->toDateTimeImmutable(),
         ));
 
-        return ApiResponse::success('Customer updated.', new CustomerResource($result));
+        return ApiResponse::success('Customer updated.', new UpdatedCustomerResource($result));
     }
 }

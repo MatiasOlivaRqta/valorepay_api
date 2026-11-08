@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Tests\Fakes\Customers\FakeEmailConfirmationEmailSender;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
+use ValorePay\Customers\Application\Contracts\EmailConfirmationEmailSenderInterface;
+use ValorePay\Customers\Infrastructure\Mail\EmailConfirmationMail;
 
 uses(RefreshDatabase::class);
 
@@ -27,6 +31,8 @@ beforeEach(function (): void {
         'type' => 'B',
         'nick' => 'Acme',
     ]);
+    config(['customers.email_confirmation_url' => 'https://client.valorepay.test/email/confirm']);
+    Mail::fake();
 });
 
 function updateUrl(string $customerId = UPDATE_CUSTOMER_ID): string
@@ -176,4 +182,44 @@ it('updates a type C customer that turns 18 today', function (): void {
     $this->withToken($this->token)->patchJson(updateUrl(), clientUpdateBody('2008-11-08'))
         ->assertOk()
         ->assertJsonPath('data.dob', '2008-11-08');
+});
+
+it('sends a confirmation link to the new email and stores the token hashed for 10 minutes', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-11-08 12:00:00'));
+
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), businessBody(['email' => 'corp@valorepay.test']));
+
+    $response->assertOk()->assertJsonPath('data.confirmation_link_sent', true);
+    $customer = DB::table('customers')->where('id', UPDATE_CUSTOMER_ID)->first();
+    expect($customer->email_confirmation_token)->toHaveLength(64)
+        ->and($customer->email_confirmation_token_expires_at)->toStartWith('2026-11-08 12:10:00');
+    Mail::assertSent(EmailConfirmationMail::class, static fn (EmailConfirmationMail $mail): bool => $mail->hasTo('corp@valorepay.test')
+        && str_starts_with($mail->link, 'https://client.valorepay.test/email/confirm?token=')
+        && hash('sha256', substr($mail->link, strlen('https://client.valorepay.test/email/confirm?token='))) === $customer->email_confirmation_token);
+});
+
+it('does not send a confirmation link when the email does not change', function (): void {
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), businessBody());
+
+    $response->assertOk()->assertJsonPath('data.confirmation_link_sent', false);
+    Mail::assertNothingSent();
+    expect(DB::table('customers')->where('id', UPDATE_CUSTOMER_ID)->value('email_confirmation_token'))->toBeNull();
+});
+
+it('returns 503 EMAIL_DELIVERY_FAILED without saving anything when the confirmation email cannot be sent', function (): void {
+    $emails = new FakeEmailConfirmationEmailSender;
+    $emails->failing = true;
+    $this->app->instance(EmailConfirmationEmailSenderInterface::class, $emails);
+
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), businessBody(['email' => 'corp@valorepay.test']));
+
+    $response->assertStatus(503)->assertJsonPath('code', 'EMAIL_DELIVERY_FAILED');
+    $this->assertDatabaseHas('customers', [
+        'id' => UPDATE_CUSTOMER_ID,
+        'email' => 'acme@valorepay.test',
+        'nick' => 'Acme',
+        'email_confirmation_token' => null,
+    ]);
+    expect(DB::table('customers')->where('id', UPDATE_CUSTOMER_ID)->value('email_verified_at'))->toStartWith('2026-11-01 09:00:00')
+        ->and(DB::table('audit_system')->count())->toBe(0);
 });

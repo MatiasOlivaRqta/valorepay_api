@@ -19,6 +19,7 @@ use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
+use ValorePay\Customers\Application\Exceptions\VerificationEmailFailedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
@@ -31,6 +32,7 @@ final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        VerificationEmailFailedException::class => ['status' => 503, 'code' => ErrorCode::EmailDeliveryFailed, 'message' => 'The email could not be sent. Please try again.'],
         InvalidPasswordException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'The password does not meet the requirements.'],
         InvalidPasswordTokenException::class => ['status' => 422, 'code' => ErrorCode::InvalidPasswordToken, 'message' => 'Invalid password token.'],
         ThrottleRequestsException::class => ['status' => 429, 'code' => ErrorCode::TooManyRequests, 'message' => 'Too many requests. Try again later.'],

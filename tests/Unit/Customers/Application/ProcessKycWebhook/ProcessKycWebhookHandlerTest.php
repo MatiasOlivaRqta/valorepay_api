@@ -89,7 +89,7 @@ function kycWebhookCommand(KycDecision $decision, bool $approved, string $sessio
     );
 }
 
-it('records an approved decision, activates the customer under a row lock and audits it', function (): void {
+it('records an approved decision, activates the customer under a row lock, marks the email as verified and audits it', function (): void {
     $scenario = new KycWebhookScenario;
 
     $scenario->handle(kycWebhookCommand(new KycDecision('Approved', null, null), approved: true));
@@ -99,6 +99,7 @@ it('records an approved decision, activates the customer under a row lock and au
         ->and($scenario->verifications->lockedLoads)->toBe([['sessionId' => KYC_SESSION_ID, 'inTransaction' => true]])
         ->and($scenario->events->recorded)->toEqual([new KycWebhookEvent(FakeKycVerificationRepository::NEXT_ID, 'status.updated', 'kyc.status_changed', KYC_EVENT_ID, 'Approved')])
         ->and($scenario->customers->saved[0]->active())->toBeTrue()
+        ->and($scenario->customers->saved[0]->emailVerifiedAt())->toEqual(new DateTimeImmutable('2026-11-07 12:00:00'))
         ->and($scenario->customers->lockedLoads)->toBe([['id' => FakeCustomerRepository::NEXT_ID, 'inTransaction' => true]])
         ->and($scenario->audit->activated)->toBe([['customerId' => FakeCustomerRepository::NEXT_ID, 'ipAddress' => '18.203.201.92', 'wasActive' => false, 'isActive' => true]]);
 });
