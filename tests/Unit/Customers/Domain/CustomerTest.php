@@ -241,3 +241,45 @@ it('reactivates a deactivated customer by clearing the deletion date and turning
 it('rejects reactivating a customer that is not deactivated', function (): void {
     activeCustomer()->reactivate();
 })->throws(CustomerNotDeactivatedException::class);
+
+function verifiedCustomer(): Customer
+{
+    return new Customer(
+        id: new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'),
+        email: 'acme@valorepay.test',
+        profile: businessProfile(),
+        active: true,
+        transfer: true,
+        deletedAt: null,
+        emailVerifiedAt: new DateTimeImmutable('2026-11-01 09:00:00'),
+    );
+}
+
+it('updates the email and the profile of a customer', function (): void {
+    $profile = new CustomerProfile(CustomerType::Business, 'Acme Corp', null, null, null, null, false);
+
+    $customer = verifiedCustomer()->update('corp@valorepay.test', $profile);
+
+    expect($customer->email())->toBe('corp@valorepay.test')
+        ->and($customer->profile()->nick)->toBe('Acme Corp')
+        ->and($customer->active())->toBeTrue()
+        ->and($customer->transfer())->toBeTrue();
+});
+
+it('clears the email verification when the email changes', function (): void {
+    $customer = verifiedCustomer()->update('corp@valorepay.test', businessProfile());
+
+    expect($customer->emailVerifiedAt())->toBeNull();
+});
+
+it('keeps the email verification when the email does not change', function (): void {
+    $customer = verifiedCustomer()->update('acme@valorepay.test', businessProfile());
+
+    expect($customer->emailVerifiedAt())->toEqual(new DateTimeImmutable('2026-11-01 09:00:00'));
+});
+
+it('rejects updating a deleted customer', function (): void {
+    verifiedCustomer()
+        ->deactivate(new DateTimeImmutable('2026-11-07 12:00:00'))
+        ->update('corp@valorepay.test', businessProfile());
+})->throws(CustomerAlreadyDeactivatedException::class);

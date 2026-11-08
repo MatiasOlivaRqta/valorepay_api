@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
+
+uses(RefreshDatabase::class);
+
+const UPDATE_CUSTOMER_ID = '7a1d3c5e-2b4f-4a6c-8e0d-1f2a3b4c5d6e';
+
+beforeEach(function (): void {
+    $this->admin = AdminModel::create([
+        'name' => 'Demo Admin',
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+    $this->token = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+    DB::table('customers')->insert([
+        'id' => UPDATE_CUSTOMER_ID,
+        'email' => 'acme@valorepay.test',
+        'email_verified_at' => '2026-11-01 09:00:00',
+        'active' => true,
+        'transfer' => true,
+        'is_pep' => false,
+        'type' => 'B',
+        'nick' => 'Acme',
+    ]);
+});
+
+function updateUrl(string $customerId = UPDATE_CUSTOMER_ID): string
+{
+    return "/api/v1/admin/customers/{$customerId}";
+}
+
+function businessBody(array $overrides = []): array
+{
+    return array_merge(['type' => 'B', 'email' => 'acme@valorepay.test', 'nick' => 'Acme Corp'], $overrides);
+}
+
+it('updates the customer and returns the updated data', function (): void {
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), [
+        'type' => 'C',
+        'email' => 'jane@valorepay.test',
+        'first_name' => 'Jane',
+        'last_name' => 'Doe',
+        'dob' => '1990-05-15',
+        'gender' => 'female',
+        'is_pep' => true,
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('message', 'Customer updated.')
+        ->assertJsonPath('data.id', UPDATE_CUSTOMER_ID)
+        ->assertJsonPath('data.type', 'C')
+        ->assertJsonPath('data.email', 'jane@valorepay.test')
+        ->assertJsonPath('data.first_name', 'Jane')
+        ->assertJsonPath('data.last_name', 'Doe')
+        ->assertJsonPath('data.dob', '1990-05-15')
+        ->assertJsonPath('data.gender', 'female')
+        ->assertJsonPath('data.is_pep', true)
+        ->assertJsonPath('data.nick', null)
+        ->assertJsonPath('data.active', true)
+        ->assertJsonPath('data.transfer', true);
+    $this->assertDatabaseHas('customers', ['id' => UPDATE_CUSTOMER_ID, 'type' => 'C', 'email' => 'jane@valorepay.test', 'first_name' => 'Jane']);
+});
+
+it('clears the email verification when the email changes', function (): void {
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), businessBody(['email' => 'corp@valorepay.test']));
+
+    $response->assertOk()->assertJsonPath('data.email_verified_at', null);
+    expect(DB::table('customers')->where('id', UPDATE_CUSTOMER_ID)->value('email_verified_at'))->toBeNull();
+});
+
+it('keeps the email verification when the email does not change', function (): void {
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), businessBody());
+
+    $response->assertOk();
+    expect($response->json('data.email_verified_at'))->toStartWith('2026-11-01T09:00:00')
+        ->and(DB::table('customers')->where('id', UPDATE_CUSTOMER_ID)->value('email_verified_at'))->toStartWith('2026-11-01 09:00:00');
+});
+
+it('records the update with only the changed fields', function (): void {
+    $this->withToken($this->token)->patchJson(updateUrl(), businessBody())->assertOk();
+
+    $entry = DB::table('audit_system')->where('action', 'customer_updated')->sole();
+
+    expect($entry->actor_type)->toBe('admin')
+        ->and($entry->actor_id)->toBe($this->admin->id)
+        ->and($entry->target_type)->toBe('customer')
+        ->and($entry->target_id)->toBe(UPDATE_CUSTOMER_ID)
+        ->and(json_decode($entry->old_values, true))->toBe(['nick' => 'Acme'])
+        ->and(json_decode($entry->new_values, true))->toBe(['nick' => 'Acme Corp']);
+});
+
+it('returns 422 for invalid data without changing anything', function (): void {
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), ['type' => 'C', 'email' => 'not-an-email']);
+
+    $response->assertUnprocessable()
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors(['email', 'first_name', 'last_name', 'dob', 'gender']);
+    $this->assertDatabaseHas('customers', ['id' => UPDATE_CUSTOMER_ID, 'type' => 'B', 'nick' => 'Acme']);
+    expect(DB::table('audit_system')->count())->toBe(0);
+});
+
+it('returns 422 when the email is used by another customer', function (): void {
+    DB::table('customers')->insert([
+        'id' => '8b2e4d6f-3c5a-4b7d-9f1e-2a3b4c5d6e7f',
+        'email' => 'taken@valorepay.test',
+        'active' => false,
+        'transfer' => false,
+        'is_pep' => false,
+        'type' => 'B',
+        'nick' => 'Other',
+    ]);
+
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), businessBody(['email' => 'taken@valorepay.test']));
+
+    $response->assertUnprocessable()->assertJsonValidationErrors(['email']);
+    $this->assertDatabaseHas('customers', ['id' => UPDATE_CUSTOMER_ID, 'email' => 'acme@valorepay.test']);
+});
+
+it('returns 409 CUSTOMER_ALREADY_DEACTIVATED for a deleted customer without changing anything', function (): void {
+    DB::table('customers')->where('id', UPDATE_CUSTOMER_ID)->update(['deleted_at' => '2026-11-02 09:00:00']);
+
+    $response = $this->withToken($this->token)->patchJson(updateUrl(), businessBody());
+
+    $response->assertConflict()->assertJsonPath('code', 'CUSTOMER_ALREADY_DEACTIVATED');
+    $this->assertDatabaseHas('customers', ['id' => UPDATE_CUSTOMER_ID, 'nick' => 'Acme']);
+    expect(DB::table('audit_system')->count())->toBe(0);
+});
+
+it('returns 404 CUSTOMER_NOT_FOUND for an unknown customer', function (): void {
+    $response = $this->withToken($this->token)->patchJson(updateUrl('9d4c1b7e-1a2b-4c3d-8e9f-0a1b2c3d4e5f'), businessBody(['email' => 'new@valorepay.test']));
+
+    $response->assertNotFound()->assertJsonPath('code', 'CUSTOMER_NOT_FOUND');
+    expect(DB::table('audit_system')->count())->toBe(0);
+});
+
+it('rejects requests without a token or with a limited token', function (): void {
+    $this->patchJson(updateUrl(), businessBody())->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
+
+    $limitedToken = $this->admin->createToken('two-factor', ['two-factor'], now()->addMinutes(10))->plainTextToken;
+    $this->withToken($limitedToken)->patchJson(updateUrl(), businessBody())->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
+
+    $this->assertDatabaseHas('customers', ['id' => UPDATE_CUSTOMER_ID, 'nick' => 'Acme']);
+});

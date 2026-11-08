@@ -31,6 +31,7 @@ final readonly class Customer
         private ?string $passwordHash = null,
         private ?string $passwordTokenHash = null,
         private ?DateTimeImmutable $passwordTokenExpiresAt = null,
+        private ?DateTimeImmutable $emailVerifiedAt = null,
     ) {}
 
     public static function register(CustomerId $id, string $email, CustomerProfile $profile): self
@@ -61,6 +62,32 @@ final readonly class Customer
     public function profile(): CustomerProfile
     {
         return $this->profile;
+    }
+
+    public function emailVerifiedAt(): ?DateTimeImmutable
+    {
+        return $this->emailVerifiedAt;
+    }
+
+    public function update(string $email, CustomerProfile $profile): self
+    {
+        if ($this->deletedAt !== null) {
+            throw new CustomerAlreadyDeactivatedException;
+        }
+
+        return new self(
+            $this->id,
+            $email,
+            $profile,
+            $this->active,
+            $this->transfer,
+            $this->deletedAt,
+            $this->verificationEmailSentAt,
+            $this->passwordHash,
+            $this->passwordTokenHash,
+            $this->passwordTokenExpiresAt,
+            $email === $this->email ? $this->emailVerifiedAt : null,
+        );
     }
 
     public function active(): bool
@@ -126,6 +153,7 @@ final readonly class Customer
             $this->passwordHash,
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
+            $this->emailVerifiedAt,
         );
     }
 
@@ -149,6 +177,7 @@ final readonly class Customer
             $this->passwordHash,
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
+            $this->emailVerifiedAt,
         );
     }
 
@@ -170,6 +199,7 @@ final readonly class Customer
             $this->passwordHash,
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
+            $this->emailVerifiedAt,
         );
     }
 
@@ -190,6 +220,7 @@ final readonly class Customer
             $this->passwordHash,
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
+            $this->emailVerifiedAt,
         );
     }
 
@@ -214,6 +245,7 @@ final readonly class Customer
             $this->passwordHash,
             $tokenHash,
             $now->add(new DateInterval(self::PASSWORD_TOKEN_TTL)),
+            $this->emailVerifiedAt,
         );
     }
 
@@ -238,6 +270,7 @@ final readonly class Customer
             $passwordHash,
             null,
             null,
+            $this->emailVerifiedAt,
         );
     }
 

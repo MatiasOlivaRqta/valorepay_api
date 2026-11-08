@@ -8,6 +8,7 @@ use ValorePay\Customers\Infrastructure\Http\Customers\DeactivateCustomerControll
 use ValorePay\Customers\Infrastructure\Http\Customers\ListCustomersController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ReactivateCustomerController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ResendVerificationEmailController;
+use ValorePay\Customers\Infrastructure\Http\Customers\UpdateCustomerController;
 use ValorePay\Customers\Infrastructure\Http\Password\CreatePasswordController;
 use ValorePay\Customers\Infrastructure\Http\Password\RequestPasswordLinkController;
 use ValorePay\Customers\Infrastructure\Http\Webhooks\DiditWebhookController;
@@ -25,6 +26,8 @@ Route::prefix('admin')->middleware(['auth:admin', 'abilities:admin'])->group(fun
     Route::post('customers', CreateCustomerController::class);
 
     Route::delete('customers/{customer}', DeactivateCustomerController::class)->whereUuid('customer');
+
+    Route::patch('customers/{customer}', UpdateCustomerController::class)->whereUuid('customer');
 
     Route::patch('customers/{customer}/reactivate', ReactivateCustomerController::class)->whereUuid('customer');
 
