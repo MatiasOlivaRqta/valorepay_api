@@ -13,6 +13,7 @@ enum AuditAction: string
     case CustomerCreated = 'customer_created';
     case CustomerActivated = 'customer_activated';
     case CustomerDeactivated = 'customer_deactivated';
+    case CustomerReactivated = 'customer_reactivated';
     case VerificationEmailResent = 'verification_email_resent';
     case VerificationEmailResendFailed = 'verification_email_resend_failed';
 }
