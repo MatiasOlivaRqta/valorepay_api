@@ -6,6 +6,7 @@ namespace ValorePay\Customers\Application\ResendVerificationEmail;
 
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
+use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Application\VerificationLink\VerificationLinkSender;
 use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerId;

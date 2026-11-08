@@ -6,6 +6,7 @@ namespace ValorePay\Customers\Domain\Customer;
 
 use DateInterval;
 use DateTimeImmutable;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
@@ -143,6 +144,27 @@ final readonly class Customer
             true,
             true,
             $this->deletedAt,
+            $this->verificationEmailSentAt,
+            $this->passwordHash,
+            $this->passwordTokenHash,
+            $this->passwordTokenExpiresAt,
+        );
+    }
+
+    /** @throws CustomerAlreadyDeactivatedException */
+    public function deactivate(DateTimeImmutable $now): self
+    {
+        if ($this->deletedAt !== null) {
+            throw new CustomerAlreadyDeactivatedException;
+        }
+
+        return new self(
+            $this->id,
+            $this->email,
+            $this->profile,
+            false,
+            false,
+            $now,
             $this->verificationEmailSentAt,
             $this->passwordHash,
             $this->passwordTokenHash,

@@ -6,6 +6,7 @@ namespace App\Http;
 
 enum ErrorCode: string
 {
+    case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';
     case CustomerNotFound = 'CUSTOMER_NOT_FOUND';
     case CustomerNotPending = 'CUSTOMER_NOT_PENDING';
     case Forbidden = 'FORBIDDEN';
