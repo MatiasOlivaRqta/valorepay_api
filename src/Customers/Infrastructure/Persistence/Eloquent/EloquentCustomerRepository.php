@@ -29,6 +29,8 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         $model->fill([
             'email' => $customer->email(),
             'email_verified_at' => $customer->emailVerifiedAt(),
+            'email_confirmation_token' => $customer->emailConfirmationTokenHash(),
+            'email_confirmation_token_expires_at' => $customer->emailConfirmationTokenExpiresAt(),
             'active' => $customer->active(),
             'transfer' => $customer->transfer(),
             'type' => $profile->type,
@@ -89,7 +91,7 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         $customers = $this->filteredQuery($filters)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($perPage, ['email_verified_at', 'id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep', 'verification_email_sent_at', 'password', 'password_token', 'password_token_expires_at'], 'page', $page);
+            ->paginate($perPage, ['email_verified_at', 'id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep', 'verification_email_sent_at', 'password', 'password_token', 'password_token_expires_at', 'email_confirmation_token', 'email_confirmation_token_expires_at'], 'page', $page);
 
         return new CustomerPage(
             array_values($customers->getCollection()->map(
@@ -124,6 +126,8 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             $model->password_token,
             $model->password_token_expires_at,
             $model->email_verified_at === null ? null : Carbon::parse($model->email_verified_at)->toDateTimeImmutable(),
+            $model->email_confirmation_token,
+            $model->email_confirmation_token_expires_at,
         );
     }
 

@@ -105,17 +105,18 @@ it('registers an inactive customer with transfers disabled', function (): void {
         ->and($customer->deletedAt())->toBeNull();
 });
 
-it('activates a pending customer and enables its transfers', function (): void {
+it('activates a pending customer, enables its transfers and marks its email as verified', function (): void {
     $customer = Customer::register(
         new CustomerId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11'),
         'acme@valorepay.test',
         businessProfile(),
     );
 
-    $activated = $customer->activate();
+    $activated = $customer->activate(new DateTimeImmutable('2026-11-07 12:00:00'));
 
     expect($activated->active())->toBeTrue()
-        ->and($activated->transfer())->toBeTrue();
+        ->and($activated->transfer())->toBeTrue()
+        ->and($activated->emailVerifiedAt())->toEqual(new DateTimeImmutable('2026-11-07 12:00:00'));
 });
 
 it('rejects activating a customer that is not pending', function (bool $active, ?string $deletedAt): void {
@@ -128,7 +129,7 @@ it('rejects activating a customer that is not pending', function (bool $active, 
         deletedAt: $deletedAt !== null ? new DateTimeImmutable($deletedAt) : null,
     );
 
-    $customer->activate();
+    $customer->activate(new DateTimeImmutable('2026-11-07 12:00:00'));
 })->with([
     'active customer' => [true, null],
     'deleted customer' => [false, '2026-11-01 09:00:00'],
@@ -294,4 +295,14 @@ it('rejects updating a customer to an underage type C profile without changing i
         ->toThrow(CustomerUnderageException::class)
         ->and($customer->email())->toBe('acme@valorepay.test')
         ->and($customer->profile()->type)->toBe(CustomerType::Business);
+});
+
+it('issues an email confirmation token that expires in 10 minutes', function (): void {
+    $customer = verifiedCustomer()
+        ->update('corp@valorepay.test', businessProfile(), new DateTimeImmutable('2026-11-08'))
+        ->issueEmailConfirmationToken('token-hash', new DateTimeImmutable('2026-11-08 12:00:00'));
+
+    expect($customer->emailConfirmationTokenHash())->toBe('token-hash')
+        ->and($customer->emailConfirmationTokenExpiresAt())->toEqual(new DateTimeImmutable('2026-11-08 12:10:00'))
+        ->and($customer->emailVerifiedAt())->toBeNull();
 });

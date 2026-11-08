@@ -78,7 +78,7 @@ final class ProcessKycWebhookHandler
             return null;
         }
 
-        $link = $this->linkSender->issue($customer->activate(), $now);
+        $link = $this->linkSender->issue($customer->activate($now), $now);
         $this->customers->save($link->customer);
         $this->audit->recordCustomerActivated($customer, $link->customer, $ipAddress);
 

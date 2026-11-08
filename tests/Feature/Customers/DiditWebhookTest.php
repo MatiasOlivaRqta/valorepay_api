@@ -185,3 +185,17 @@ it('records the activation with the previous and new active and transfer values'
         ->and(json_decode($entry->old_values, true))->toBe(['active' => false, 'transfer' => false])
         ->and(json_decode($entry->new_values, true))->toBe(['active' => true, 'transfer' => true]);
 });
+
+it('marks the customer email as verified on a signed approved webhook', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-11-08 12:00:00'));
+
+    sendWebhook(webhookPayload())->assertOk();
+
+    expect(DB::table('customers')->where('id', WEBHOOK_CUSTOMER_ID)->value('email_verified_at'))->toStartWith('2026-11-08 12:00:00');
+});
+
+it('does not mark the email as verified on a declined webhook', function (): void {
+    sendWebhook(webhookPayload(['status' => 'Declined']))->assertOk();
+
+    expect(DB::table('customers')->where('id', WEBHOOK_CUSTOMER_ID)->value('email_verified_at'))->toBeNull();
+});

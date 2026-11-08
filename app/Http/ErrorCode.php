@@ -11,6 +11,7 @@ enum ErrorCode: string
     case CustomerNotFound = 'CUSTOMER_NOT_FOUND';
     case CustomerNotPending = 'CUSTOMER_NOT_PENDING';
     case CustomerUnderage = 'CUSTOMER_UNDERAGE';
+    case EmailDeliveryFailed = 'EMAIL_DELIVERY_FAILED';
     case Forbidden = 'FORBIDDEN';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';

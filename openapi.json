@@ -892,7 +892,7 @@
                                             "const": "Customer updated."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/CustomerResource"
+                                            "$ref": "#/components/schemas/UpdatedCustomerResource"
                                         }
                                     },
                                     "required": [
@@ -1079,6 +1079,35 @@
                                                 "errors"
                                             ]
                                         }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The email could not be sent. Please try again.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "EMAIL_DELIVERY_FAILED"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
                                     ]
                                 }
                             }
@@ -2803,6 +2832,102 @@
                     "email"
                 ],
                 "title": "UpdateCustomerRequest"
+            },
+            "UpdatedCustomerResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "B",
+                            "C"
+                        ]
+                    },
+                    "nick": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "first_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "dob": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "gender": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "male",
+                            "female",
+                            "other",
+                            "not_specified",
+                            null
+                        ]
+                    },
+                    "is_pep": {
+                        "type": "boolean"
+                    },
+                    "email_verified_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "transfer": {
+                        "type": "boolean"
+                    },
+                    "deleted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confirmation_link_sent": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "nick",
+                    "first_name",
+                    "last_name",
+                    "dob",
+                    "gender",
+                    "is_pep",
+                    "email_verified_at",
+                    "email",
+                    "active",
+                    "transfer",
+                    "deleted_at",
+                    "confirmation_link_sent"
+                ],
+                "title": "UpdatedCustomerResource"
             },
             "VerificationEmailResource": {
                 "type": "object",

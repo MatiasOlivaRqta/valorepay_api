@@ -20,6 +20,8 @@ final readonly class Customer
 
     private const PASSWORD_TOKEN_TTL = 'PT10M';
 
+    private const EMAIL_CONFIRMATION_TOKEN_TTL = 'PT10M';
+
     public function __construct(
         private CustomerId $id,
         private string $email,
@@ -32,6 +34,8 @@ final readonly class Customer
         private ?string $passwordTokenHash = null,
         private ?DateTimeImmutable $passwordTokenExpiresAt = null,
         private ?DateTimeImmutable $emailVerifiedAt = null,
+        private ?string $emailConfirmationTokenHash = null,
+        private ?DateTimeImmutable $emailConfirmationTokenExpiresAt = null,
     ) {}
 
     public static function register(CustomerId $id, string $email, CustomerProfile $profile): self
@@ -89,6 +93,8 @@ final readonly class Customer
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
             $email === $this->email ? $this->emailVerifiedAt : null,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
         );
     }
 
@@ -156,13 +162,15 @@ final readonly class Customer
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
             $this->emailVerifiedAt,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
         );
     }
 
     /**
      * @throws CustomerNotPendingException
      */
-    public function activate(): self
+    public function activate(DateTimeImmutable $now): self
     {
         if (! $this->isPendingVerification()) {
             throw new CustomerNotPendingException;
@@ -179,7 +187,9 @@ final readonly class Customer
             $this->passwordHash,
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
-            $this->emailVerifiedAt,
+            $now,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
         );
     }
 
@@ -202,6 +212,8 @@ final readonly class Customer
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
             $this->emailVerifiedAt,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
         );
     }
 
@@ -223,6 +235,8 @@ final readonly class Customer
             $this->passwordTokenHash,
             $this->passwordTokenExpiresAt,
             $this->emailVerifiedAt,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
         );
     }
 
@@ -248,6 +262,8 @@ final readonly class Customer
             $tokenHash,
             $now->add(new DateInterval(self::PASSWORD_TOKEN_TTL)),
             $this->emailVerifiedAt,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
         );
     }
 
@@ -273,6 +289,8 @@ final readonly class Customer
             null,
             null,
             $this->emailVerifiedAt,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
         );
     }
 
@@ -294,6 +312,35 @@ final readonly class Customer
     public function passwordTokenExpiresAt(): ?DateTimeImmutable
     {
         return $this->passwordTokenExpiresAt;
+    }
+
+    public function emailConfirmationTokenHash(): ?string
+    {
+        return $this->emailConfirmationTokenHash;
+    }
+
+    public function emailConfirmationTokenExpiresAt(): ?DateTimeImmutable
+    {
+        return $this->emailConfirmationTokenExpiresAt;
+    }
+
+    public function issueEmailConfirmationToken(string $tokenHash, DateTimeImmutable $now): self
+    {
+        return new self(
+            $this->id,
+            $this->email,
+            $this->profile,
+            $this->active,
+            $this->transfer,
+            $this->deletedAt,
+            $this->verificationEmailSentAt,
+            $this->passwordHash,
+            $this->passwordTokenHash,
+            $this->passwordTokenExpiresAt,
+            $this->emailVerifiedAt,
+            $tokenHash,
+            $now->add(new DateInterval(self::EMAIL_CONFIRMATION_TOKEN_TTL)),
+        );
     }
 
     public function isPendingVerification(): bool
