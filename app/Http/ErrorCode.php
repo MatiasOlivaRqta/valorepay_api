@@ -15,6 +15,7 @@ enum ErrorCode: string
     case Forbidden = 'FORBIDDEN';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
+    case InvalidEmailConfirmationToken = 'INVALID_EMAIL_CONFIRMATION_TOKEN';
     case InvalidPasswordToken = 'INVALID_PASSWORD_TOKEN';
     case InvalidTwoFactorCode = 'INVALID_TWO_FACTOR_CODE';
     case InvalidWebhookSignature = 'INVALID_WEBHOOK_SIGNATURE';

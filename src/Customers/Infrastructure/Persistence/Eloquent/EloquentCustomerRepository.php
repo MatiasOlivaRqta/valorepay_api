@@ -79,6 +79,13 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         return $model === null ? null : $this->toCustomer($model);
     }
 
+    public function findByEmailConfirmationTokenForUpdate(string $tokenHash): ?Customer
+    {
+        $model = CustomerModel::withTrashed()->where('email_confirmation_token', $tokenHash)->lockForUpdate()->first();
+
+        return $model === null ? null : $this->toCustomer($model);
+    }
+
     public function findByEmailForUpdate(string $email): ?Customer
     {
         $model = CustomerModel::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->lockForUpdate()->first();

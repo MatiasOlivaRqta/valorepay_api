@@ -9,6 +9,7 @@ use ValorePay\Customers\Infrastructure\Http\Customers\ListCustomersController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ReactivateCustomerController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ResendVerificationEmailController;
 use ValorePay\Customers\Infrastructure\Http\Customers\UpdateCustomerController;
+use ValorePay\Customers\Infrastructure\Http\Email\ConfirmEmailController;
 use ValorePay\Customers\Infrastructure\Http\Password\CreatePasswordController;
 use ValorePay\Customers\Infrastructure\Http\Password\RequestPasswordLinkController;
 use ValorePay\Customers\Infrastructure\Http\Webhooks\DiditWebhookController;
@@ -16,6 +17,7 @@ use ValorePay\Customers\Infrastructure\Http\Webhooks\DiditWebhookController;
 Route::post('webhooks/didit', DiditWebhookController::class);
 
 Route::prefix('client')->group(function (): void {
+    Route::post('email/confirm', ConfirmEmailController::class)->middleware('throttle:email-confirmation');
     Route::post('password', CreatePasswordController::class);
     Route::post('password/link', RequestPasswordLinkController::class)->middleware('throttle:password-link');
 });

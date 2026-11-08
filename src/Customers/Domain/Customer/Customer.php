@@ -10,6 +10,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedExc
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\EmailConfirmationTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
@@ -340,6 +341,29 @@ final readonly class Customer
             $this->emailVerifiedAt,
             $tokenHash,
             $now->add(new DateInterval(self::EMAIL_CONFIRMATION_TOKEN_TTL)),
+        );
+    }
+
+    public function confirmEmail(DateTimeImmutable $now): self
+    {
+        if ($this->deletedAt !== null || $this->emailConfirmationTokenHash === null || $this->emailConfirmationTokenExpiresAt === null || $now >= $this->emailConfirmationTokenExpiresAt) {
+            throw new EmailConfirmationTokenExpiredException;
+        }
+
+        return new self(
+            $this->id,
+            $this->email,
+            $this->profile,
+            $this->active,
+            $this->transfer,
+            $this->deletedAt,
+            $this->verificationEmailSentAt,
+            $this->passwordHash,
+            $this->passwordTokenHash,
+            $this->passwordTokenExpiresAt,
+            $now,
+            null,
+            null,
         );
     }
 

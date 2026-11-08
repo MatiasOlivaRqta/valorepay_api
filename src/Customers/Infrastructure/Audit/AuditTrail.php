@@ -28,6 +28,8 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     private const CUSTOMER_UPDATED = 'customer_updated';
 
+    private const CUSTOMER_EMAIL_CONFIRMED = 'customer_email_confirmed';
+
     private const VERIFICATION_EMAIL_RESENT = 'verification_email_resent';
 
     private const VERIFICATION_EMAIL_RESEND_FAILED = 'verification_email_resend_failed';
@@ -58,6 +60,25 @@ final class AuditTrail implements CustomerAuditTrailInterface
             $ipAddress,
             targetType: self::TARGET_TYPE,
             targetId: $after->id()->value,
+            oldValues: $diff['oldValues'],
+            newValues: $diff['newValues'],
+        ));
+    }
+
+    public function recordCustomerEmailConfirmed(CustomerChange $change, string $ipAddress): void
+    {
+        $diff = $this->changedValues(
+            ['email_verified' => $change->before->emailVerifiedAt() !== null],
+            ['email_verified' => $change->after->emailVerifiedAt() !== null],
+        );
+
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::CUSTOMER_ACTOR_TYPE,
+            $change->after->id()->value,
+            self::CUSTOMER_EMAIL_CONFIRMED,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $change->after->id()->value,
             oldValues: $diff['oldValues'],
             newValues: $diff['newValues'],
         ));
