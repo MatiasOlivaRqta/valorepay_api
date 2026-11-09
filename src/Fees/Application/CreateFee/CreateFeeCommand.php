@@ -12,5 +12,6 @@ final readonly class CreateFeeCommand
         public string $adminId,
         public string $ipAddress,
         public FeeTerms $terms,
+        public ?string $customerId = null,
     ) {}
 }

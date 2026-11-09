@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
 uses(RefreshDatabase::class);
@@ -122,4 +123,99 @@ it('rejects tokens without the admin ability', function (): void {
         ->assertForbidden()
         ->assertJsonPath('code', 'FORBIDDEN');
     expect(DB::table('fees')->count())->toBe(0);
+});
+
+/** @param array<string, mixed> $overrides */
+function insertCustomerForFee(array $overrides = []): string
+{
+    $id = (string) Str::uuid7();
+    DB::table('customers')->insert([
+        'id' => $id,
+        'email' => "{$id}@valorepay.test",
+        'first_name' => 'First',
+        'last_name' => 'Last',
+        'dob' => '1990-01-01',
+        'gender' => 'not_specified',
+        'active' => true,
+        'transfer' => false,
+        'is_pep' => false,
+        'created_at' => now(),
+        'updated_at' => now(),
+        ...$overrides,
+    ]);
+
+    return $id;
+}
+
+it('creates an active fee for an active customer and records the audit entry', function (): void {
+    $customerId = insertCustomerForFee();
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId]));
+
+    $response->assertCreated()
+        ->assertJsonPath('data.customer_id', $customerId)
+        ->assertJsonPath('data.cvu_id', null)
+        ->assertJsonPath('data.active', true)
+        ->assertJsonPath('data.requested_by', $this->admin->id);
+    $feeId = $response->json('data.id');
+    $this->assertDatabaseHas('fees', ['id' => $feeId, 'customer_id' => $customerId, 'cvu_id' => null, 'active' => true]);
+    $this->assertDatabaseHas('audit_system', ['action' => 'fee_created', 'target_type' => 'fee', 'target_id' => $feeId]);
+});
+
+it('creates a customer fee even when a default fee exists for the same type and method', function (): void {
+    $customerId = insertCustomerForFee();
+    $this->withToken($this->token)->postJson('/api/v1/admin/fees', defaultFeeBody())->assertCreated();
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId]))
+        ->assertCreated();
+});
+
+it('rejects a second active fee for the same customer, type and method', function (): void {
+    $customerId = insertCustomerForFee();
+    $this->withToken($this->token)->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId]))->assertCreated();
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId, 'fee_fix' => 500]))
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'ACTIVE_FEE_ALREADY_EXISTS');
+    expect(DB::table('fees')->where('customer_id', $customerId)->count())->toBe(1);
+});
+
+it('rejects a customer that does not exist, is inactive or was deleted, keeping their existing fees', function (?array $customer): void {
+    $customerId = $customer === null ? (string) Str::uuid7() : insertCustomerForFee($customer);
+    DB::table('fees')->insert([
+        'id' => (string) Str::uuid7(),
+        'customer_id' => $customerId,
+        'cvu_id' => null,
+        'type' => 'WDW',
+        'method' => 'qr',
+        'fee_percentage' => 25,
+        'fee_fix' => 0,
+        'active' => true,
+        'requested_by' => $this->admin->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $feesBefore = DB::table('fees')->orderBy('id')->get()->toArray();
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId]))
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'CUSTOMER_NOT_ELIGIBLE');
+
+    expect(DB::table('fees')->orderBy('id')->get()->toArray())->toEqual($feesBefore)
+        ->and(DB::table('audit_system')->where('action', 'fee_created')->count())->toBe(0);
+})->with([
+    'nonexistent' => [null],
+    'inactive' => [['active' => false]],
+    'deleted' => [['deleted_at' => '2026-01-01 00:00:00']],
+]);
+
+it('rejects a customer_id that is not a uuid', function (): void {
+    $this->withToken($this->token)
+        ->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => 'not-a-uuid']))
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors(['customer_id']);
 });

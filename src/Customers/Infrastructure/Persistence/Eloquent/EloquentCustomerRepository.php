@@ -61,6 +61,14 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         return $this->toCustomer($model);
     }
 
+    public function isActive(CustomerId $id): bool
+    {
+        return CustomerModel::query()
+            ->whereKey($id->value)
+            ->where('active', true)
+            ->exists();
+    }
+
     public function findByIdForUpdate(CustomerId $id): ?Customer
     {
         $model = CustomerModel::withTrashed()->lockForUpdate()->find($id->value);

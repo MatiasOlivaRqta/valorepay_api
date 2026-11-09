@@ -9,6 +9,7 @@ enum ErrorCode: string
     case ActiveFeeAlreadyExists = 'ACTIVE_FEE_ALREADY_EXISTS';
     case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';
     case CustomerNotDeactivated = 'CUSTOMER_NOT_DEACTIVATED';
+    case CustomerNotEligible = 'CUSTOMER_NOT_ELIGIBLE';
     case CustomerNotFound = 'CUSTOMER_NOT_FOUND';
     case CustomerNotPending = 'CUSTOMER_NOT_PENDING';
     case CustomerUnderage = 'CUSTOMER_UNDERAGE';

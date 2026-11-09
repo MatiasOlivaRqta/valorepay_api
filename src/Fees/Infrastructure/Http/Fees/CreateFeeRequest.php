@@ -12,6 +12,7 @@ final class CreateFeeRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'customer_id' => ['sometimes', 'nullable', 'uuid'],
             'type' => ['required', 'in:DEP,WDW'],
             'method' => ['required', 'in:cvu,card,qr'],
             'fee_percentage' => ['required', 'integer', 'between:0,10000'],

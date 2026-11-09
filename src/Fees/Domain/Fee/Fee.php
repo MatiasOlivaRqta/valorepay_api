@@ -20,6 +20,11 @@ final class Fee
         return new self($id, $terms, $requestedBy, null, null, true);
     }
 
+    public static function createForCustomer(FeeId $id, FeeTerms $terms, string $requestedBy, string $customerId): self
+    {
+        return new self($id, $terms, $requestedBy, $customerId, null, true);
+    }
+
     public function id(): FeeId
     {
         return $this->id;
