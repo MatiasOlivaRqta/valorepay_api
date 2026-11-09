@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Domain\Fee;
 
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
 
 final class Fee
@@ -14,7 +15,7 @@ final class Fee
         private readonly string $requestedBy,
         private readonly ?string $customerId,
         private readonly ?string $cvuId,
-        private readonly bool $active,
+        private bool $active,
     ) {}
 
     public static function createDefault(FeeId $id, FeeTerms $terms, string $requestedBy): self
@@ -54,6 +55,15 @@ final class Fee
         }
 
         $this->terms = new FeeTerms($this->terms->type, $this->terms->method, $percentage, $fixedFee);
+    }
+
+    public function deactivate(): void
+    {
+        if (! $this->active) {
+            throw new FeeAlreadyInactiveException;
+        }
+
+        $this->active = false;
     }
 
     public function isActive(): bool

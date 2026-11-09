@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
 use ValorePay\Fees\Domain\Fee\Fee;
 use ValorePay\Fees\Domain\Fee\FeeId;
@@ -54,4 +55,22 @@ it('rejects changing the terms of an inactive fee', function (): void {
         ->toThrow(FeeNotActiveException::class)
         ->and($fee->terms()->percentage->basisPoints)->toBe(150)
         ->and($fee->terms()->fixedFee->cents)->toBe(1000);
+});
+
+it('deactivates an active fee and keeps its terms', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = Fee::createDefault(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1');
+
+    $fee->deactivate();
+
+    expect($fee->isActive())->toBeFalse()
+        ->and($fee->terms())->toEqual($terms);
+});
+
+it('rejects deactivating a fee that is already inactive', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = new Fee(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', null, null, false);
+
+    expect(fn () => $fee->deactivate())->toThrow(FeeAlreadyInactiveException::class)
+        ->and($fee->isActive())->toBeFalse();
 });

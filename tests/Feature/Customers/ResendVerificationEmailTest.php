@@ -74,6 +74,7 @@ it('rejects resending to a customer that is not pending', function (array $attri
 ]);
 
 it('rejects resending within one minute of the last send and allows it after', function (): void {
+    $this->freezeSecond();
     insertCustomer();
     $this->withToken($this->token)->postJson(resendUrl())->assertOk();
 
