@@ -40,6 +40,13 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
         $model->save();
     }
 
+    public function findById(FeeId $id): ?Fee
+    {
+        $model = FeeModel::query()->find($id->value);
+
+        return $model === null ? null : $this->toFee($model);
+    }
+
     public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage
     {
         $query = FeeModel::query();

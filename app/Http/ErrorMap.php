@@ -30,11 +30,15 @@ use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownExce
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\InvalidWebhookSignatureException;
 use ValorePay\Fees\Application\CreateFee\ActiveFeeAlreadyExistsException;
 use ValorePay\Fees\Application\CreateFee\CustomerNotEligibleException;
+use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
 
 final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        FeeNotFoundException::class => ['status' => 404, 'code' => ErrorCode::FeeNotFound, 'message' => 'Fee not found.'],
+        FeeNotActiveException::class => ['status' => 409, 'code' => ErrorCode::FeeNotActive, 'message' => 'Only active fees can be edited.'],
         CustomerNotEligibleException::class => ['status' => 422, 'code' => ErrorCode::CustomerNotEligible, 'message' => 'The customer cannot receive new fees.'],
         ActiveFeeAlreadyExistsException::class => ['status' => 409, 'code' => ErrorCode::ActiveFeeAlreadyExists, 'message' => 'An active fee already exists for this type and method.'],
         InvalidEmailConfirmationTokenException::class => ['status' => 422, 'code' => ErrorCode::InvalidEmailConfirmationToken, 'message' => 'Invalid email confirmation token.'],

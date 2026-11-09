@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
 use ValorePay\Fees\Domain\Fee\Fee;
 use ValorePay\Fees\Domain\Fee\FeeId;
 use ValorePay\Fees\Domain\Fee\FeeMethod;
@@ -30,4 +31,27 @@ it('allows a fee with zero percentage and zero fixed amount', function (): void 
 
     expect($fee->terms()->percentage->basisPoints)->toBe(0)
         ->and($fee->terms()->fixedFee->cents)->toBe(0);
+});
+
+it('changes the percentage and fixed amount of an active fee', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = Fee::createDefault(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1');
+
+    $fee->changeTerms(new FeePercentage(275), new FixedFee(50));
+
+    expect($fee->terms()->percentage->basisPoints)->toBe(275)
+        ->and($fee->terms()->fixedFee->cents)->toBe(50)
+        ->and($fee->terms()->type)->toBe(FeeType::Deposit)
+        ->and($fee->terms()->method)->toBe(FeeMethod::Cvu)
+        ->and($fee->isActive())->toBeTrue();
+});
+
+it('rejects changing the terms of an inactive fee', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = new Fee(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', null, null, false);
+
+    expect(fn () => $fee->changeTerms(new FeePercentage(275), new FixedFee(50)))
+        ->toThrow(FeeNotActiveException::class)
+        ->and($fee->terms()->percentage->basisPoints)->toBe(150)
+        ->and($fee->terms()->fixedFee->cents)->toBe(1000);
 });

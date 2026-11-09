@@ -15,6 +15,8 @@ enum ErrorCode: string
     case CustomerUnderage = 'CUSTOMER_UNDERAGE';
     case EmailDeliveryFailed = 'EMAIL_DELIVERY_FAILED';
     case Forbidden = 'FORBIDDEN';
+    case FeeNotFound = 'FEE_NOT_FOUND';
+    case FeeNotActive = 'FEE_NOT_ACTIVE';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
     case InvalidEmailConfirmationToken = 'INVALID_EMAIL_CONFIRMATION_TOKEN';

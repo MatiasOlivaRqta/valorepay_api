@@ -41,6 +41,17 @@ final class FakeFeeRepository implements FeeRepositoryInterface
         return false;
     }
 
+    public function findById(FeeId $id): ?Fee
+    {
+        foreach ($this->saved as $fee) {
+            if ($fee->id()->value === $id->value) {
+                return $fee;
+            }
+        }
+
+        return null;
+    }
+
     public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage
     {
         return new FeePage($this->saved, $page, $perPage, count($this->saved), 1);

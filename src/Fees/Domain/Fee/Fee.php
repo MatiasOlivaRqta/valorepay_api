@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Domain\Fee;
 
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
+
 final class Fee
 {
     public function __construct(
         private readonly FeeId $id,
-        private readonly FeeTerms $terms,
+        private FeeTerms $terms,
         private readonly string $requestedBy,
         private readonly ?string $customerId,
         private readonly ?string $cvuId,
@@ -43,6 +45,15 @@ final class Fee
     public function terms(): FeeTerms
     {
         return $this->terms;
+    }
+
+    public function changeTerms(FeePercentage $percentage, FixedFee $fixedFee): void
+    {
+        if (! $this->active) {
+            throw new FeeNotActiveException;
+        }
+
+        $this->terms = new FeeTerms($this->terms->type, $this->terms->method, $percentage, $fixedFee);
     }
 
     public function isActive(): bool

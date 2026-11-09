@@ -9,7 +9,9 @@ use Illuminate\Support\ServiceProvider;
 use ValorePay\Fees\Application\Contracts\CustomerEmailsInterface;
 use ValorePay\Fees\Application\Contracts\CustomerStatusInterface;
 use ValorePay\Fees\Application\Contracts\FeeAuditTrailInterface;
+use ValorePay\Fees\Application\Contracts\TwoFactorConfirmationInterface;
 use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
+use ValorePay\Fees\Infrastructure\Access\TwoFactorConfirmation;
 use ValorePay\Fees\Infrastructure\Audit\AuditTrail;
 use ValorePay\Fees\Infrastructure\Customers\CustomerEmails;
 use ValorePay\Fees\Infrastructure\Customers\CustomerStatus;
@@ -23,6 +25,7 @@ final class FeesServiceProvider extends ServiceProvider
         $this->app->bind(CustomerEmailsInterface::class, CustomerEmails::class);
         $this->app->bind(CustomerStatusInterface::class, CustomerStatus::class);
         $this->app->bind(FeeAuditTrailInterface::class, AuditTrail::class);
+        $this->app->bind(TwoFactorConfirmationInterface::class, TwoFactorConfirmation::class);
     }
 
     public function boot(): void
