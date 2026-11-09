@@ -37,6 +37,7 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
             'fee_percentage' => $fee->terms()->percentage->basisPoints,
             'fee_fix' => $fee->terms()->fixedFee->cents,
             'active' => $fee->isActive(),
+            'deactivated_with_customer' => $fee->isDeactivatedWithCustomer(),
             'requested_by' => $fee->requestedBy(),
         ]);
         $model->id = $fee->id()->value;
@@ -80,7 +81,7 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
         $fees = $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($perPage, ['id', 'customer_id', 'cvu_id', 'type', 'method', 'fee_percentage', 'fee_fix', 'active', 'requested_by'], 'page', $page);
+            ->paginate($perPage, ['id', 'customer_id', 'cvu_id', 'type', 'method', 'fee_percentage', 'fee_fix', 'active', 'deactivated_with_customer', 'requested_by'], 'page', $page);
 
         return new FeePage(
             array_values($fees->getCollection()->map(
@@ -107,6 +108,7 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
             $model->customer_id,
             $model->cvu_id,
             $model->active,
+            $model->deactivated_with_customer,
         );
     }
 
@@ -119,5 +121,29 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
             ->where('method', $method->value)
             ->where('active', true)
             ->exists();
+    }
+
+    /** @return list<Fee> */
+    public function activeForCustomer(string $customerId): array
+    {
+        return array_values(FeeModel::query()
+            ->where('customer_id', $customerId)
+            ->whereNull('cvu_id')
+            ->where('active', true)
+            ->get()
+            ->map(fn (FeeModel $model): Fee => $this->toFee($model))
+            ->all());
+    }
+
+    /** @return list<Fee> */
+    public function deactivatedWithCustomer(string $customerId): array
+    {
+        return array_values(FeeModel::query()
+            ->where('customer_id', $customerId)
+            ->whereNull('cvu_id')
+            ->where('deactivated_with_customer', true)
+            ->get()
+            ->map(fn (FeeModel $model): Fee => $this->toFee($model))
+            ->all());
     }
 }

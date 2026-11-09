@@ -17,6 +17,7 @@ use ValorePay\Fees\Domain\Fee\FeeType;
  * @property int $fee_percentage
  * @property int $fee_fix
  * @property bool $active
+ * @property bool $deactivated_with_customer
  * @property string $requested_by
  */
 final class FeeModel extends Model
@@ -28,7 +29,7 @@ final class FeeModel extends Model
     public $incrementing = false;
 
     protected $fillable = [
-        'customer_id', 'cvu_id', 'type', 'method', 'fee_percentage', 'fee_fix', 'active', 'requested_by',
+        'customer_id', 'cvu_id', 'type', 'method', 'fee_percentage', 'fee_fix', 'active', 'deactivated_with_customer', 'requested_by',
     ];
 
     protected function casts(): array
@@ -39,6 +40,7 @@ final class FeeModel extends Model
             'fee_percentage' => 'integer',
             'fee_fix' => 'integer',
             'active' => 'boolean',
+            'deactivated_with_customer' => 'boolean',
         ];
     }
 }

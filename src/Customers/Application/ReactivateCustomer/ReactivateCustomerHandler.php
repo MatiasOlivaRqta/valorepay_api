@@ -6,6 +6,8 @@ namespace ValorePay\Customers\Application\ReactivateCustomer;
 
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\CustomerChange;
+use ValorePay\Customers\Application\Contracts\CustomerFeesChange;
+use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Domain\Customer\Customer;
@@ -18,6 +20,7 @@ final class ReactivateCustomerHandler
         private readonly CustomerRepositoryInterface $customers,
         private readonly CustomerAuditTrailInterface $audit,
         private readonly TransactionManagerInterface $transactions,
+        private readonly CustomerFeesInterface $fees,
     ) {}
 
     public function handle(ReactivateCustomerCommand $command): Customer
@@ -32,6 +35,7 @@ final class ReactivateCustomerHandler
         $reactivated = $customer->reactivate();
 
         $this->customers->save($reactivated);
+        $this->fees->reactivateFor(new CustomerFeesChange($command->customerId, $command->adminId, $command->ipAddress));
         $this->audit->recordCustomerReactivated($command->adminId, $command->ipAddress, new CustomerChange($customer, $reactivated));
 
         return $reactivated;

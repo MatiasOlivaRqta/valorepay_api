@@ -23,7 +23,39 @@ final class AuditTrail implements FeeAuditTrailInterface
 
     private const TARGET_TYPE = 'fee';
 
+    private const DEACTIVATED_WITH_CUSTOMER_ACTION = 'fee_deactivated_with_customer';
+
+    private const REACTIVATED_WITH_CUSTOMER_ACTION = 'fee_reactivated_with_customer';
+
     public function __construct(private readonly RecordAuditEntryHandler $handler) {}
+
+    public function recordFeeDeactivatedWithCustomer(string $adminId, string $ipAddress, Fee $before, Fee $after): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::DEACTIVATED_WITH_CUSTOMER_ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $after->id()->value,
+            oldValues: $before->auditSnapshot(),
+            newValues: $after->auditSnapshot(),
+        ));
+    }
+
+    public function recordFeeReactivatedWithCustomer(string $adminId, string $ipAddress, Fee $before, Fee $after): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::REACTIVATED_WITH_CUSTOMER_ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $after->id()->value,
+            oldValues: $before->auditSnapshot(),
+            newValues: $after->auditSnapshot(),
+        ));
+    }
 
     public function recordFeeUpdated(string $adminId, string $ipAddress, Fee $before, Fee $after): void
     {

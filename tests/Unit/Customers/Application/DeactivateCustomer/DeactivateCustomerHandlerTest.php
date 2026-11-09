@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Tests\Fakes\Customers\FakeCustomerAuditTrail;
+use Tests\Fakes\Customers\FakeCustomerFees;
 use Tests\Fakes\Customers\FakeCustomerRepository;
 use Tests\Fakes\Customers\FakeTransactionManager;
 use ValorePay\Customers\Application\DeactivateCustomer\DeactivateCustomerCommand;
@@ -40,7 +41,7 @@ it('deactivates the customer under a row lock and records it', function (): void
     $customers = customersForDeactivation();
     $audit = new FakeCustomerAuditTrail;
 
-    $customer = (new DeactivateCustomerHandler($customers, $audit, $customers->transactions))->handle(deactivationCommand());
+    $customer = (new DeactivateCustomerHandler($customers, $audit, $customers->transactions, new FakeCustomerFees($customers->transactions)))->handle(deactivationCommand());
 
     expect($customers->saved[0]->deletedAt())->toEqual(new DateTimeImmutable('2026-11-07 12:00:00'))
         ->and($customer)->toBe($customers->saved[0])
@@ -48,10 +49,24 @@ it('deactivates the customer under a row lock and records it', function (): void
         ->and($audit->deactivated)->toBe([['adminId' => 'admin-1', 'ipAddress' => '203.0.113.10', 'customerId' => FakeCustomerRepository::NEXT_ID]]);
 });
 
+it('deactivates the customer fees inside the same transaction', function (): void {
+    $customers = customersForDeactivation();
+    $fees = new FakeCustomerFees($customers->transactions);
+
+    (new DeactivateCustomerHandler($customers, new FakeCustomerAuditTrail, $customers->transactions, $fees))->handle(deactivationCommand());
+
+    expect($fees->deactivated)->toBe([[
+        'customerId' => FakeCustomerRepository::NEXT_ID,
+        'adminId' => 'admin-1',
+        'ipAddress' => '203.0.113.10',
+        'inTransaction' => true,
+    ]])->and($fees->reactivated)->toBe([]);
+});
+
 it('rejects an unknown customer without recording anything', function (): void {
     $customers = customersForDeactivation();
     $audit = new FakeCustomerAuditTrail;
-    $handler = new DeactivateCustomerHandler($customers, $audit, $customers->transactions);
+    $handler = new DeactivateCustomerHandler($customers, $audit, $customers->transactions, new FakeCustomerFees($customers->transactions));
 
     expect(fn () => $handler->handle(deactivationCommand('9d4c1b7e-1a2b-4c3d-8e9f-0a1b2c3d4e5f')))->toThrow(CustomerNotFoundException::class)
         ->and($audit->deactivated)->toBeEmpty();
