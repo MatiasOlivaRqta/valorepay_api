@@ -131,6 +131,19 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             ->all();
     }
 
+    /**
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function activeIdsAmong(array $ids): array
+    {
+        return array_values(CustomerModel::query()
+            ->whereIn('id', $ids)
+            ->where('active', true)
+            ->pluck('id')
+            ->all());
+    }
+
     private function toCustomer(CustomerModel $model): Customer
     {
         return new Customer(

@@ -6,6 +6,8 @@ namespace ValorePay\Fees\Application\CreateFee;
 
 use ValorePay\Fees\Application\Contracts\CustomerStatusInterface;
 use ValorePay\Fees\Application\Contracts\FeeAuditTrailInterface;
+use ValorePay\Fees\Application\Exceptions\ActiveFeeAlreadyExistsException;
+use ValorePay\Fees\Application\Exceptions\CustomerNotEligibleException;
 use ValorePay\Fees\Domain\Fee\Fee;
 use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
 

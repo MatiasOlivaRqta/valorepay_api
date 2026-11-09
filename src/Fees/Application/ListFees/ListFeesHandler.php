@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Fees\Application\ListFees;
 
 use ValorePay\Fees\Application\Contracts\CustomerEmailsInterface;
+use ValorePay\Fees\Application\Contracts\CustomerStatusInterface;
 use ValorePay\Fees\Domain\Fee\Fee;
 use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
 
@@ -13,6 +14,7 @@ final class ListFeesHandler
     public function __construct(
         private readonly FeeRepositoryInterface $fees,
         private readonly CustomerEmailsInterface $customerEmails,
+        private readonly CustomerStatusInterface $customers,
     ) {}
 
     public function handle(ListFeesCommand $command): FeeListPage
@@ -28,12 +30,14 @@ final class ListFeesHandler
 
         $customerIds = array_values(array_unique($customerIds));
         $emails = $customerIds === [] ? [] : $this->customerEmails->emailsByIds($customerIds);
+        $activeIds = $customerIds === [] ? [] : $this->customers->activeIds($customerIds);
 
         return new FeeListPage(
             array_map(
                 fn (Fee $fee): FeeListItem => new FeeListItem(
                     $fee,
                     $fee->customerId() === null ? null : ($emails[$fee->customerId()] ?? null),
+                    $fee->customerId() === null ? null : in_array($fee->customerId(), $activeIds, true),
                 ),
                 $page->fees,
             ),

@@ -8,5 +8,5 @@ use ValorePay\Fees\Domain\Fee\Fee;
 
 final readonly class FeeListItem
 {
-    public function __construct(public Fee $fee, public ?string $customerEmail) {}
+    public function __construct(public Fee $fee, public ?string $customerEmail, public ?bool $customerActive) {}
 }

@@ -23,6 +23,6 @@ final class GetFeeHandler
         $customerId = $fee->customerId();
         $emails = $customerId === null ? [] : $this->customerEmails->emailsByIds([$customerId]);
 
-        return new FeeListItem($fee, $customerId === null ? null : ($emails[$customerId] ?? null));
+        return new FeeListItem($fee, $customerId === null ? null : ($emails[$customerId] ?? null), null);
     }
 }

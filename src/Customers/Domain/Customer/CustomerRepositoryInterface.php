@@ -29,4 +29,10 @@ interface CustomerRepositoryInterface
      * @return array<string, string>
      */
     public function emailsByIds(array $ids): array;
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function activeIdsAmong(array $ids): array;
 }
