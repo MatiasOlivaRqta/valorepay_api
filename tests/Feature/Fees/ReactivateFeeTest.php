@@ -7,7 +7,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Fakes\Fees\FeeRepositoryThatMissesActiveFees;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
+use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
+use ValorePay\Fees\Infrastructure\Persistence\Eloquent\EloquentFeeRepository;
 
 uses(RefreshDatabase::class);
 
@@ -176,4 +179,20 @@ it('rejects tokens without the admin ability', function (): void {
         ->assertJsonPath('code', 'FORBIDDEN');
 
     assertFeeStillInactive($feeId);
+});
+
+it('answers 409 when a concurrent request already activated a fee for the same combination', function (): void {
+    $feeId = insertFeeToReactivate();
+    insertFeeToReactivate(['active' => true, 'fee_fix' => 500]);
+    $this->app->bind(
+        FeeRepositoryInterface::class,
+        fn () => new FeeRepositoryThatMissesActiveFees(new EloquentFeeRepository),
+    );
+
+    reactivateFeeRequest($this, $feeId)
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'ACTIVE_FEE_ALREADY_EXISTS');
+
+    assertFeeStillInactive($feeId);
+    expect(DB::table('fees')->where('active', true)->count())->toBe(1);
 });

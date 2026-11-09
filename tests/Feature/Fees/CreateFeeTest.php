@@ -5,7 +5,10 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Fakes\Fees\FeeRepositoryThatMissesActiveFees;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
+use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
+use ValorePay\Fees\Infrastructure\Persistence\Eloquent\EloquentFeeRepository;
 
 uses(RefreshDatabase::class);
 
@@ -218,4 +221,31 @@ it('rejects a customer_id that is not a uuid', function (): void {
         ->assertUnprocessable()
         ->assertJsonPath('code', 'VALIDATION_ERROR')
         ->assertJsonValidationErrors(['customer_id']);
+});
+
+it('answers 409 when a concurrent request already created the same active fee', function (): void {
+    DB::table('fees')->insert([
+        'id' => (string) Str::uuid7(),
+        'customer_id' => null,
+        'cvu_id' => null,
+        'type' => 'DEP',
+        'method' => 'cvu',
+        'fee_percentage' => 150,
+        'fee_fix' => 1000,
+        'active' => true,
+        'requested_by' => $this->admin->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $this->app->bind(
+        FeeRepositoryInterface::class,
+        fn () => new FeeRepositoryThatMissesActiveFees(new EloquentFeeRepository),
+    );
+
+    $this->withToken($this->token)->postJson('/api/v1/admin/fees', defaultFeeBody(['fee_fix' => 500]))
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'ACTIVE_FEE_ALREADY_EXISTS');
+
+    expect(DB::table('fees')->where('active', true)->count())->toBe(1)
+        ->and(DB::table('audit_system')->where('action', 'fee_created')->count())->toBe(0);
 });

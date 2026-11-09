@@ -69,7 +69,7 @@ function listFees(object $test, array $query = []): TestResponse
 
 it('returns the 20 newest fees with the pagination meta', function (): void {
     for ($minute = 1; $minute <= 25; $minute++) {
-        insertFee(['method' => ['cvu', 'card', 'qr'][$minute % 3]], $minute);
+        insertFee(['method' => ['cvu', 'card', 'qr'][$minute % 3], 'active' => false], $minute);
     }
     $newest = DB::table('fees')->orderByDesc('created_at')->value('id');
 
@@ -87,7 +87,7 @@ it('returns the 20 newest fees with the pagination meta', function (): void {
 
 it('returns the second page with per_page', function (): void {
     for ($minute = 1; $minute <= 5; $minute++) {
-        insertFee([], $minute);
+        insertFee(['active' => false], $minute);
     }
 
     listFees($this, ['page' => 2, 'per_page' => 2])
