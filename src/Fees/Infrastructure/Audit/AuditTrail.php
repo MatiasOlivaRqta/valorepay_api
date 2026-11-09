@@ -15,9 +15,25 @@ final class AuditTrail implements FeeAuditTrailInterface
 
     private const ACTION = 'fee_created';
 
+    private const UPDATED_ACTION = 'fee_updated';
+
     private const TARGET_TYPE = 'fee';
 
     public function __construct(private readonly RecordAuditEntryHandler $handler) {}
+
+    public function recordFeeUpdated(string $adminId, string $ipAddress, Fee $before, Fee $after): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::UPDATED_ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $after->id()->value,
+            oldValues: $before->auditSnapshot(),
+            newValues: $after->auditSnapshot(),
+        ));
+    }
 
     public function recordFeeCreated(string $adminId, string $ipAddress, Fee $fee): void
     {

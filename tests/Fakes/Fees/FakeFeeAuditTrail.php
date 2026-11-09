@@ -12,8 +12,21 @@ final class FakeFeeAuditTrail implements FeeAuditTrailInterface
     /** @var list<array{adminId: string, ipAddress: string, feeId: string}> */
     public array $recorded = [];
 
+    /** @var list<array{adminId: string, ipAddress: string, before: array<string, mixed>, after: array<string, mixed>}> */
+    public array $updates = [];
+
     public function recordFeeCreated(string $adminId, string $ipAddress, Fee $fee): void
     {
         $this->recorded[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'feeId' => $fee->id()->value];
+    }
+
+    public function recordFeeUpdated(string $adminId, string $ipAddress, Fee $before, Fee $after): void
+    {
+        $this->updates[] = [
+            'adminId' => $adminId,
+            'ipAddress' => $ipAddress,
+            'before' => $before->auditSnapshot(),
+            'after' => $after->auditSnapshot(),
+        ];
     }
 }

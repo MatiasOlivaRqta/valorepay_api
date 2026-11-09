@@ -26,6 +26,8 @@ use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemp
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
+use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -40,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->stopIgnoring(AuthorizationException::class);
+        $exceptions->level(FeeNotFoundException::class, LogLevel::INFO);
+        $exceptions->level(FeeNotActiveException::class, LogLevel::INFO);
         $exceptions->level(InvalidCredentialsException::class, LogLevel::INFO);
         $exceptions->level(InvalidTwoFactorCodeException::class, LogLevel::INFO);
         $exceptions->level(TwoFactorAlreadyEnabledException::class, LogLevel::INFO);

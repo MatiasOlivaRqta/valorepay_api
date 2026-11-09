@@ -9,4 +9,6 @@ use ValorePay\Fees\Domain\Fee\Fee;
 interface FeeAuditTrailInterface
 {
     public function recordFeeCreated(string $adminId, string $ipAddress, Fee $fee): void;
+
+    public function recordFeeUpdated(string $adminId, string $ipAddress, Fee $before, Fee $after): void;
 }
