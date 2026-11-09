@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Infrastructure\Persistence\Eloquent;
 
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use ValorePay\Fees\Application\Exceptions\ActiveFeeAlreadyExistsException;
 use ValorePay\Fees\Domain\Fee\Fee;
 use ValorePay\Fees\Domain\Fee\FeeFilters;
 use ValorePay\Fees\Domain\Fee\FeeId;
@@ -37,7 +40,14 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
             'requested_by' => $fee->requestedBy(),
         ]);
         $model->id = $fee->id()->value;
-        $model->save();
+
+        try {
+            DB::transaction(function () use ($model): void {
+                $model->save();
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            throw new ActiveFeeAlreadyExistsException(previous: $exception);
+        }
     }
 
     public function findById(FeeId $id): ?Fee
