@@ -36,6 +36,16 @@ final class FeeRepositoryThatMissesActiveFees implements FeeRepositoryInterface
         return false;
     }
 
+    public function activeForCustomer(string $customerId): array
+    {
+        return $this->fees->activeForCustomer($customerId);
+    }
+
+    public function deactivatedWithCustomer(string $customerId): array
+    {
+        return $this->fees->deactivatedWithCustomer($customerId);
+    }
+
     public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage
     {
         return $this->fees->paginate($page, $perPage, $filters);

@@ -15,4 +15,8 @@ interface FeeAuditTrailInterface
     public function recordFeeDeactivated(string $adminId, string $ipAddress, Fee $before, Fee $after): void;
 
     public function recordFeeReactivated(string $adminId, string $ipAddress, Fee $before, Fee $after): void;
+
+    public function recordFeeDeactivatedWithCustomer(string $adminId, string $ipAddress, Fee $before, Fee $after): void;
+
+    public function recordFeeReactivatedWithCustomer(string $adminId, string $ipAddress, Fee $before, Fee $after): void;
 }

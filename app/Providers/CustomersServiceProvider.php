@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\EmailConfirmationEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
 use ValorePay\Customers\Application\Contracts\KycWebhookEventsInterface;
@@ -23,6 +24,7 @@ use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 use ValorePay\Customers\Domain\KycVerification\KycVerificationRepositoryInterface;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
+use ValorePay\Customers\Infrastructure\Fees\CustomerFees;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditGateway;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditWebhookSignature;
 use ValorePay\Customers\Infrastructure\Mail\LaravelEmailConfirmationEmailSender;
@@ -57,6 +59,7 @@ final class CustomersServiceProvider extends ServiceProvider
         $this->app->bind(EmailConfirmationEmailSenderInterface::class, LaravelEmailConfirmationEmailSender::class);
         $this->app->bind(PasswordTokenGeneratorInterface::class, RandomPasswordTokenGenerator::class);
         $this->app->bind(CustomerAuditTrailInterface::class, AuditTrail::class);
+        $this->app->bind(CustomerFeesInterface::class, CustomerFees::class);
         $this->app->bind(KycWebhookEventsInterface::class, EloquentKycWebhookEvents::class);
         $this->app->bind(DiditWebhookSignature::class, fn (): DiditWebhookSignature => new DiditWebhookSignature(
             (string) config('identity_verification.didit.webhook_secret'),

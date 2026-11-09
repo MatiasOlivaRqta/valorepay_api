@@ -7,6 +7,7 @@ namespace ValorePay\Fees\Domain\Fee;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotDeactivatedWithCustomerException;
 
 final class Fee
 {
@@ -17,6 +18,7 @@ final class Fee
         private readonly ?string $customerId,
         private readonly ?string $cvuId,
         private bool $active,
+        private bool $deactivatedWithCustomer = false,
     ) {}
 
     public static function createDefault(FeeId $id, FeeTerms $terms, string $requestedBy): self
@@ -81,6 +83,27 @@ final class Fee
         return $this->active;
     }
 
+    public function isDeactivatedWithCustomer(): bool
+    {
+        return $this->deactivatedWithCustomer;
+    }
+
+    public function deactivateWithCustomer(): void
+    {
+        $this->deactivate();
+        $this->deactivatedWithCustomer = true;
+    }
+
+    public function reactivateWithCustomer(): void
+    {
+        if (! $this->deactivatedWithCustomer) {
+            throw new FeeNotDeactivatedWithCustomerException;
+        }
+
+        $this->active = true;
+        $this->deactivatedWithCustomer = false;
+    }
+
     public function requestedBy(): string
     {
         return $this->requestedBy;
@@ -97,6 +120,7 @@ final class Fee
             'fee_percentage' => $this->terms->percentage->basisPoints,
             'fee_fix' => $this->terms->fixedFee->cents,
             'active' => $this->isActive(),
+            'deactivated_with_customer' => $this->isDeactivatedWithCustomer(),
             'requested_by' => $this->requestedBy,
         ];
     }

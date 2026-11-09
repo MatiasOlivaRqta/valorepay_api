@@ -5,6 +5,7 @@ declare(strict_types=1);
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotDeactivatedWithCustomerException;
 use ValorePay\Fees\Domain\Fee\Fee;
 use ValorePay\Fees\Domain\Fee\FeeId;
 use ValorePay\Fees\Domain\Fee\FeeMethod;
@@ -93,4 +94,42 @@ it('rejects reactivating a fee that is already active', function (): void {
 
     expect(fn () => $fee->reactivate())->toThrow(FeeAlreadyActiveException::class)
         ->and($fee->isActive())->toBeTrue();
+});
+
+it('deactivates a fee with its customer and marks it', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = Fee::createForCustomer(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', 'customer-1');
+
+    $fee->deactivateWithCustomer();
+
+    expect($fee->isActive())->toBeFalse()
+        ->and($fee->isDeactivatedWithCustomer())->toBeTrue()
+        ->and($fee->auditSnapshot()['deactivated_with_customer'])->toBeTrue();
+});
+
+it('rejects deactivating with the customer a fee that is already inactive', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = new Fee(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', 'customer-1', null, false);
+
+    expect(fn () => $fee->deactivateWithCustomer())->toThrow(FeeAlreadyInactiveException::class)
+        ->and($fee->isDeactivatedWithCustomer())->toBeFalse();
+});
+
+it('reactivates with its customer a fee that was deactivated with the customer and clears the mark', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = Fee::createForCustomer(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', 'customer-1');
+    $fee->deactivateWithCustomer();
+
+    $fee->reactivateWithCustomer();
+
+    expect($fee->isActive())->toBeTrue()
+        ->and($fee->isDeactivatedWithCustomer())->toBeFalse();
+});
+
+it('rejects reactivating with the customer a fee that was not deactivated with the customer', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = new Fee(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', 'customer-1', null, false);
+
+    expect(fn () => $fee->reactivateWithCustomer())->toThrow(FeeNotDeactivatedWithCustomerException::class)
+        ->and($fee->isActive())->toBeFalse();
 });

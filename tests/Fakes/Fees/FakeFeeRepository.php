@@ -52,6 +52,32 @@ final class FakeFeeRepository implements FeeRepositoryInterface
         return null;
     }
 
+    public function activeForCustomer(string $customerId): array
+    {
+        return $this->distinct(fn (Fee $fee): bool => $fee->customerId() === $customerId && $fee->isActive());
+    }
+
+    public function deactivatedWithCustomer(string $customerId): array
+    {
+        return $this->distinct(fn (Fee $fee): bool => $fee->customerId() === $customerId && $fee->isDeactivatedWithCustomer());
+    }
+
+    /**
+     * @param  callable(Fee): bool  $matches
+     * @return list<Fee>
+     */
+    private function distinct(callable $matches): array
+    {
+        $fees = [];
+        foreach ($this->saved as $fee) {
+            if ($matches($fee)) {
+                $fees[$fee->id()->value] = $fee;
+            }
+        }
+
+        return array_values($fees);
+    }
+
     public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage
     {
         return new FeePage($this->saved, $page, $perPage, count($this->saved), 1);

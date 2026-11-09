@@ -12,6 +12,12 @@ interface FeeRepositoryInterface
 
     public function save(Fee $fee): void;
 
+    /** @return list<Fee> */
+    public function activeForCustomer(string $customerId): array;
+
+    /** @return list<Fee> */
+    public function deactivatedWithCustomer(string $customerId): array;
+
     public function existsActive(?string $customerId, FeeType $type, FeeMethod $method): bool;
 
     public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage;
