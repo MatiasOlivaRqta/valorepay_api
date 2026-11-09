@@ -65,6 +65,8 @@ final class CustomersServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('email-confirmation', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
+
         RateLimiter::for('password-link', fn (Request $request): Limit => Limit::perMinute(5)
             ->by($request->ip().'|'.strtolower($request->string('email')->toString())));
 

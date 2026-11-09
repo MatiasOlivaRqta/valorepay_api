@@ -11,6 +11,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
+use ValorePay\Customers\Domain\Customer\Exceptions\EmailConfirmationTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
@@ -306,3 +307,32 @@ it('issues an email confirmation token that expires in 10 minutes', function ():
         ->and($customer->emailConfirmationTokenExpiresAt())->toEqual(new DateTimeImmutable('2026-11-08 12:10:00'))
         ->and($customer->emailVerifiedAt())->toBeNull();
 });
+
+function customerWaitingEmailConfirmation(): Customer
+{
+    return verifiedCustomer()
+        ->update('corp@valorepay.test', businessProfile(), new DateTimeImmutable('2026-11-08'))
+        ->issueEmailConfirmationToken('token-hash', new DateTimeImmutable('2026-11-08 12:00:00'));
+}
+
+it('confirms the email within the time limit and clears the token', function (): void {
+    $customer = customerWaitingEmailConfirmation()->confirmEmail(new DateTimeImmutable('2026-11-08 12:09:59'));
+
+    expect($customer->emailVerifiedAt())->toEqual(new DateTimeImmutable('2026-11-08 12:09:59'))
+        ->and($customer->emailConfirmationTokenHash())->toBeNull()
+        ->and($customer->emailConfirmationTokenExpiresAt())->toBeNull();
+});
+
+it('rejects confirming the email with an expired token', function (): void {
+    customerWaitingEmailConfirmation()->confirmEmail(new DateTimeImmutable('2026-11-08 12:10:00'));
+})->throws(EmailConfirmationTokenExpiredException::class);
+
+it('rejects confirming the email without a token', function (): void {
+    verifiedCustomer()->confirmEmail(new DateTimeImmutable('2026-11-08 12:00:00'));
+})->throws(EmailConfirmationTokenExpiredException::class);
+
+it('rejects confirming the email of a deleted customer', function (): void {
+    customerWaitingEmailConfirmation()
+        ->deactivate(new DateTimeImmutable('2026-11-08 12:01:00'))
+        ->confirmEmail(new DateTimeImmutable('2026-11-08 12:02:00'));
+})->throws(EmailConfirmationTokenExpiredException::class);

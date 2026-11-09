@@ -17,6 +17,7 @@ use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemp
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
+use ValorePay\Customers\Application\ConfirmEmail\InvalidEmailConfirmationTokenException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Application\Exceptions\VerificationEmailFailedException;
@@ -32,6 +33,7 @@ final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        InvalidEmailConfirmationTokenException::class => ['status' => 422, 'code' => ErrorCode::InvalidEmailConfirmationToken, 'message' => 'Invalid email confirmation token.'],
         VerificationEmailFailedException::class => ['status' => 503, 'code' => ErrorCode::EmailDeliveryFailed, 'message' => 'The email could not be sent. Please try again.'],
         InvalidPasswordException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'The password does not meet the requirements.'],
         InvalidPasswordTokenException::class => ['status' => 422, 'code' => ErrorCode::InvalidPasswordToken, 'message' => 'Invalid password token.'],

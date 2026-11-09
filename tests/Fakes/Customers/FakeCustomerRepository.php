@@ -61,6 +61,19 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
     /** @var list<array{tokenHash: string, inTransaction: bool}> */
     public array $lockedTokenLoads = [];
 
+    public function findByEmailConfirmationTokenForUpdate(string $tokenHash): ?Customer
+    {
+        $this->lockedTokenLoads[] = ['tokenHash' => $tokenHash, 'inTransaction' => $this->transactions?->inTransaction ?? false];
+
+        foreach ($this->saved as $customer) {
+            if ($customer->emailConfirmationTokenHash() === $tokenHash) {
+                return $customer;
+            }
+        }
+
+        return null;
+    }
+
     public function findByPasswordTokenForUpdate(string $tokenHash): ?Customer
     {
         $this->lockedTokenLoads[] = ['tokenHash' => $tokenHash, 'inTransaction' => $this->transactions?->inTransaction ?? false];
