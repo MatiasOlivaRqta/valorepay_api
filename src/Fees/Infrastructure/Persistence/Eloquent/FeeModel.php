@@ -8,6 +8,17 @@ use Illuminate\Database\Eloquent\Model;
 use ValorePay\Fees\Domain\Fee\FeeMethod;
 use ValorePay\Fees\Domain\Fee\FeeType;
 
+/**
+ * @property string $id
+ * @property string|null $customer_id
+ * @property string|null $cvu_id
+ * @property FeeType $type
+ * @property FeeMethod $method
+ * @property int $fee_percentage
+ * @property int $fee_fix
+ * @property bool $active
+ * @property string $requested_by
+ */
 final class FeeModel extends Model
 {
     protected $table = 'fees';

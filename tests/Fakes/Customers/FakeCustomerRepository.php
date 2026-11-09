@@ -107,4 +107,16 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
     {
         return new CustomerPage($this->saved, count($this->saved), $page, $perPage, 1);
     }
+
+    public function emailsByIds(array $ids): array
+    {
+        $emails = [];
+        foreach ($this->saved as $customer) {
+            if (in_array($customer->id()->value, $ids, true)) {
+                $emails[$customer->id()->value] = $customer->email();
+            }
+        }
+
+        return $emails;
+    }
 }
