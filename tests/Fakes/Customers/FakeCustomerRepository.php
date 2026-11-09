@@ -108,6 +108,13 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
         return new CustomerPage($this->saved, count($this->saved), $page, $perPage, 1);
     }
 
+    public function isActive(CustomerId $id): bool
+    {
+        $customer = $this->findById($id);
+
+        return $customer !== null && $customer->active() && $customer->deletedAt() === null;
+    }
+
     public function emailsByIds(array $ids): array
     {
         $emails = [];

@@ -12,6 +12,8 @@ interface CustomerRepositoryInterface
 
     public function findById(CustomerId $id): ?Customer;
 
+    public function isActive(CustomerId $id): bool;
+
     public function findByIdForUpdate(CustomerId $id): ?Customer;
 
     public function findByPasswordTokenForUpdate(string $tokenHash): ?Customer;

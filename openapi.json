@@ -2896,6 +2896,13 @@
             "CreateFeeRequest": {
                 "type": "object",
                 "properties": {
+                    "customer_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
                     "type": {
                         "type": "string",
                         "enum": [

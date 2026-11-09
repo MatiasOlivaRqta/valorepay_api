@@ -93,10 +93,10 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
         );
     }
 
-    public function existsActiveDefault(FeeType $type, FeeMethod $method): bool
+    public function existsActive(?string $customerId, FeeType $type, FeeMethod $method): bool
     {
         return FeeModel::query()
-            ->whereNull('customer_id')
+            ->where('customer_id', $customerId)
             ->whereNull('cvu_id')
             ->where('type', $type->value)
             ->where('method', $method->value)

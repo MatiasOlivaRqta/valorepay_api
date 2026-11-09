@@ -32,6 +32,7 @@ final class CreateFeeController
             (string) $authenticatedAdmin->getAuthIdentifier(),
             (string) $request->ip(),
             $terms,
+            $request->validated('customer_id'),
         ));
 
         return ApiResponse::success('Fee created.', new FeeResource($fee), 201);

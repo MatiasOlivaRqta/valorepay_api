@@ -29,10 +29,10 @@ final class FakeFeeRepository implements FeeRepositoryInterface
         $this->saved[] = $fee;
     }
 
-    public function existsActiveDefault(FeeType $type, FeeMethod $method): bool
+    public function existsActive(?string $customerId, FeeType $type, FeeMethod $method): bool
     {
         foreach ($this->saved as $fee) {
-            if ($fee->isActive() && $fee->customerId() === null && $fee->cvuId() === null
+            if ($fee->isActive() && $fee->customerId() === $customerId && $fee->cvuId() === null
                 && $fee->terms()->type === $type && $fee->terms()->method === $method) {
                 return true;
             }
