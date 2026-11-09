@@ -8,6 +8,7 @@ enum AuditAction: string
 {
     case FeeCreated = 'fee_created';
     case FeeUpdated = 'fee_updated';
+    case FeeDeactivated = 'fee_deactivated';
     case PasswordVerified = 'password_verified';
     case LoggedIn = 'logged_in';
     case LoggedOut = 'logged_out';
