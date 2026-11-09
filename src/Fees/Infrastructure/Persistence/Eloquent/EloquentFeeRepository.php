@@ -6,10 +6,15 @@ namespace ValorePay\Fees\Infrastructure\Persistence\Eloquent;
 
 use Illuminate\Support\Str;
 use ValorePay\Fees\Domain\Fee\Fee;
+use ValorePay\Fees\Domain\Fee\FeeFilters;
 use ValorePay\Fees\Domain\Fee\FeeId;
 use ValorePay\Fees\Domain\Fee\FeeMethod;
+use ValorePay\Fees\Domain\Fee\FeePage;
+use ValorePay\Fees\Domain\Fee\FeePercentage;
 use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
+use ValorePay\Fees\Domain\Fee\FeeTerms;
 use ValorePay\Fees\Domain\Fee\FeeType;
+use ValorePay\Fees\Domain\Fee\FixedFee;
 
 final class EloquentFeeRepository implements FeeRepositoryInterface
 {
@@ -33,6 +38,59 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
         ]);
         $model->id = $fee->id()->value;
         $model->save();
+    }
+
+    public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage
+    {
+        $query = FeeModel::query();
+
+        if ($filters->customerId !== null) {
+            $query->where('customer_id', $filters->customerId);
+        }
+
+        if ($filters->type !== null) {
+            $query->where('type', $filters->type->value);
+        }
+
+        if ($filters->method !== null) {
+            $query->where('method', $filters->method->value);
+        }
+
+        if ($filters->active !== null) {
+            $query->where('active', $filters->active);
+        }
+
+        $fees = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['id', 'customer_id', 'cvu_id', 'type', 'method', 'fee_percentage', 'fee_fix', 'active', 'requested_by'], 'page', $page);
+
+        return new FeePage(
+            array_values($fees->getCollection()->map(
+                fn (FeeModel $model): Fee => $this->toFee($model),
+            )->all()),
+            $fees->currentPage(),
+            $fees->perPage(),
+            $fees->total(),
+            $fees->lastPage(),
+        );
+    }
+
+    private function toFee(FeeModel $model): Fee
+    {
+        return new Fee(
+            new FeeId($model->id),
+            new FeeTerms(
+                $model->type,
+                $model->method,
+                new FeePercentage($model->fee_percentage),
+                new FixedFee($model->fee_fix),
+            ),
+            $model->requested_by,
+            $model->customer_id,
+            $model->cvu_id,
+            $model->active,
+        );
     }
 
     public function existsActiveDefault(FeeType $type, FeeMethod $method): bool

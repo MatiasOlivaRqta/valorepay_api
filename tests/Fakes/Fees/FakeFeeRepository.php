@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Fakes\Fees;
 
 use ValorePay\Fees\Domain\Fee\Fee;
+use ValorePay\Fees\Domain\Fee\FeeFilters;
 use ValorePay\Fees\Domain\Fee\FeeId;
 use ValorePay\Fees\Domain\Fee\FeeMethod;
+use ValorePay\Fees\Domain\Fee\FeePage;
 use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
 use ValorePay\Fees\Domain\Fee\FeeType;
 
@@ -37,5 +39,10 @@ final class FakeFeeRepository implements FeeRepositoryInterface
         }
 
         return false;
+    }
+
+    public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage
+    {
+        return new FeePage($this->saved, $page, $perPage, count($this->saved), 1);
     }
 }

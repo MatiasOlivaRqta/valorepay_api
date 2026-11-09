@@ -21,4 +21,10 @@ interface CustomerRepositoryInterface
     public function findByEmailForUpdate(string $email): ?Customer;
 
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage;
+
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, string>
+     */
+    public function emailsByIds(array $ids): array;
 }

@@ -11,4 +11,6 @@ interface FeeRepositoryInterface
     public function save(Fee $fee): void;
 
     public function existsActiveDefault(FeeType $type, FeeMethod $method): bool;
+
+    public function paginate(int $page, int $perPage, FeeFilters $filters): FeePage;
 }

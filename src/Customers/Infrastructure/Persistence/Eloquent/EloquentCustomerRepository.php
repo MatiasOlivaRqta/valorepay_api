@@ -111,6 +111,18 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         );
     }
 
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, string>
+     */
+    public function emailsByIds(array $ids): array
+    {
+        return CustomerModel::query()
+            ->whereIn('id', $ids)
+            ->pluck('email', 'id')
+            ->all();
+    }
+
     private function toCustomer(CustomerModel $model): Customer
     {
         return new Customer(
