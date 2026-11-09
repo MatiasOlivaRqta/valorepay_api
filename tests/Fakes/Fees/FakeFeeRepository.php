@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Fakes\Fees;
+
+use ValorePay\Fees\Domain\Fee\Fee;
+use ValorePay\Fees\Domain\Fee\FeeId;
+use ValorePay\Fees\Domain\Fee\FeeMethod;
+use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
+use ValorePay\Fees\Domain\Fee\FeeType;
+
+final class FakeFeeRepository implements FeeRepositoryInterface
+{
+    public const NEXT_ID = '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e33';
+
+    /** @var list<Fee> */
+    public array $saved = [];
+
+    public function nextId(): FeeId
+    {
+        return new FeeId(self::NEXT_ID);
+    }
+
+    public function save(Fee $fee): void
+    {
+        $this->saved[] = $fee;
+    }
+
+    public function existsActiveDefault(FeeType $type, FeeMethod $method): bool
+    {
+        foreach ($this->saved as $fee) {
+            if ($fee->isActive() && $fee->customerId() === null && $fee->cvuId() === null
+                && $fee->terms()->type === $type && $fee->terms()->method === $method) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

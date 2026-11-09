@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Fees\Infrastructure\Audit;
+
+use ValorePay\Audit\Application\RecordAuditEntry\RecordAuditEntryCommand;
+use ValorePay\Audit\Application\RecordAuditEntry\RecordAuditEntryHandler;
+use ValorePay\Fees\Application\Contracts\FeeAuditTrailInterface;
+use ValorePay\Fees\Domain\Fee\Fee;
+
+final class AuditTrail implements FeeAuditTrailInterface
+{
+    private const ACTOR_TYPE = 'admin';
+
+    private const ACTION = 'fee_created';
+
+    private const TARGET_TYPE = 'fee';
+
+    public function __construct(private readonly RecordAuditEntryHandler $handler) {}
+
+    public function recordFeeCreated(string $adminId, string $ipAddress, Fee $fee): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $fee->id()->value,
+            newValues: $fee->auditSnapshot(),
+        ));
+    }
+}
