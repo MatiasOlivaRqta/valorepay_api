@@ -28,11 +28,13 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Exceptions\InvalidPasswordException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\InvalidWebhookSignatureException;
+use ValorePay\Fees\Application\CreateFee\ActiveFeeAlreadyExistsException;
 
 final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        ActiveFeeAlreadyExistsException::class => ['status' => 409, 'code' => ErrorCode::ActiveFeeAlreadyExists, 'message' => 'An active fee already exists for this type and method.'],
         InvalidEmailConfirmationTokenException::class => ['status' => 422, 'code' => ErrorCode::InvalidEmailConfirmationToken, 'message' => 'Invalid email confirmation token.'],
         VerificationEmailFailedException::class => ['status' => 503, 'code' => ErrorCode::EmailDeliveryFailed, 'message' => 'The email could not be sent. Please try again.'],
         InvalidPasswordException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'The password does not meet the requirements.'],

@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use ValorePay\Fees\Application\Contracts\FeeAuditTrailInterface;
+use ValorePay\Fees\Domain\Fee\FeeRepositoryInterface;
+use ValorePay\Fees\Infrastructure\Audit\AuditTrail;
+use ValorePay\Fees\Infrastructure\Persistence\Eloquent\EloquentFeeRepository;
+
+final class FeesServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(FeeRepositoryInterface::class, EloquentFeeRepository::class);
+        $this->app->bind(FeeAuditTrailInterface::class, AuditTrail::class);
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->routesAreCached()) {
+            return;
+        }
+
+        Route::prefix('api/v1')
+            ->middleware('api')
+            ->group(base_path('src/Fees/Infrastructure/Http/routes.php'));
+    }
+}

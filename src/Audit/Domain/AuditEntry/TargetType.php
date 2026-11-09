@@ -7,4 +7,5 @@ namespace ValorePay\Audit\Domain\AuditEntry;
 enum TargetType: string
 {
     case Customer = 'customer';
+    case Fee = 'fee';
 }

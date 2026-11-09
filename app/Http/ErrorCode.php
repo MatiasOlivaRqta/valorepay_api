@@ -6,6 +6,7 @@ namespace App\Http;
 
 enum ErrorCode: string
 {
+    case ActiveFeeAlreadyExists = 'ACTIVE_FEE_ALREADY_EXISTS';
     case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';
     case CustomerNotDeactivated = 'CUSTOMER_NOT_DEACTIVATED';
     case CustomerNotFound = 'CUSTOMER_NOT_FOUND';

@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Fees\Infrastructure\Persistence\Eloquent;
+
+use Illuminate\Database\Eloquent\Model;
+use ValorePay\Fees\Domain\Fee\FeeMethod;
+use ValorePay\Fees\Domain\Fee\FeeType;
+
+final class FeeModel extends Model
+{
+    protected $table = 'fees';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    protected $fillable = [
+        'customer_id', 'cvu_id', 'type', 'method', 'fee_percentage', 'fee_fix', 'active', 'requested_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'type' => FeeType::class,
+            'method' => FeeMethod::class,
+            'fee_percentage' => 'integer',
+            'fee_fix' => 'integer',
+            'active' => 'boolean',
+        ];
+    }
+}

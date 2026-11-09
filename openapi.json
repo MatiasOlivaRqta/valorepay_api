@@ -670,6 +670,146 @@
                 }
             }
         },
+        "/admin/fees": {
+            "post": {
+                "operationId": "fees.createFee",
+                "tags": [
+                    "CreateFee"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateFeeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Fee created."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FeeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "UNAUTHENTICATED"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "FORBIDDEN"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The given data was invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "VALIDATION_ERROR"
+                                            ]
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/client/password": {
             "post": {
                 "operationId": "password.createPassword",
@@ -2546,6 +2686,42 @@
                 ],
                 "title": "CreateCustomerRequest"
             },
+            "CreateFeeRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "DEP",
+                            "WDW"
+                        ]
+                    },
+                    "method": {
+                        "type": "string",
+                        "enum": [
+                            "cvu",
+                            "card",
+                            "qr"
+                        ]
+                    },
+                    "fee_percentage": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                    },
+                    "fee_fix": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "type",
+                    "method",
+                    "fee_percentage",
+                    "fee_fix"
+                ],
+                "title": "CreateFeeRequest"
+            },
             "CreatePasswordRequest": {
                 "type": "object",
                 "properties": {
@@ -2767,6 +2943,65 @@
                     "C"
                 ],
                 "title": "CustomerType"
+            },
+            "FeeResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "customer_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cvu_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "DEP",
+                            "WDW"
+                        ]
+                    },
+                    "method": {
+                        "type": "string",
+                        "enum": [
+                            "cvu",
+                            "card",
+                            "qr"
+                        ]
+                    },
+                    "fee_percentage": {
+                        "type": "integer"
+                    },
+                    "fee_fix": {
+                        "type": "integer"
+                    },
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "requested_by": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "customer_id",
+                    "cvu_id",
+                    "type",
+                    "method",
+                    "fee_percentage",
+                    "fee_fix",
+                    "active",
+                    "requested_by"
+                ],
+                "title": "FeeResource"
             },
             "Gender": {
                 "type": "string",
