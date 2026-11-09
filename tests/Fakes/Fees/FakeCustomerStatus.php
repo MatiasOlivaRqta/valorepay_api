@@ -8,11 +8,21 @@ use ValorePay\Fees\Application\Contracts\CustomerStatusInterface;
 
 final class FakeCustomerStatus implements CustomerStatusInterface
 {
+    /** @var list<list<string>> */
+    public array $activeIdsRequests = [];
+
     /** @param list<string> $activeCustomerIds */
     public function __construct(private readonly array $activeCustomerIds = []) {}
 
     public function isActive(string $customerId): bool
     {
         return in_array($customerId, $this->activeCustomerIds, true);
+    }
+
+    public function activeIds(array $customerIds): array
+    {
+        $this->activeIdsRequests[] = $customerIds;
+
+        return array_values(array_intersect($customerIds, $this->activeCustomerIds));
     }
 }

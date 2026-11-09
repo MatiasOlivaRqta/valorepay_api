@@ -18,6 +18,7 @@ enum ErrorCode: string
     case FeeNotFound = 'FEE_NOT_FOUND';
     case FeeNotActive = 'FEE_NOT_ACTIVE';
     case FeeAlreadyInactive = 'FEE_ALREADY_INACTIVE';
+    case FeeAlreadyActive = 'FEE_ALREADY_ACTIVE';
     case InternalError = 'INTERNAL_ERROR';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
     case InvalidEmailConfirmationToken = 'INVALID_EMAIL_CONFIRMATION_TOKEN';

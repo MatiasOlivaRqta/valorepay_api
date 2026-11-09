@@ -109,6 +109,7 @@ it('shows every field, with the customer email for customer fees and null for de
             'id' => $customerFeeId,
             'customer_id' => $customerId,
             'customer_email' => 'ana@valorepay.test',
+            'customer_active' => true,
             'cvu_id' => null,
             'type' => 'WDW',
             'method' => 'qr',
@@ -118,7 +119,24 @@ it('shows every field, with the customer email for customer fees and null for de
             'requested_by' => $this->admin->id,
         ])
         ->assertJsonPath('data.1.customer_id', null)
-        ->assertJsonPath('data.1.customer_email', null);
+        ->assertJsonPath('data.1.customer_email', null)
+        ->assertJsonPath('data.1.customer_active', null);
+});
+
+it('marks the fees of inactive or deleted customers with customer_active false', function (): void {
+    $inactiveCustomerId = insertFeeCustomer('inactive@valorepay.test');
+    DB::table('customers')->where('id', $inactiveCustomerId)->update(['active' => false]);
+    $deletedCustomerId = insertFeeCustomer('deleted@valorepay.test');
+    DB::table('customers')->where('id', $deletedCustomerId)->update(['deleted_at' => now()]);
+    insertFee(['customer_id' => $inactiveCustomerId, 'active' => false], 2);
+    insertFee(['customer_id' => $deletedCustomerId, 'active' => false], 1);
+
+    listFees($this)
+        ->assertOk()
+        ->assertJsonPath('data.0.customer_id', $inactiveCustomerId)
+        ->assertJsonPath('data.0.customer_active', false)
+        ->assertJsonPath('data.1.customer_id', $deletedCustomerId)
+        ->assertJsonPath('data.1.customer_active', false);
 });
 
 it('filters by each field and by combinations', function (array $query, array $expectedKeys): void {

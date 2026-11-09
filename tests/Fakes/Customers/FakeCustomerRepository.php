@@ -115,6 +115,22 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
         return $customer !== null && $customer->active() && $customer->deletedAt() === null;
     }
 
+    /**
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function activeIdsAmong(array $ids): array
+    {
+        $activeIds = [];
+        foreach ($this->saved as $customer) {
+            if (in_array($customer->id()->value, $ids, true) && $customer->active() && $customer->deletedAt() === null) {
+                $activeIds[] = $customer->id()->value;
+            }
+        }
+
+        return $activeIds;
+    }
+
     public function emailsByIds(array $ids): array
     {
         $emails = [];

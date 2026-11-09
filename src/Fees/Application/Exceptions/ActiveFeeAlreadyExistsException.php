@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ValorePay\Fees\Application\CreateFee;
+namespace ValorePay\Fees\Application\Exceptions;
 
 use RuntimeException;
 

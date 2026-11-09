@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Domain\Fee;
 
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
 
@@ -64,6 +65,15 @@ final class Fee
         }
 
         $this->active = false;
+    }
+
+    public function reactivate(): void
+    {
+        if ($this->active) {
+            throw new FeeAlreadyActiveException;
+        }
+
+        $this->active = true;
     }
 
     public function isActive(): bool
