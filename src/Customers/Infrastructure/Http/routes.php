@@ -8,6 +8,7 @@ use ValorePay\Customers\Infrastructure\Http\Customers\DeactivateCustomerControll
 use ValorePay\Customers\Infrastructure\Http\Customers\ListCustomersController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ReactivateCustomerController;
 use ValorePay\Customers\Infrastructure\Http\Customers\ResendVerificationEmailController;
+use ValorePay\Customers\Infrastructure\Http\Customers\ShowCustomerController;
 use ValorePay\Customers\Infrastructure\Http\Customers\UpdateCustomerController;
 use ValorePay\Customers\Infrastructure\Http\Email\ConfirmEmailController;
 use ValorePay\Customers\Infrastructure\Http\Password\CreatePasswordController;
@@ -24,6 +25,8 @@ Route::prefix('client')->group(function (): void {
 
 Route::prefix('admin')->middleware(['auth:admin', 'abilities:admin'])->group(function (): void {
     Route::get('customers', ListCustomersController::class);
+
+    Route::get('customers/{customer}', ShowCustomerController::class)->whereUuid('customer');
 
     Route::post('customers', CreateCustomerController::class);
 
