@@ -8,6 +8,8 @@ interface CvuRepositoryInterface
 {
     public function save(Cvu $cvu): void;
 
+    public function findForCustomer(string $customerId, CvuId $id): ?Cvu;
+
     public function existsForCustomer(string $customerId): bool;
 
     public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage;

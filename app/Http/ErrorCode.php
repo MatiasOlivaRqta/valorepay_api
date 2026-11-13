@@ -10,6 +10,7 @@ enum ErrorCode: string
     case CustomerWithoutTaxId = 'CUSTOMER_WITHOUT_TAX_ID';
     case AliasAlreadyTaken = 'ALIAS_ALREADY_TAKEN';
     case BankUnavailable = 'BANK_UNAVAILABLE';
+    case CvuNotFound = 'CVU_NOT_FOUND';
     case ActiveFeeAlreadyExists = 'ACTIVE_FEE_ALREADY_EXISTS';
     case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';
     case CustomerNotDeactivated = 'CUSTOMER_NOT_DEACTIVATED';

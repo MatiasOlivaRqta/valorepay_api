@@ -6,6 +6,7 @@ namespace Tests\Fakes\Accounts;
 
 use ValorePay\Accounts\Domain\Cvu\Cvu;
 use ValorePay\Accounts\Domain\Cvu\CvuFilters;
+use ValorePay\Accounts\Domain\Cvu\CvuId;
 use ValorePay\Accounts\Domain\Cvu\CvuPage;
 use ValorePay\Accounts\Domain\Cvu\CvuRepositoryInterface;
 
@@ -17,6 +18,13 @@ final class FakeCvuRepository implements CvuRepositoryInterface
     public function save(Cvu $cvu): void
     {
         $this->cvus[$cvu->id()->value] = $cvu;
+    }
+
+    public function findForCustomer(string $customerId, CvuId $id): ?Cvu
+    {
+        $cvu = $this->cvus[$id->value] ?? null;
+
+        return $cvu?->customerId() === $customerId ? $cvu : null;
     }
 
     public function existsForCustomer(string $customerId): bool
