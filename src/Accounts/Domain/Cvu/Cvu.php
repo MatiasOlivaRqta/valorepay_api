@@ -24,17 +24,18 @@ final readonly class Cvu
         return new self($id, $customerId, $provider, $number, null, 0, true, null);
     }
 
-    public static function restore(
-        CvuId $id,
-        string $customerId,
-        Provider $provider,
-        CvuNumber $number,
-        ?Alias $alias,
-        int $balanceInCents,
-        bool $active,
-        ?DateTimeImmutable $createdAt,
-    ): self {
-        return new self($id, $customerId, $provider, $number, $alias, $balanceInCents, $active, $createdAt);
+    public static function restore(CvuState $state): self
+    {
+        return new self(
+            $state->id,
+            $state->customerId,
+            $state->provider,
+            $state->number,
+            $state->alias,
+            $state->balanceInCents,
+            $state->active,
+            $state->createdAt,
+        );
     }
 
     public function assignAlias(Alias $alias): self

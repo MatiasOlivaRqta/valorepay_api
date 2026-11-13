@@ -13,6 +13,7 @@ use ValorePay\Accounts\Domain\Cvu\CvuId;
 use ValorePay\Accounts\Domain\Cvu\CvuNumber;
 use ValorePay\Accounts\Domain\Cvu\CvuPage;
 use ValorePay\Accounts\Domain\Cvu\CvuRepositoryInterface;
+use ValorePay\Accounts\Domain\Cvu\CvuState;
 use ValorePay\Accounts\Domain\Cvu\Provider;
 
 final class EloquentCvuRepository implements CvuRepositoryInterface
@@ -48,16 +49,16 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
 
         return new CvuPage(
             array_values($cvus->getCollection()->map(
-                fn (stdClass $row): Cvu => Cvu::restore(
-                    new CvuId($row->id),
-                    $row->customer_id,
-                    Provider::from($row->provider),
-                    new CvuNumber($row->cvu),
-                    $row->alias === null ? null : new Alias($row->alias),
-                    (int) $row->balance,
-                    (bool) $row->active,
-                    $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
-                ),
+                fn (stdClass $row): Cvu => Cvu::restore(new CvuState(
+                    id: new CvuId($row->id),
+                    customerId: $row->customer_id,
+                    provider: Provider::from($row->provider),
+                    number: new CvuNumber($row->cvu),
+                    alias: $row->alias === null ? null : new Alias($row->alias),
+                    balanceInCents: (int) $row->balance,
+                    active: (bool) $row->active,
+                    createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
+                )),
             )->all()),
             $cvus->currentPage(),
             $cvus->perPage(),
