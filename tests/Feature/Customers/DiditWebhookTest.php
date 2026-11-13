@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
+use ValorePay\Customers\Domain\CustomerDocument\Cuit;
 use ValorePay\Customers\Infrastructure\Mail\PasswordLinkMail;
 
 uses(RefreshDatabase::class);
@@ -198,4 +199,34 @@ it('does not mark the email as verified on a declined webhook', function (): voi
     sendWebhook(webhookPayload(['status' => 'Declined']))->assertOk();
 
     expect(DB::table('customers')->where('id', WEBHOOK_CUSTOMER_ID)->value('email_verified_at'))->toBeNull();
+});
+
+it('saves a valid CUIT as TAXID on a signed approved webhook', function (): void {
+    sendWebhook(webhookPayload())->assertOk();
+
+    $documents = DB::table('customer_docs')->where('customer_id', WEBHOOK_CUSTOMER_ID)->get();
+    expect($documents)->toHaveCount(1)
+        ->and($documents[0]->type)->toBe('TAXID')
+        ->and($documents[0]->doc)->toMatch('/\A30\d{9}\z/')
+        ->and((new Cuit($documents[0]->doc))->value)->toBe($documents[0]->doc);
+});
+
+it('keeps the existing TAXID and does not add another on an approved webhook', function (): void {
+    DB::table('customer_docs')->insert([
+        'id' => '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
+        'customer_id' => WEBHOOK_CUSTOMER_ID,
+        'type' => 'TAXID',
+        'doc' => '30500010912',
+    ]);
+
+    sendWebhook(webhookPayload())->assertOk();
+
+    expect(DB::table('customer_docs')->where('customer_id', WEBHOOK_CUSTOMER_ID)->pluck('doc')->all())
+        ->toBe(['30500010912']);
+});
+
+it('does not create a TAXID on a declined webhook', function (): void {
+    sendWebhook(webhookPayload(['status' => 'Declined']))->assertOk();
+
+    $this->assertDatabaseMissing('customer_docs', ['customer_id' => WEBHOOK_CUSTOMER_ID]);
 });

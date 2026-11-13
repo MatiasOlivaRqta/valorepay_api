@@ -22,6 +22,7 @@ use ValorePay\Customers\Application\Contracts\VerificationEmailSenderInterface;
 use ValorePay\Customers\Application\EmailConfirmation\EmailConfirmationLinkSender;
 use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
+use ValorePay\Customers\Domain\CustomerDocument\CustomerDocumentRepositoryInterface;
 use ValorePay\Customers\Domain\KycVerification\KycVerificationRepositoryInterface;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
 use ValorePay\Customers\Infrastructure\Fees\CustomerFees;
@@ -30,6 +31,7 @@ use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditWebhookSi
 use ValorePay\Customers\Infrastructure\Mail\LaravelEmailConfirmationEmailSender;
 use ValorePay\Customers\Infrastructure\Mail\LaravelPasswordLinkEmailSender;
 use ValorePay\Customers\Infrastructure\Mail\LaravelVerificationEmailSender;
+use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentCustomerDocumentRepository;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentCustomerRepository;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentKycVerificationRepository;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentKycWebhookEvents;
@@ -50,6 +52,7 @@ final class CustomersServiceProvider extends ServiceProvider
             ->give(fn (): string => (string) config('customers.password_link_url', ''));
 
         $this->app->bind(CustomerRepositoryInterface::class, EloquentCustomerRepository::class);
+        $this->app->bind(CustomerDocumentRepositoryInterface::class, EloquentCustomerDocumentRepository::class);
         $this->app->bind(KycVerificationRepositoryInterface::class, EloquentKycVerificationRepository::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
         $this->app->bind(IdentityVerificationGatewayInterface::class, DiditGateway::class);

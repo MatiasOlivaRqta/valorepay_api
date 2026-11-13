@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Tests\Fakes\Customers\FakeCustomerAuditTrail;
+use Tests\Fakes\Customers\FakeCustomerDocumentRepository;
 use Tests\Fakes\Customers\FakeCustomerRepository;
 use Tests\Fakes\Customers\FakeKycVerificationRepository;
 use Tests\Fakes\Customers\FakeKycWebhookEvents;
@@ -72,6 +73,7 @@ final class KycWebhookScenario
             $this->audit,
             $this->transactions,
             new PasswordLinkSender(new FakePasswordTokenGenerator, $this->passwordEmails, PASSWORD_LINK_URL),
+            new FakeCustomerDocumentRepository,
         ))->handle($command);
     }
 }

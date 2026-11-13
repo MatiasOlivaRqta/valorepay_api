@@ -13,6 +13,9 @@ use ValorePay\Customers\Application\PasswordLink\PasswordLink;
 use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
+use ValorePay\Customers\Domain\CustomerDocument\Cuit;
+use ValorePay\Customers\Domain\CustomerDocument\CustomerDocumentRepositoryInterface;
+use ValorePay\Customers\Domain\CustomerDocument\DocumentType;
 use ValorePay\Customers\Domain\KycVerification\KycVerification;
 use ValorePay\Customers\Domain\KycVerification\KycVerificationRepositoryInterface;
 
@@ -27,6 +30,7 @@ final class ProcessKycWebhookHandler
         private readonly CustomerAuditTrailInterface $audit,
         private readonly TransactionManagerInterface $transactions,
         private readonly PasswordLinkSender $linkSender,
+        private readonly CustomerDocumentRepositoryInterface $documents,
     ) {}
 
     public function handle(ProcessKycWebhookCommand $command): void
@@ -80,6 +84,11 @@ final class ProcessKycWebhookHandler
 
         $link = $this->linkSender->issue($customer->activate($now), $now);
         $this->customers->save($link->customer);
+        $this->documents->addIfAbsent(
+            $customerId,
+            DocumentType::TaxId,
+            Cuit::generate($customer->profile()->type, $customer->profile()->gender)->value,
+        );
         $this->audit->recordCustomerActivated($customer, $link->customer, $ipAddress);
 
         return $link;
