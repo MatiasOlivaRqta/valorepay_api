@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 namespace ValorePay\Accounts\Infrastructure\Persistence\Eloquent;
 
+use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
+use stdClass;
+use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\Cvu;
+use ValorePay\Accounts\Domain\Cvu\CvuId;
+use ValorePay\Accounts\Domain\Cvu\CvuNumber;
+use ValorePay\Accounts\Domain\Cvu\CvuPage;
 use ValorePay\Accounts\Domain\Cvu\CvuRepositoryInterface;
+use ValorePay\Accounts\Domain\Cvu\CvuState;
+use ValorePay\Accounts\Domain\Cvu\Provider;
 
 final class EloquentCvuRepository implements CvuRepositoryInterface
 {
@@ -30,5 +38,32 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
     public function existsForCustomer(string $customerId): bool
     {
         return DB::table('cvus')->where('customer_id', $customerId)->exists();
+    }
+
+    public function paginateForCustomer(string $customerId, int $page, int $perPage): CvuPage
+    {
+        $cvus = DB::table('cvus')
+            ->where('customer_id', $customerId)
+            ->orderByDesc('created_at')
+            ->paginate($perPage, ['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at'], 'page', $page);
+
+        return new CvuPage(
+            array_values($cvus->getCollection()->map(
+                fn (stdClass $row): Cvu => Cvu::restore(new CvuState(
+                    id: new CvuId($row->id),
+                    customerId: $row->customer_id,
+                    provider: Provider::from($row->provider),
+                    number: new CvuNumber($row->cvu),
+                    alias: $row->alias === null ? null : new Alias($row->alias),
+                    balanceInCents: (int) $row->balance,
+                    active: (bool) $row->active,
+                    createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
+                )),
+            )->all()),
+            $cvus->currentPage(),
+            $cvus->perPage(),
+            $cvus->total(),
+            $cvus->lastPage(),
+        );
     }
 }
