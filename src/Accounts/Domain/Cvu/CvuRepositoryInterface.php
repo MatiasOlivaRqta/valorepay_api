@@ -10,5 +10,5 @@ interface CvuRepositoryInterface
 
     public function existsForCustomer(string $customerId): bool;
 
-    public function paginateForCustomer(string $customerId, int $page, int $perPage): CvuPage;
+    public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage;
 }

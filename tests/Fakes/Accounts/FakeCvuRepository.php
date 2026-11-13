@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Fakes\Accounts;
 
 use ValorePay\Accounts\Domain\Cvu\Cvu;
+use ValorePay\Accounts\Domain\Cvu\CvuFilters;
 use ValorePay\Accounts\Domain\Cvu\CvuPage;
 use ValorePay\Accounts\Domain\Cvu\CvuRepositoryInterface;
 
@@ -29,9 +30,11 @@ final class FakeCvuRepository implements CvuRepositoryInterface
         return false;
     }
 
-    public function paginateForCustomer(string $customerId, int $page, int $perPage): CvuPage
+    public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage
     {
-        $cvus = array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $customerId));
+        $cvus = array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $filters->customerId
+            && ($filters->search === null || stripos($cvu->number()->value, $filters->search) !== false || stripos($cvu->alias()->value ?? '', $filters->search) !== false)
+            && ($filters->active === null || $cvu->isActive() === $filters->active)));
 
         return new CvuPage(
             array_slice($cvus, ($page - 1) * $perPage, $perPage),

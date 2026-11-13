@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Accounts\Application\ListCustomerCvus\ListCustomerCvusCommand;
 use ValorePay\Accounts\Application\ListCustomerCvus\ListCustomerCvusHandler;
+use ValorePay\Accounts\Domain\Cvu\CvuFilters;
 
 final class ListCustomerCvusController
 {
@@ -20,7 +21,11 @@ final class ListCustomerCvusController
     public function __invoke(ListCustomerCvusRequest $request, string $customer): JsonResponse
     {
         $page = $this->handler->handle(new ListCustomerCvusCommand(
-            $customer,
+            new CvuFilters(
+                $customer,
+                $request->validated('search'),
+                $request->has('active') ? $request->boolean('active') : null,
+            ),
             $request->integer('page', 1),
             $request->integer('per_page', 20),
         ));
