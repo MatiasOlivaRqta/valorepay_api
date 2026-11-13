@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -92,4 +94,69 @@ it('rejects the token of a deleted customer', function (): void {
 
     $response->assertUnprocessable()->assertJsonPath('code', 'INVALID_PASSWORD_TOKEN');
     expect(storedCustomer()->password)->toBeNull();
+});
+
+function givenCustomerTaxId(): void
+{
+    DB::table('customer_docs')->insert([
+        'id' => '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
+        'customer_id' => PASSWORD_CUSTOMER_ID,
+        'type' => 'TAXID',
+        'doc' => '30500010912',
+    ]);
+}
+
+function fakeBank(int $createStatus = 201): void
+{
+    config([
+        'banks.base_url' => 'https://bank.test',
+        'banks.bank_a.api_key' => 'test-bank-a-key',
+        'banks.psp_code' => '1234',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'bank.test/api/v1/banks/a/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => '0000123400123456789012']], $createStatus),
+        'bank.test/api/v1/banks/a/cvus/*/alias' => Http::response(['message' => 'Alias assigned', 'data' => null], 200),
+    ]);
+}
+
+it("creates the customer's CVU with alias when they create their password", function (): void {
+    givenCustomerTaxId();
+    fakeBank();
+
+    $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'abcdef12'])->assertOk();
+
+    $cvu = DB::table('cvus')->where('customer_id', PASSWORD_CUSTOMER_ID)->sole();
+    expect($cvu->provider)->toBe('A')
+        ->and($cvu->cvu)->toBe('0000123400123456789012')
+        ->and($cvu->alias)->toMatch('/\A[a-z]{4,6}\.[a-z]{4,6}\.[a-z]{4,6}\z/')
+        ->and((int) $cvu->balance)->toBe(0)
+        ->and((bool) $cvu->active)->toBeTrue()
+        ->and($cvu->deactivated_at)->toBeNull();
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://bank.test/api/v1/banks/a/cvus'
+        && $request->hasHeader('X-Api-Key', 'test-bank-a-key')
+        && $request['ownerName'] === 'Acme'
+        && $request['cuit'] === '30500010912'
+        && $request['personType'] === 'J'
+        && $request['pspCode'] === '1234');
+});
+
+it('creates the password without a CVU when the bank fails', function (): void {
+    givenCustomerTaxId();
+    fakeBank(createStatus: 503);
+
+    $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'abcdef12'])->assertOk();
+
+    expect(Hash::check('abcdef12', storedCustomer()->password))->toBeTrue();
+    $this->assertDatabaseMissing('cvus', ['customer_id' => PASSWORD_CUSTOMER_ID]);
+});
+
+it('creates the password without a CVU when the customer has no TAXID', function (): void {
+    fakeBank();
+
+    $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'abcdef12'])->assertOk();
+
+    expect(Hash::check('abcdef12', storedCustomer()->password))->toBeTrue();
+    $this->assertDatabaseMissing('cvus', ['customer_id' => PASSWORD_CUSTOMER_ID]);
+    Http::assertNothingSent();
 });

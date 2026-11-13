@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Accounts\Application\Contracts;
+
+use ValorePay\Accounts\Domain\Cvu\Alias;
+use ValorePay\Accounts\Domain\Cvu\CvuNumber;
+
+interface BankGatewayInterface
+{
+    public function createCvu(NewCvu $newCvu): CvuNumber;
+
+    public function assignAlias(CvuNumber $cvu, Alias $alias): void;
+}

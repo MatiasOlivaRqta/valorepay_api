@@ -12,6 +12,14 @@ use ValorePay\Customers\Domain\CustomerDocument\DocumentType;
 
 final class EloquentCustomerDocumentRepository implements CustomerDocumentRepositoryInterface
 {
+    public function find(CustomerId $customerId, DocumentType $type): ?string
+    {
+        return DB::table('customer_docs')
+            ->where('customer_id', $customerId->value)
+            ->where('type', $type->value)
+            ->value('doc');
+    }
+
     public function addIfAbsent(CustomerId $customerId, DocumentType $type, string $doc): void
     {
         $now = now();
