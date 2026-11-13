@@ -25,6 +25,7 @@ it('creates trigram indexes for the full name, the email and the nick', function
 });
 
 it('removes the search indexes when the migration is reverted', function (): void {
+    (require database_path('migrations/2026_11_20_000000_add_search_indexes_to_cvus_table.php'))->down();
     (require database_path('migrations/2026_11_07_000000_add_type_and_nick_to_customers.php'))->down();
     $migration = require database_path('migrations/2026_11_06_000000_add_customer_search_indexes.php');
 

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\Cvu;
+use ValorePay\Accounts\Domain\Cvu\CvuFilters;
 use ValorePay\Accounts\Domain\Cvu\CvuId;
 use ValorePay\Accounts\Domain\Cvu\CvuNumber;
 use ValorePay\Accounts\Domain\Cvu\CvuPage;
@@ -40,10 +41,20 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
         return DB::table('cvus')->where('customer_id', $customerId)->exists();
     }
 
-    public function paginateForCustomer(string $customerId, int $page, int $perPage): CvuPage
+    public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage
     {
-        $cvus = DB::table('cvus')
-            ->where('customer_id', $customerId)
+        $query = DB::table('cvus')->where('customer_id', $filters->customerId);
+
+        if ($filters->search !== null) {
+            $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $filters->search).'%';
+            $query->whereRaw('(cvu ILIKE ? OR alias ILIKE ?)', [$pattern, $pattern]);
+        }
+
+        if ($filters->active !== null) {
+            $query->where('active', $filters->active);
+        }
+
+        $cvus = $query
             ->orderByDesc('created_at')
             ->paginate($perPage, ['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at'], 'page', $page);
 

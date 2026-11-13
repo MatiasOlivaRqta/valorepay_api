@@ -18,10 +18,10 @@ final class ListCustomerCvusHandler
 
     public function handle(ListCustomerCvusCommand $command): CvuPage
     {
-        if (! $this->customers->exists($command->customerId)) {
+        if (! $this->customers->exists($command->filters->customerId)) {
             throw new CustomerNotFoundException;
         }
 
-        return $this->cvus->paginateForCustomer($command->customerId, $command->page, $command->perPage);
+        return $this->cvus->paginateForCustomer($command->filters, $command->page, $command->perPage);
     }
 }

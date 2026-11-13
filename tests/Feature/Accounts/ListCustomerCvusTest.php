@@ -111,3 +111,59 @@ it('rejects unauthenticated and client-token requests', function (): void {
         ->assertForbidden()
         ->assertJsonPath('code', 'FORBIDDEN');
 });
+
+it('filters the customer\'s CVUs by part of the CVU or alias, case-insensitive', function (string $search, array $expectedCvus): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+    $otherCustomerId = insertCvuCustomer('other@valorepay.test');
+    insertCvu($customerId, '0000123400000000000011', '2026-11-01 10:00:00', ['alias' => 'rio.mesa.nube']);
+    insertCvu($customerId, '0000123400000000000022', '2026-11-02 10:00:00', ['alias' => 'sol.mesa.luz']);
+    insertCvu($customerId, '0000123400000000000033', '2026-11-03 10:00:00', ['alias' => 'casa.verde.mar']);
+    insertCvu($otherCustomerId, '0000123400000000000044', '2026-11-04 10:00:00', ['alias' => 'otra.mesa.azul']);
+
+    $response = $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?search={$search}");
+
+    $response->assertOk()->assertJsonPath('meta.total', count($expectedCvus));
+    expect(array_column($response->json('data'), 'cvu'))->toBe($expectedCvus);
+})->with([
+    'part of the alias' => ['mesa', ['0000123400000000000022', '0000123400000000000011']],
+    'alias in uppercase' => ['MESA', ['0000123400000000000022', '0000123400000000000011']],
+    'part of the CVU' => ['00000033', ['0000123400000000000033']],
+    'no match' => ['zzz', []],
+]);
+
+it('treats % and _ in the search as literal characters', function (): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+    insertCvu($customerId, '0000123400000000000011', '2026-11-01 10:00:00', ['alias' => 'rio.mesa.nube']);
+
+    foreach (['%', '_', '\\'] as $search) {
+        $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?search=".urlencode($search))
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+    }
+});
+
+it('filters by active and combines it with the search', function (): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+    insertCvu($customerId, '0000123400000000000011', '2026-11-01 10:00:00', ['alias' => 'rio.mesa.nube']);
+    insertCvu($customerId, '0000123400000000000022', '2026-11-02 10:00:00', ['alias' => 'sol.mesa.luz', 'active' => false]);
+    insertCvu($customerId, '0000123400000000000033', '2026-11-03 10:00:00', ['alias' => 'casa.verde.mar', 'active' => false]);
+
+    $inactive = $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?active=false")->assertOk();
+    $activeMesa = $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?active=true&search=mesa")->assertOk();
+    $inactiveMesa = $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?active=false&search=mesa")->assertOk();
+
+    expect(array_column($inactive->json('data'), 'cvu'))->toBe(['0000123400000000000033', '0000123400000000000022'])
+        ->and(array_column($activeMesa->json('data'), 'cvu'))->toBe(['0000123400000000000011'])
+        ->and(array_column($inactiveMesa->json('data'), 'cvu'))->toBe(['0000123400000000000022']);
+});
+
+it('returns 422 VALIDATION_ERROR for an invalid active value or a search over 100 characters', function (string $query): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+
+    $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?{$query}")
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'VALIDATION_ERROR');
+})->with([
+    'invalid active' => ['active=maybe'],
+    'search too long' => ['search='.str_repeat('a', 101)],
+]);
