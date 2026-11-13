@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Tests\Fakes\Customers\FakeCustomerAccounts;
+use Tests\Fakes\Customers\FakeCustomerDocumentRepository;
 use Tests\Fakes\Customers\FakeCustomerRepository;
 use Tests\Fakes\Customers\FakePasswordHasher;
 use Tests\Fakes\Customers\FakePasswordTokenGenerator;
@@ -34,7 +36,7 @@ function customersWithPasswordToken(): FakeCustomerRepository
 
 function createPassword(FakeCustomerRepository $customers, string $token, string $now): void
 {
-    $handler = new CreatePasswordHandler($customers, new FakePasswordHasher, $customers->transactions);
+    $handler = new CreatePasswordHandler($customers, new FakePasswordHasher, $customers->transactions, new FakeCustomerDocumentRepository, new FakeCustomerAccounts);
 
     $handler->handle(new CreatePasswordCommand($token, 'abcdef12', new DateTimeImmutable($now)));
 }

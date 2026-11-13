@@ -17,4 +17,9 @@ final class FakeCustomerDocumentRepository implements CustomerDocumentRepository
     {
         $this->documents[$customerId->value.'|'.$type->value] ??= $doc;
     }
+
+    public function find(CustomerId $customerId, DocumentType $type): ?string
+    {
+        return $this->documents[$customerId->value.'|'.$type->value] ?? null;
+    }
 }
