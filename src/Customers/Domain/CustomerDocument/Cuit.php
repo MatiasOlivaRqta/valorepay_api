@@ -28,7 +28,7 @@ final readonly class Cuit
 
         $expected = self::expectedCheckDigit(substr($value, 0, 10));
 
-        if ($expected === 10 || $expected !== (int) $value[10]) {
+        if ($expected !== (int) $value[10]) {
             throw new InvalidCuitException;
         }
     }
