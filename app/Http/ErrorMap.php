@@ -17,6 +17,7 @@ use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemp
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
+use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException as AccountsCustomerNotFoundException;
 use ValorePay\Customers\Application\ConfirmEmail\InvalidEmailConfirmationTokenException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
@@ -52,6 +53,7 @@ final class ErrorMap
         ThrottleRequestsException::class => ['status' => 429, 'code' => ErrorCode::TooManyRequests, 'message' => 'Too many requests. Try again later.'],
         InvalidWebhookSignatureException::class => ['status' => 401, 'code' => ErrorCode::InvalidWebhookSignature, 'message' => 'Invalid webhook signature.'],
         CustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
+        AccountsCustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         CustomerAlreadyDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerAlreadyDeactivated, 'message' => 'Customer already deactivated.'],
         CustomerNotDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotDeactivated, 'message' => 'Customer is not deactivated.'],
         CustomerNotPendingException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotPending, 'message' => 'The customer is not pending verification.'],

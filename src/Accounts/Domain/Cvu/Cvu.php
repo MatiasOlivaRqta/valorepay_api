@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ValorePay\Accounts\Domain\Cvu;
 
+use DateTimeImmutable;
+
 final readonly class Cvu
 {
     private function __construct(
@@ -14,11 +16,25 @@ final readonly class Cvu
         private ?Alias $alias,
         private int $balanceInCents,
         private bool $active,
+        private ?DateTimeImmutable $createdAt,
     ) {}
 
     public static function open(CvuId $id, string $customerId, Provider $provider, CvuNumber $number): self
     {
-        return new self($id, $customerId, $provider, $number, null, 0, true);
+        return new self($id, $customerId, $provider, $number, null, 0, true, null);
+    }
+
+    public static function restore(
+        CvuId $id,
+        string $customerId,
+        Provider $provider,
+        CvuNumber $number,
+        ?Alias $alias,
+        int $balanceInCents,
+        bool $active,
+        ?DateTimeImmutable $createdAt,
+    ): self {
+        return new self($id, $customerId, $provider, $number, $alias, $balanceInCents, $active, $createdAt);
     }
 
     public function assignAlias(Alias $alias): self
@@ -31,6 +47,7 @@ final readonly class Cvu
             $alias,
             $this->balanceInCents,
             $this->active,
+            $this->createdAt,
         );
     }
 
@@ -67,5 +84,10 @@ final readonly class Cvu
     public function isActive(): bool
     {
         return $this->active;
+    }
+
+    public function createdAt(): ?DateTimeImmutable
+    {
+        return $this->createdAt;
     }
 }

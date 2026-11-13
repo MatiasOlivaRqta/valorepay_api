@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->admin = AdminModel::create([
+        'name' => 'Demo Admin',
+        'email' => 'admin@valorepay.test',
+        'password' => 'correct-password',
+    ]);
+    $this->token = $this->admin->createToken('admin', ['admin'], now()->addHour())->plainTextToken;
+});
+
+function insertCvuCustomer(string $email): string
+{
+    $id = (string) Str::uuid7();
+    DB::table('customers')->insert([
+        'id' => $id,
+        'email' => $email,
+        'type' => 'B',
+        'nick' => 'Acme',
+        'active' => true,
+        'transfer' => true,
+        'is_pep' => false,
+    ]);
+
+    return $id;
+}
+
+/** @param array<string, mixed> $overrides */
+function insertCvu(string $customerId, string $cvu, string $createdAt, array $overrides = []): void
+{
+    DB::table('cvus')->insert([
+        'id' => (string) Str::uuid7(),
+        'customer_id' => $customerId,
+        'provider' => 'A',
+        'cvu' => $cvu,
+        'alias' => null,
+        'balance' => 0,
+        'active' => true,
+        'created_at' => $createdAt,
+        'updated_at' => $createdAt,
+        ...$overrides,
+    ]);
+}
+
+it("lists only the customer's CVUs newest first with all fields and pagination meta", function (): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+    $otherCustomerId = insertCvuCustomer('other@valorepay.test');
+    insertCvu($customerId, '0000123400000000000011', '2026-11-01 10:00:00', ['alias' => 'rio.mesa.nube']);
+    insertCvu($customerId, '0000123400000000000022', '2026-11-02 10:00:00', ['provider' => 'B', 'balance' => 150, 'active' => false]);
+    insertCvu($otherCustomerId, '0000123400000000000033', '2026-11-03 10:00:00');
+
+    $response = $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?per_page=1");
+
+    $response->assertOk()
+        ->assertJsonPath('message', 'Customer CVUs.')
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.cvu', '0000123400000000000022')
+        ->assertJsonPath('data.0.alias', null)
+        ->assertJsonPath('data.0.provider', 'B')
+        ->assertJsonPath('data.0.balance', 150)
+        ->assertJsonPath('data.0.active', false)
+        ->assertJsonPath('meta.current_page', 1)
+        ->assertJsonPath('meta.per_page', 1)
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('meta.last_page', 2);
+    expect($response->json('data.0.id'))->toBeString()
+        ->and($response->json('data.0.created_at'))->toStartWith('2026-11-02');
+
+    $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus?per_page=1&page=2")
+        ->assertOk()
+        ->assertJsonPath('data.0.cvu', '0000123400000000000011')
+        ->assertJsonPath('data.0.alias', 'rio.mesa.nube')
+        ->assertJsonPath('data.0.provider', 'A')
+        ->assertJsonPath('data.0.balance', 0)
+        ->assertJsonPath('data.0.active', true);
+});
+
+it('returns an empty list for a customer without CVUs', function (): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+
+    $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus")
+        ->assertOk()
+        ->assertJsonPath('data', [])
+        ->assertJsonPath('meta.total', 0);
+});
+
+it('returns 404 CUSTOMER_NOT_FOUND for an unknown customer', function (): void {
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers/0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11/cvus')
+        ->assertNotFound()
+        ->assertJsonPath('code', 'CUSTOMER_NOT_FOUND')
+        ->assertJsonPath('data', null);
+});
+
+it('rejects unauthenticated and client-token requests', function (): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+    $clientToken = $this->admin->createToken('client', ['client'], now()->addHour())->plainTextToken;
+
+    $this->getJson("/api/v1/admin/customers/{$customerId}/cvus")
+        ->assertUnauthorized()
+        ->assertJsonPath('code', 'UNAUTHENTICATED');
+    $this->withToken($clientToken)->getJson("/api/v1/admin/customers/{$customerId}/cvus")
+        ->assertForbidden()
+        ->assertJsonPath('code', 'FORBIDDEN');
+});

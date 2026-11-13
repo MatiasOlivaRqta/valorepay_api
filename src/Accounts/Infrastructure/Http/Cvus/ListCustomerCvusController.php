@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ValorePay\Accounts\Infrastructure\Http\Cvus;
+
+use App\Http\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use ValorePay\Accounts\Application\ListCustomerCvus\ListCustomerCvusCommand;
+use ValorePay\Accounts\Application\ListCustomerCvus\ListCustomerCvusHandler;
+
+final class ListCustomerCvusController
+{
+    public function __construct(private readonly ListCustomerCvusHandler $handler) {}
+
+    public function __invoke(ListCustomerCvusRequest $request, string $customer): JsonResponse
+    {
+        $page = $this->handler->handle(new ListCustomerCvusCommand(
+            $customer,
+            $request->integer('page', 1),
+            $request->integer('per_page', 20),
+        ));
+
+        return ApiResponse::paginated('Customer CVUs.', CvuListResource::collection($page->cvus), [
+            'current_page' => $page->page,
+            'per_page' => $page->perPage,
+            'total' => $page->total,
+            'last_page' => $page->lastPage,
+        ]);
+    }
+}
