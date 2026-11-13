@@ -12,6 +12,10 @@ use ValorePay\Accounts\Domain\Cvu\CvuNumber;
 
 final class BankSimulatorGateway implements BankGatewayInterface
 {
+    private const ALIAS_TAKEN_STATUS = 409;
+
+    private const ALIAS_TAKEN_CODE = 'ALIAS_ALREADY_TAKEN';
+
     public function __construct(private readonly BankSimulatorClient $client) {}
 
     public function createCvu(NewCvu $newCvu): CvuNumber
@@ -30,7 +34,7 @@ final class BankSimulatorGateway implements BankGatewayInterface
     {
         $response = $this->client->assignAlias($cvu->value, $alias->value);
 
-        if ($response->status() === 409 && $response->json('code') === 'ALIAS_ALREADY_TAKEN') {
+        if ($response->status() === self::ALIAS_TAKEN_STATUS && $response->json('code') === self::ALIAS_TAKEN_CODE) {
             throw new AliasAlreadyTakenException;
         }
 
