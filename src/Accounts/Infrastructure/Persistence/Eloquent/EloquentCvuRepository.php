@@ -36,6 +36,29 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
         ], ['id'], ['customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'updated_at']);
     }
 
+    public function findForCustomer(string $customerId, CvuId $id): ?Cvu
+    {
+        $row = DB::table('cvus')
+            ->where('id', $id->value)
+            ->where('customer_id', $customerId)
+            ->first(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at']);
+
+        if ($row === null) {
+            return null;
+        }
+
+        return Cvu::restore(new CvuState(
+            id: new CvuId($row->id),
+            customerId: $row->customer_id,
+            provider: Provider::from($row->provider),
+            number: new CvuNumber($row->cvu),
+            alias: $row->alias === null ? null : new Alias($row->alias),
+            balanceInCents: (int) $row->balance,
+            active: (bool) $row->active,
+            createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
+        ));
+    }
+
     public function existsForCustomer(string $customerId): bool
     {
         return DB::table('cvus')->where('customer_id', $customerId)->exists();
