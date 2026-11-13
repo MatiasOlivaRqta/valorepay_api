@@ -35,6 +35,14 @@ final readonly class CustomerProfile
         $this->isPep = $type === CustomerType::Business ? false : $isPep;
     }
 
+    public function holderName(): string
+    {
+        return match ($this->type) {
+            CustomerType::Business => (string) $this->nick,
+            CustomerType::Client => $this->firstName.' '.$this->lastName,
+        };
+    }
+
     public function assertIsAdult(DateTimeImmutable $today): void
     {
         if ($this->type === CustomerType::Client && $this->dob !== null && $this->dob->format('Y-m-d') > $today->modify('-18 years')->format('Y-m-d')) {

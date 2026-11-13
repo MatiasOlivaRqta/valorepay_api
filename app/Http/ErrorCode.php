@@ -6,6 +6,10 @@ namespace App\Http;
 
 enum ErrorCode: string
 {
+    case CustomerNotActive = 'CUSTOMER_NOT_ACTIVE';
+    case CustomerWithoutTaxId = 'CUSTOMER_WITHOUT_TAX_ID';
+    case AliasAlreadyTaken = 'ALIAS_ALREADY_TAKEN';
+    case BankUnavailable = 'BANK_UNAVAILABLE';
     case ActiveFeeAlreadyExists = 'ACTIVE_FEE_ALREADY_EXISTS';
     case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';
     case CustomerNotDeactivated = 'CUSTOMER_NOT_DEACTIVATED';

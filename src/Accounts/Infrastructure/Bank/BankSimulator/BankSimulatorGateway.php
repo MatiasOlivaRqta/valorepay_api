@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Accounts\Infrastructure\Bank\BankSimulator;
 
+use Illuminate\Support\Facades\Log;
 use ValorePay\Accounts\Application\Contracts\BankGatewayInterface;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
@@ -35,9 +36,16 @@ final class BankSimulatorGateway implements BankGatewayInterface
         $response = $this->client->assignAlias($cvu->value, $alias->value);
 
         if ($response->status() === self::ALIAS_TAKEN_STATUS && $response->json('code') === self::ALIAS_TAKEN_CODE) {
+            Log::warning('CVU alias is already taken.', ['alias' => $alias->value]);
+
             throw new AliasAlreadyTakenException;
         }
 
         $response->throw();
+    }
+
+    public function isAliasTaken(Alias $alias): bool
+    {
+        return $this->client->isAliasTaken($alias->value);
     }
 }

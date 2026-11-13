@@ -11,5 +11,7 @@ interface BankGatewayInterface
 {
     public function createCvu(NewCvu $newCvu): CvuNumber;
 
+    public function isAliasTaken(Alias $alias): bool;
+
     public function assignAlias(CvuNumber $cvu, Alias $alias): void;
 }
