@@ -21,14 +21,21 @@ final class OpenCustomerCvuHandler
         private readonly BankGatewayInterface $bank,
     ) {}
 
-    public function handle(OpenCustomerCvuCommand $command): void
+    public function handle(OpenCustomerCvuCommand $command): ?Cvu
     {
-        if ($this->cvus->existsForCustomer($command->customerId)) {
-            return;
+        if ($command->onlyFirst && $this->cvus->existsForCustomer($command->customerId)) {
+            return null;
+        }
+
+        if ($command->alias !== null && $this->bank->isAliasTaken($command->alias)) {
+            throw new AliasAlreadyTakenException;
         }
 
         $cvu = $this->openCvu($command);
-        $this->assignAlias($cvu);
+
+        return $command->alias === null
+            ? $this->assignAlias($cvu)
+            : $this->assignGivenAlias($cvu, $command->alias);
     }
 
     private function openCvu(OpenCustomerCvuCommand $command): Cvu
@@ -40,7 +47,21 @@ final class OpenCustomerCvuHandler
         return $cvu;
     }
 
-    private function assignAlias(Cvu $cvu): void
+    private function assignGivenAlias(Cvu $cvu, Alias $alias): Cvu
+    {
+        try {
+            $this->bank->assignAlias($cvu->number(), $alias);
+        } catch (AliasAlreadyTakenException) {
+            return $cvu;
+        }
+
+        $cvu = $cvu->assignAlias($alias);
+        $this->cvus->save($cvu);
+
+        return $cvu;
+    }
+
+    private function assignAlias(Cvu $cvu): Cvu
     {
         for ($attempt = 1; $attempt <= self::MAX_ALIAS_ATTEMPTS; $attempt++) {
             $alias = Alias::generate();
@@ -55,9 +76,12 @@ final class OpenCustomerCvuHandler
                 continue;
             }
 
-            $this->cvus->save($cvu->assignAlias($alias));
+            $cvu = $cvu->assignAlias($alias);
+            $this->cvus->save($cvu);
 
-            return;
+            return $cvu;
         }
+
+        return $cvu;
     }
 }

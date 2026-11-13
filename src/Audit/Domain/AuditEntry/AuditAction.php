@@ -24,4 +24,5 @@ enum AuditAction: string
     case CustomerReactivated = 'customer_reactivated';
     case VerificationEmailResent = 'verification_email_resent';
     case VerificationEmailResendFailed = 'verification_email_resend_failed';
+    case CvuOpened = 'cvu_opened';
 }

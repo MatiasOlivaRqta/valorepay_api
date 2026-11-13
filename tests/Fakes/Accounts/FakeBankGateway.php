@@ -22,7 +22,14 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public int $takenAliases = 0;
 
+    public bool $aliasTaken = false;
+
     public ?\RuntimeException $aliasFailure = null;
+
+    public function isAliasTaken(Alias $alias): bool
+    {
+        return $this->aliasTaken;
+    }
 
     public function createCvu(NewCvu $newCvu): CvuNumber
     {

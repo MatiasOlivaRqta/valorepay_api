@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Accounts\Application\Contracts\BankGatewayInterface;
 use ValorePay\Accounts\Application\Contracts\CustomerDirectoryInterface;
+use ValorePay\Accounts\Application\Contracts\CvuAuditTrailInterface;
 use ValorePay\Accounts\Domain\Cvu\CvuRepositoryInterface;
+use ValorePay\Accounts\Infrastructure\Audit\AuditTrail;
 use ValorePay\Accounts\Infrastructure\Bank\BankSimulator\BankSimulatorGateway;
 use ValorePay\Accounts\Infrastructure\Customers\CustomerDirectory;
 use ValorePay\Accounts\Infrastructure\Persistence\Eloquent\EloquentCvuRepository;
@@ -20,6 +22,7 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->bind(BankGatewayInterface::class, BankSimulatorGateway::class);
         $this->app->bind(CustomerDirectoryInterface::class, CustomerDirectory::class);
         $this->app->bind(CvuRepositoryInterface::class, EloquentCvuRepository::class);
+        $this->app->bind(CvuAuditTrailInterface::class, AuditTrail::class);
     }
 
     public function boot(): void

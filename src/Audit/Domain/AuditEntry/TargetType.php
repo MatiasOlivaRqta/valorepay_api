@@ -8,4 +8,5 @@ enum TargetType: string
 {
     case Customer = 'customer';
     case Fee = 'fee';
+    case Cvu = 'cvu';
 }

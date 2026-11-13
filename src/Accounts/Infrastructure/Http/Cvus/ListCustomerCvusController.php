@@ -6,6 +6,7 @@ namespace ValorePay\Accounts\Infrastructure\Http\Cvus;
 
 use App\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Accounts\Application\ListCustomerCvus\ListCustomerCvusCommand;
 use ValorePay\Accounts\Application\ListCustomerCvus\ListCustomerCvusHandler;
 
@@ -13,6 +14,9 @@ final class ListCustomerCvusController
 {
     public function __construct(private readonly ListCustomerCvusHandler $handler) {}
 
+    /**
+     * @throws CustomerNotFoundException
+     */
     public function __invoke(ListCustomerCvusRequest $request, string $customer): JsonResponse
     {
         $page = $this->handler->handle(new ListCustomerCvusCommand(

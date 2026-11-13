@@ -8,6 +8,7 @@ use ValorePay\Accounts\Application\Contracts\NewCvu;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuCommand;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuHandler;
+use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\Cvu;
 use ValorePay\Accounts\Domain\Cvu\Provider;
 
@@ -75,3 +76,18 @@ it('keeps the CVU without alias when the alias cannot be assigned', function (Cl
     '5 taken aliases' => [fn (FakeBankGateway $bank) => $bank->takenAliases = 5, AliasAlreadyTakenException::class],
     'bank error' => [fn (FakeBankGateway $bank) => $bank->aliasFailure = new RuntimeException('Bank unavailable'), RuntimeException::class],
 ]);
+
+it('keeps the CVU without alias when the given alias is taken after the check', function (): void {
+    $this->bank->takenAliases = 1;
+
+    $cvu = (new OpenCustomerCvuHandler($this->cvus, $this->bank))->handle(new OpenCustomerCvuCommand(
+        CVU_CUSTOMER_ID,
+        new NewCvu('Acme', '30500010912', 'J'),
+        new Alias('acme.pagos'),
+        false,
+    ));
+
+    expect($this->bank->aliasAttempts)->toBe(['acme.pagos'])
+        ->and($cvu?->alias())->toBeNull()
+        ->and(onlyCvu()->alias())->toBeNull();
+});

@@ -17,7 +17,11 @@ use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemp
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
+use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
+use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
+use ValorePay\Accounts\Application\Exceptions\CustomerNotActiveException;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException as AccountsCustomerNotFoundException;
+use ValorePay\Accounts\Application\Exceptions\CustomerWithoutTaxIdException;
 use ValorePay\Customers\Application\ConfirmEmail\InvalidEmailConfirmationTokenException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
@@ -40,6 +44,10 @@ final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        CustomerNotActiveException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotActive, 'message' => 'Only active customers with a CUIT can open a CVU.'],
+        CustomerWithoutTaxIdException::class => ['status' => 409, 'code' => ErrorCode::CustomerWithoutTaxId, 'message' => 'The customer has no tax ID.'],
+        AliasAlreadyTakenException::class => ['status' => 409, 'code' => ErrorCode::AliasAlreadyTaken, 'message' => 'The alias is already taken.'],
+        BankUnavailableException::class => ['status' => 502, 'code' => ErrorCode::BankUnavailable, 'message' => 'The bank is unavailable. Please try again.'],
         FeeNotFoundException::class => ['status' => 404, 'code' => ErrorCode::FeeNotFound, 'message' => 'Fee not found.'],
         FeeNotActiveException::class => ['status' => 409, 'code' => ErrorCode::FeeNotActive, 'message' => 'Only active fees can be edited.'],
         FeeAlreadyInactiveException::class => ['status' => 409, 'code' => ErrorCode::FeeAlreadyInactive, 'message' => 'The fee is already inactive.'],
