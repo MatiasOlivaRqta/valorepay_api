@@ -34,6 +34,11 @@ final class CustomerDirectory implements CustomerDirectoryInterface
         );
     }
 
+    public function isDeactivated(string $customerId): bool
+    {
+        return $this->handler->handle(new GetCustomerCommand($customerId))->deletedAt() !== null;
+    }
+
     public function exists(string $customerId): bool
     {
         try {

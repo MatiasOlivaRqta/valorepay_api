@@ -8,5 +8,7 @@ interface CustomerDirectoryInterface
 {
     public function exists(string $customerId): bool;
 
+    public function isDeactivated(string $customerId): bool;
+
     public function accountHolder(string $customerId): ?CustomerAccountHolder;
 }

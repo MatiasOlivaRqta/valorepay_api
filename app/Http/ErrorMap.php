@@ -19,10 +19,13 @@ use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
 use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
+use ValorePay\Accounts\Application\Exceptions\CustomerDeactivatedException as AccountsCustomerDeactivatedException;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotActiveException;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException as AccountsCustomerNotFoundException;
 use ValorePay\Accounts\Application\Exceptions\CustomerWithoutTaxIdException;
 use ValorePay\Accounts\Application\Exceptions\CvuNotFoundException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
 use ValorePay\Customers\Application\ConfirmEmail\InvalidEmailConfirmationTokenException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
@@ -50,6 +53,9 @@ final class ErrorMap
         AliasAlreadyTakenException::class => ['status' => 409, 'code' => ErrorCode::AliasAlreadyTaken, 'message' => 'The alias is already taken.'],
         BankUnavailableException::class => ['status' => 502, 'code' => ErrorCode::BankUnavailable, 'message' => 'The bank is unavailable. Please try again.'],
         CvuNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CvuNotFound, 'message' => 'CVU not found.'],
+        CvuAlreadyInactiveException::class => ['status' => 409, 'code' => ErrorCode::CvuAlreadyInactive, 'message' => 'The CVU is already inactive.'],
+        CvuAlreadyActiveException::class => ['status' => 409, 'code' => ErrorCode::CvuAlreadyActive, 'message' => 'The CVU is already active.'],
+        AccountsCustomerDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerDeactivated, 'message' => 'The customer is deactivated.'],
         FeeNotFoundException::class => ['status' => 404, 'code' => ErrorCode::FeeNotFound, 'message' => 'Fee not found.'],
         FeeNotActiveException::class => ['status' => 409, 'code' => ErrorCode::FeeNotActive, 'message' => 'Only active fees can be edited.'],
         FeeAlreadyInactiveException::class => ['status' => 409, 'code' => ErrorCode::FeeAlreadyInactive, 'message' => 'The fee is already inactive.'],

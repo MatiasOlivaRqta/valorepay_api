@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace ValorePay\Accounts\Domain\Cvu;
 
 use DateTimeImmutable;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
 
 final readonly class Cvu
 {
@@ -48,6 +50,42 @@ final readonly class Cvu
             $alias,
             $this->balanceInCents,
             $this->active,
+            $this->createdAt,
+        );
+    }
+
+    public function deactivate(): self
+    {
+        if (! $this->active) {
+            throw new CvuAlreadyInactiveException;
+        }
+
+        return new self(
+            $this->id,
+            $this->customerId,
+            $this->provider,
+            $this->number,
+            $this->alias,
+            $this->balanceInCents,
+            false,
+            $this->createdAt,
+        );
+    }
+
+    public function reactivate(): self
+    {
+        if ($this->active) {
+            throw new CvuAlreadyActiveException;
+        }
+
+        return new self(
+            $this->id,
+            $this->customerId,
+            $this->provider,
+            $this->number,
+            $this->alias,
+            $this->balanceInCents,
+            true,
             $this->createdAt,
         );
     }

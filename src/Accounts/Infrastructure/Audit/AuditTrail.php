@@ -18,11 +18,45 @@ final class AuditTrail implements CvuAuditTrailInterface
 
     private const ALIAS_CHANGED_ACTION = 'cvu_alias_changed';
 
+    private const DEACTIVATED_ACTION = 'cvu_deactivated';
+
+    private const REACTIVATED_ACTION = 'cvu_reactivated';
+
+    private const ACTIVE_KEY = 'active';
+
     private const ALIAS_KEY = 'alias';
 
     private const TARGET_TYPE = 'cvu';
 
     public function __construct(private readonly RecordAuditEntryHandler $handler) {}
+
+    public function recordCvuDeactivated(string $adminId, string $ipAddress, Cvu $cvu): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::DEACTIVATED_ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $cvu->id()->value,
+            oldValues: [self::ACTIVE_KEY => true],
+            newValues: [self::ACTIVE_KEY => false],
+        ));
+    }
+
+    public function recordCvuReactivated(string $adminId, string $ipAddress, Cvu $cvu): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::REACTIVATED_ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $cvu->id()->value,
+            oldValues: [self::ACTIVE_KEY => false],
+            newValues: [self::ACTIVE_KEY => true],
+        ));
+    }
 
     public function recordCvuAliasChanged(string $adminId, string $ipAddress, ?Alias $previous, Cvu $cvu): void
     {

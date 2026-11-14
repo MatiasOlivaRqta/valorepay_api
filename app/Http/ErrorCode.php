@@ -11,6 +11,9 @@ enum ErrorCode: string
     case AliasAlreadyTaken = 'ALIAS_ALREADY_TAKEN';
     case BankUnavailable = 'BANK_UNAVAILABLE';
     case CvuNotFound = 'CVU_NOT_FOUND';
+    case CvuAlreadyInactive = 'CVU_ALREADY_INACTIVE';
+    case CvuAlreadyActive = 'CVU_ALREADY_ACTIVE';
+    case CustomerDeactivated = 'CUSTOMER_DEACTIVATED';
     case ActiveFeeAlreadyExists = 'ACTIVE_FEE_ALREADY_EXISTS';
     case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';
     case CustomerNotDeactivated = 'CUSTOMER_NOT_DEACTIVATED';
