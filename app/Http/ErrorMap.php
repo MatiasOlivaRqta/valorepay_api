@@ -42,6 +42,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownExce
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\InvalidWebhookSignatureException;
 use ValorePay\Fees\Application\Exceptions\ActiveFeeAlreadyExistsException;
 use ValorePay\Fees\Application\Exceptions\CustomerNotEligibleException;
+use ValorePay\Fees\Application\Exceptions\CvuNotAvailableForFeeException;
 use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
@@ -66,6 +67,7 @@ final class ErrorMap
         FeeAlreadyInactiveException::class => ['status' => 409, 'code' => ErrorCode::FeeAlreadyInactive, 'message' => 'The fee is already inactive.'],
         FeeAlreadyActiveException::class => ['status' => 409, 'code' => ErrorCode::FeeAlreadyActive, 'message' => 'The fee is already active.'],
         CustomerNotEligibleException::class => ['status' => 422, 'code' => ErrorCode::CustomerNotEligible, 'message' => 'The customer cannot receive new fees.'],
+        CvuNotAvailableForFeeException::class => ['status' => 422, 'code' => ErrorCode::CvuNotAvailableForFee, 'message' => 'The CVU is not available for this fee.'],
         ActiveFeeAlreadyExistsException::class => ['status' => 409, 'code' => ErrorCode::ActiveFeeAlreadyExists, 'message' => 'An active fee already exists for this type and method.'],
         InvalidEmailConfirmationTokenException::class => ['status' => 422, 'code' => ErrorCode::InvalidEmailConfirmationToken, 'message' => 'Invalid email confirmation token.'],
         VerificationEmailFailedException::class => ['status' => 503, 'code' => ErrorCode::EmailDeliveryFailed, 'message' => 'The email could not be sent. Please try again.'],

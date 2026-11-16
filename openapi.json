@@ -5634,6 +5634,13 @@
                         ],
                         "format": "uuid"
                     },
+                    "cvu_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
                     "type": {
                         "type": "string",
                         "enum": [
@@ -6100,6 +6107,12 @@
                             "null"
                         ]
                     },
+                    "cvu": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "type": {
                         "type": "string",
                         "enum": [
@@ -6134,6 +6147,7 @@
                     "customer_email",
                     "customer_active",
                     "cvu_id",
+                    "cvu",
                     "type",
                     "method",
                     "fee_percentage",

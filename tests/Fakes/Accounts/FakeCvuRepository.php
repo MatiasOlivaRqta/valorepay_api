@@ -48,6 +48,18 @@ final class FakeCvuRepository implements CvuRepositoryInterface
         return array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $customerId && ! $cvu->isClosed()));
     }
 
+    public function numbersByIds(array $ids): array
+    {
+        $numbers = [];
+        foreach ($ids as $id) {
+            if (isset($this->cvus[$id])) {
+                $numbers[$id] = $this->cvus[$id]->number()->value;
+            }
+        }
+
+        return $numbers;
+    }
+
     public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage
     {
         $cvus = array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $filters->customerId

@@ -31,6 +31,11 @@ final class Fee
         return new self($id, $terms, $requestedBy, $customerId, null, true);
     }
 
+    public static function createForAccount(FeeId $id, FeeTerms $terms, string $requestedBy, string $customerId, string $cvuId): self
+    {
+        return new self($id, $terms, $requestedBy, $customerId, $cvuId, true);
+    }
+
     public function id(): FeeId
     {
         return $this->id;
