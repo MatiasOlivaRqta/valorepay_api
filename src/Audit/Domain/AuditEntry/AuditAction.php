@@ -27,5 +27,6 @@ enum AuditAction: string
     case CvuOpened = 'cvu_opened';
     case CvuAliasChanged = 'cvu_alias_changed';
     case CvuDeactivated = 'cvu_deactivated';
+    case CvuClosed = 'cvu_closed';
     case CvuReactivated = 'cvu_reactivated';
 }

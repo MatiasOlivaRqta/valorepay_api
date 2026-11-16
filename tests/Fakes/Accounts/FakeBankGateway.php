@@ -35,6 +35,11 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public ?\RuntimeException $lookupFailure = null;
 
+    public ?\RuntimeException $closeFailure = null;
+
+    /** @var list<array{Provider, string}> */
+    public array $closedCvus = [];
+
     /** @var array<string, ExistingBankCvu> */
     public array $existingCvus = [];
 
@@ -78,5 +83,14 @@ final class FakeBankGateway implements BankGatewayInterface
         if (count($this->aliasAttempts) <= $this->takenAliases) {
             throw new AliasAlreadyTakenException;
         }
+    }
+
+    public function closeCvu(Provider $provider, CvuNumber $cvu): void
+    {
+        if ($this->closeFailure !== null) {
+            throw $this->closeFailure;
+        }
+
+        $this->closedCvus[] = [$provider, $cvu->value];
     }
 }

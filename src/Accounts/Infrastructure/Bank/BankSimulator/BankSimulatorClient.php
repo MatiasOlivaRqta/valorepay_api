@@ -120,4 +120,25 @@ final class BankSimulatorClient
 
         return $response->throw()->ok();
     }
+
+    public function closeCvu(string $cvu): Response
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Api-Key' => $this->apiKey,
+            ])->timeout(self::REQUEST_TIMEOUT_SECONDS)->post($this->baseUrl.'/api/v1/banks/'.$this->bank.'/cvus/'.$cvu.'/close');
+        } catch (ConnectionException $exception) {
+            if (str_contains($exception->getMessage(), 'cURL error 28')) {
+                throw new BankUnavailableException;
+            }
+
+            throw new BankRejectedException;
+        }
+
+        if ($response->serverError()) {
+            throw new BankRejectedException;
+        }
+
+        return $response;
+    }
 }

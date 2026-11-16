@@ -8,6 +8,7 @@ use ValorePay\Accounts\Domain\Cvu\Cvu;
 use ValorePay\Accounts\Domain\Cvu\CvuId;
 use ValorePay\Accounts\Domain\Cvu\CvuNumber;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
 use ValorePay\Accounts\Domain\Cvu\Provider;
 
@@ -38,3 +39,34 @@ it('fails when deactivating an inactive CVU', function (): void {
 it('fails when reactivating an active CVU', function (): void {
     domainCvu()->reactivate();
 })->throws(CvuAlreadyActiveException::class);
+
+it('closes an active CVU', function (): void {
+    $closedAt = new DateTimeImmutable('2026-11-16 10:00:00');
+
+    $closed = domainCvu()->close($closedAt);
+
+    expect($closed->isClosed())->toBeTrue()
+        ->and($closed->isActive())->toBeFalse()
+        ->and($closed->closedAt())->toEqual($closedAt)
+        ->and($closed->number()->value)->toBe(FakeBankGateway::CVU);
+});
+
+it('closes a deactivated CVU', function (): void {
+    $closed = domainCvu()->deactivate()->close(new DateTimeImmutable('2026-11-16 10:00:00'));
+
+    expect($closed->isClosed())->toBeTrue()
+        ->and($closed->isActive())->toBeFalse();
+});
+
+it('cannot close, deactivate or reactivate a closed CVU', function (Closure $change): void {
+    $change(domainCvu()->close(new DateTimeImmutable('2026-11-16 10:00:00')));
+})->with([
+    'close' => [fn (Cvu $cvu) => $cvu->close(new DateTimeImmutable('2026-11-16 11:00:00'))],
+    'deactivate' => [fn (Cvu $cvu) => $cvu->deactivate()],
+    'reactivate' => [fn (Cvu $cvu) => $cvu->reactivate()],
+])->throws(CvuAlreadyClosedException::class);
+
+it('is not closed when only deactivated', function (): void {
+    expect(domainCvu()->deactivate()->isClosed())->toBeFalse()
+        ->and(domainCvu()->deactivate()->closedAt())->toBeNull();
+});

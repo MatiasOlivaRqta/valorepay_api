@@ -13,6 +13,7 @@ enum ErrorCode: string
     case CvuNotFound = 'CVU_NOT_FOUND';
     case CvuAlreadyInactive = 'CVU_ALREADY_INACTIVE';
     case CvuAlreadyActive = 'CVU_ALREADY_ACTIVE';
+    case CvuAlreadyClosed = 'CVU_ALREADY_CLOSED';
     case CustomerDeactivated = 'CUSTOMER_DEACTIVATED';
     case ActiveFeeAlreadyExists = 'ACTIVE_FEE_ALREADY_EXISTS';
     case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';

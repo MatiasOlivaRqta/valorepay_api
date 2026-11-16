@@ -78,6 +78,9 @@ function deactivateAuditSpy(): CvuAuditTrailInterface
             $this->deactivations[] = [$adminId, $ipAddress, $cvu->id()->value];
         }
 
+        public function recordCvuClosed(string $adminId, string $ipAddress, Cvu $cvu): void {}
+
+
         public function recordCvuReactivated(string $adminId, string $ipAddress, Cvu $cvu): void {}
     };
 }

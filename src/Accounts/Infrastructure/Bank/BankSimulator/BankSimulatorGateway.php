@@ -20,6 +20,10 @@ final class BankSimulatorGateway implements BankGatewayInterface
 
     private const ALIAS_TAKEN_CODE = 'ALIAS_ALREADY_TAKEN';
 
+    private const CVU_ALREADY_CLOSED_STATUS = 409;
+
+    private const CVU_ALREADY_CLOSED_CODE = 'CVU_ALREADY_CLOSED';
+
     public function __construct(
         private readonly BankSimulatorClient $client,
         private readonly Provider $provider,
@@ -68,5 +72,16 @@ final class BankSimulatorGateway implements BankGatewayInterface
     public function isAliasTaken(Alias $alias): bool
     {
         return $this->client->isAliasTaken($alias->value);
+    }
+
+    public function closeCvu(Provider $provider, CvuNumber $cvu): void
+    {
+        $response = $this->client->closeCvu($cvu->value);
+
+        if ($response->status() === self::CVU_ALREADY_CLOSED_STATUS && $response->json('code') === self::CVU_ALREADY_CLOSED_CODE) {
+            return;
+        }
+
+        $response->throw();
     }
 }
