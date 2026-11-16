@@ -20,12 +20,14 @@ use ValorePay\Customers\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Customers\Application\Contracts\PasswordLinkEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\PasswordTokenGeneratorInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
+use ValorePay\Customers\Application\Contracts\TwoFactorConfirmationInterface;
 use ValorePay\Customers\Application\Contracts\VerificationEmailSenderInterface;
 use ValorePay\Customers\Application\EmailConfirmation\EmailConfirmationLinkSender;
 use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 use ValorePay\Customers\Domain\CustomerDocument\CustomerDocumentRepositoryInterface;
 use ValorePay\Customers\Domain\KycVerification\KycVerificationRepositoryInterface;
+use ValorePay\Customers\Infrastructure\Access\TwoFactorConfirmation;
 use ValorePay\Customers\Infrastructure\Accounts\CustomerAccounts;
 use ValorePay\Customers\Infrastructure\Accounts\CustomerCvuStatus;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
@@ -68,6 +70,7 @@ final class CustomersServiceProvider extends ServiceProvider
         $this->app->bind(CustomerAuditTrailInterface::class, AuditTrail::class);
         $this->app->bind(CustomerFeesInterface::class, CustomerFees::class);
         $this->app->bind(CustomerAccountsInterface::class, CustomerAccounts::class);
+        $this->app->bind(TwoFactorConfirmationInterface::class, TwoFactorConfirmation::class);
         $this->app->bind(CustomerCvuStatusInterface::class, CustomerCvuStatus::class);
         $this->app->bind(KycWebhookEventsInterface::class, EloquentKycWebhookEvents::class);
         $this->app->bind(DiditWebhookSignature::class, fn (): DiditWebhookSignature => new DiditWebhookSignature(

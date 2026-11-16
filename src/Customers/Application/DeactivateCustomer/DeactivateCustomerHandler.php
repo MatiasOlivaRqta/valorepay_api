@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace ValorePay\Customers\Application\DeactivateCustomer;
 
+use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\CustomerChange;
+use ValorePay\Customers\Application\Contracts\CustomerCvusChange;
 use ValorePay\Customers\Application\Contracts\CustomerFeesChange;
 use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
+use ValorePay\Customers\Application\Contracts\TwoFactorConfirmationInterface;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerId;
@@ -22,6 +25,8 @@ final class DeactivateCustomerHandler
         private readonly CustomerAuditTrailInterface $audit,
         private readonly TransactionManagerInterface $transactions,
         private readonly CustomerFeesInterface $fees,
+        private readonly CustomerAccountsInterface $accounts,
+        private readonly TwoFactorConfirmationInterface $confirmation,
     ) {}
 
     /**
@@ -30,6 +35,18 @@ final class DeactivateCustomerHandler
      */
     public function handle(DeactivateCustomerCommand $command): Customer
     {
+        if ($command->cvuFate === CvuFate::Close) {
+            $customer = $this->customers->findById(new CustomerId($command->customerId))
+                ?? throw new CustomerNotFoundException;
+
+            if ($customer->deletedAt() !== null) {
+                throw new CustomerAlreadyDeactivatedException;
+            }
+
+            $this->confirmation->confirm($command->adminId, $command->code ?? '');
+            $this->accounts->closeCvusFor(new CustomerCvusChange($command->customerId, $command->adminId, $command->ipAddress));
+        }
+
         return $this->transactions->run(fn (): Customer => $this->deactivate($command));
     }
 
@@ -41,6 +58,11 @@ final class DeactivateCustomerHandler
 
         $this->customers->save($deactivated);
         $this->fees->deactivateFor(new CustomerFeesChange($command->customerId, $command->adminId, $command->ipAddress));
+
+        if ($command->cvuFate === CvuFate::ReceiveOnly) {
+            $this->accounts->deactivateCvusFor(new CustomerCvusChange($command->customerId, $command->adminId, $command->ipAddress));
+        }
+
         $this->audit->recordCustomerDeactivated($command->adminId, $command->ipAddress, new CustomerChange($customer, $deactivated));
 
         return $deactivated;

@@ -80,7 +80,7 @@ it('deactivates the active fees of the customer and audits each one, leaving oth
     $defaultFee = insertFeeOf(null);
     $otherCustomerFee = insertFeeOf($otherCustomerId);
 
-    $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}")->assertOk();
+    $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}", ['cvu_fate' => 'receive_only'])->assertOk();
 
     expect(feeIsActive($cvuFee))->toBeFalse()
         ->and(feeIsActive($qrFee))->toBeFalse()
@@ -99,7 +99,7 @@ it('reactivates only the fees deactivated with the customer', function (): void 
     $customerId = insertCustomerWithFees();
     $feeOffWithCustomer = insertFeeOf($customerId);
     $feeOffBefore = insertFeeOf($customerId, ['method' => 'card', 'active' => false]);
-    $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}")->assertOk();
+    $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}", ['cvu_fate' => 'receive_only'])->assertOk();
 
     app('auth')->forgetGuards();
     $this->withToken($this->token)->patchJson("/api/v1/admin/customers/{$customerId}/reactivate")->assertOk();
@@ -114,7 +114,7 @@ it('applies nothing when changing the fees fails', function (string $failingStep
     $customerId = insertCustomerWithFees();
     $feeId = insertFeeOf($customerId);
     if ($failingStep === 'reactivate') {
-        $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}")->assertOk();
+        $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}", ['cvu_fate' => 'receive_only'])->assertOk();
         app('auth')->forgetGuards();
     }
     $customerBefore = (array) DB::table('customers')->where('id', $customerId)->first(['active', 'deleted_at']);
@@ -133,7 +133,7 @@ it('applies nothing when changing the fees fails', function (string $failingStep
     });
 
     $response = $failingStep === 'deactivate'
-        ? $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}")
+        ? $this->withToken($this->token)->deleteJson("/api/v1/admin/customers/{$customerId}", ['cvu_fate' => 'receive_only'])
         : $this->withToken($this->token)->patchJson("/api/v1/admin/customers/{$customerId}/reactivate");
 
     $response->assertStatus(500);

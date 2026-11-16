@@ -37,6 +37,8 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public ?\RuntimeException $closeFailure = null;
 
+    public int $closesBeforeFailure = 0;
+
     /** @var list<array{Provider, string}> */
     public array $closedCvus = [];
 
@@ -87,7 +89,7 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public function closeCvu(Provider $provider, CvuNumber $cvu): void
     {
-        if ($this->closeFailure !== null) {
+        if ($this->closeFailure !== null && count($this->closedCvus) >= $this->closesBeforeFailure) {
             throw $this->closeFailure;
         }
 

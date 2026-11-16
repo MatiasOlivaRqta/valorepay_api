@@ -7,4 +7,8 @@ namespace ValorePay\Customers\Application\Contracts;
 interface CustomerAccountsInterface
 {
     public function openFor(CustomerAccountRequest $request): void;
+
+    public function deactivateCvusFor(CustomerCvusChange $change): void;
+
+    public function closeCvusFor(CustomerCvusChange $change): void;
 }
