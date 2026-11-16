@@ -1842,29 +1842,55 @@
                         }
                     },
                     "409": {
-                        "description": "Customer already deactivated.",
+                        "description": "Customer already deactivated.\n\nAnother admin is already deactivating this customer. Please try again in a moment.",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string"
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "CUSTOMER_ALREADY_DEACTIVATED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
+                                            ]
                                         },
-                                        "data": {
-                                            "type": "null"
-                                        },
-                                        "code": {
-                                            "type": "string",
-                                            "enum": [
-                                                "CUSTOMER_ALREADY_DEACTIVATED"
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "CUSTOMER_DEACTIVATION_IN_PROGRESS"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
                                             ]
                                         }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data",
-                                        "code"
                                     ]
                                 }
                             }

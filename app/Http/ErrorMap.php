@@ -30,6 +30,7 @@ use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
 use ValorePay\Customers\Application\ConfirmEmail\InvalidEmailConfirmationTokenException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
+use ValorePay\Customers\Application\DeactivateCustomer\CustomerDeactivationInProgressException;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Application\Exceptions\VerificationEmailFailedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
@@ -75,6 +76,7 @@ final class ErrorMap
         CustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         AccountsCustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         CustomerAlreadyDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerAlreadyDeactivated, 'message' => 'Customer already deactivated.'],
+        CustomerDeactivationInProgressException::class => ['status' => 409, 'code' => ErrorCode::CustomerDeactivationInProgress, 'message' => 'Another admin is already deactivating this customer. Please try again in a moment.'],
         CustomerNotDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotDeactivated, 'message' => 'Customer is not deactivated.'],
         CustomerNotPendingException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotPending, 'message' => 'The customer is not pending verification.'],
         CustomerUnderageException::class => ['status' => 422, 'code' => ErrorCode::CustomerUnderage, 'message' => 'The customer must be at least 18 years old.'],

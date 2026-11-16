@@ -8,6 +8,7 @@ use App\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Laravel\Sanctum\Exceptions\MissingAbilityException;
+use ValorePay\Customers\Application\DeactivateCustomer\CustomerDeactivationInProgressException;
 use ValorePay\Customers\Application\DeactivateCustomer\CvuFate;
 use ValorePay\Customers\Application\DeactivateCustomer\DeactivateCustomerCommand;
 use ValorePay\Customers\Application\DeactivateCustomer\DeactivateCustomerHandler;
@@ -23,6 +24,7 @@ final class DeactivateCustomerController
      * @throws MissingAbilityException
      * @throws CustomerNotFoundException
      * @throws CustomerAlreadyDeactivatedException
+     * @throws CustomerDeactivationInProgressException
      */
     public function __invoke(DeactivateCustomerRequest $request, string $customer): JsonResponse
     {

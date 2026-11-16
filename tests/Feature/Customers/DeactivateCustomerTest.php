@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
@@ -183,3 +184,32 @@ it('returns 422 VALIDATION_ERROR without cvu_fate or a close without code', func
     'unknown cvu_fate' => [['cvu_fate' => 'archive']],
     'close without code' => [['cvu_fate' => 'close']],
 ]);
+
+it('returns 409 CUSTOMER_DEACTIVATION_IN_PROGRESS while another permanent deactivation holds the lock', function (): void {
+    fakeDeactivationBank();
+    $lock = Cache::lock('customer-deactivation:'.DEACTIVATION_CUSTOMER_ID, 60);
+    $lock->get();
+
+    $this->withToken($this->token)->deleteJson(deactivationUrl(), closeBody())
+        ->assertConflict()
+        ->assertJsonPath('code', 'CUSTOMER_DEACTIVATION_IN_PROGRESS');
+
+    expect(DB::table('customers')->where('id', DEACTIVATION_CUSTOMER_ID)->value('deleted_at'))->toBeNull()
+        ->and(deactivationCvu()->deactivated_at)->toBeNull();
+    Http::assertNothingSent();
+    $lock->release();
+});
+
+it('deactivates and closes on retry after a bank failure', function (): void {
+    Http::fake([
+        'bank.test/api/v1/banks/b/cvus/'.DEACTIVATION_CVU_NUMBER.'/close' => Http::sequence()
+            ->push(['message' => 'Unavailable', 'data' => null], 503)
+            ->push(['message' => 'CVU closed', 'data' => null], 200),
+    ]);
+
+    $this->withToken($this->token)->deleteJson(deactivationUrl(), closeBody())->assertStatus(502);
+    $this->withToken($this->token)->deleteJson(deactivationUrl(), closeBody(totpCodeForDemoSecret(intdiv(time(), 30) + 1)))->assertOk();
+
+    expect(DB::table('customers')->where('id', DEACTIVATION_CUSTOMER_ID)->value('deleted_at'))->not->toBeNull()
+        ->and(deactivationCvu()->deactivated_at)->not->toBeNull();
+});
