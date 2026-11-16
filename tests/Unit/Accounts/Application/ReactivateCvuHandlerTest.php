@@ -54,7 +54,6 @@ function reactivateAuditSpy(): CvuAuditTrailInterface
 
         public function recordCvuClosed(string $adminId, string $ipAddress, Cvu $cvu): void {}
 
-
         public function recordCvuReactivated(string $adminId, string $ipAddress, Cvu $cvu): void
         {
             $this->reactivations[] = [$adminId, $ipAddress, $cvu->id()->value];

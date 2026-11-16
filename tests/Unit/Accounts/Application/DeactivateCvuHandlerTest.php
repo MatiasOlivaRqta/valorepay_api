@@ -80,7 +80,6 @@ function deactivateAuditSpy(): CvuAuditTrailInterface
 
         public function recordCvuClosed(string $adminId, string $ipAddress, Cvu $cvu): void {}
 
-
         public function recordCvuReactivated(string $adminId, string $ipAddress, Cvu $cvu): void {}
     };
 }
