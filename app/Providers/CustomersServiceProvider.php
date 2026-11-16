@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
+use ValorePay\Customers\Application\Contracts\CustomerCvuStatusInterface;
 use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\EmailConfirmationEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
@@ -26,6 +27,7 @@ use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 use ValorePay\Customers\Domain\CustomerDocument\CustomerDocumentRepositoryInterface;
 use ValorePay\Customers\Domain\KycVerification\KycVerificationRepositoryInterface;
 use ValorePay\Customers\Infrastructure\Accounts\CustomerAccounts;
+use ValorePay\Customers\Infrastructure\Accounts\CustomerCvuStatus;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
 use ValorePay\Customers\Infrastructure\Fees\CustomerFees;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditGateway;
@@ -66,6 +68,7 @@ final class CustomersServiceProvider extends ServiceProvider
         $this->app->bind(CustomerAuditTrailInterface::class, AuditTrail::class);
         $this->app->bind(CustomerFeesInterface::class, CustomerFees::class);
         $this->app->bind(CustomerAccountsInterface::class, CustomerAccounts::class);
+        $this->app->bind(CustomerCvuStatusInterface::class, CustomerCvuStatus::class);
         $this->app->bind(KycWebhookEventsInterface::class, EloquentKycWebhookEvents::class);
         $this->app->bind(DiditWebhookSignature::class, fn (): DiditWebhookSignature => new DiditWebhookSignature(
             (string) config('identity_verification.didit.webhook_secret'),

@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
 
 uses(RefreshDatabase::class);
@@ -38,6 +39,45 @@ function insertCustomers(int $count): void
     }
 }
 
+function givenPendingCvu(string $email, string $status): void
+{
+    DB::table('pending_cvus')->insert([
+        'customer_id' => DB::table('customers')->where('email', $email)->value('id'),
+        'status' => $status,
+        'attempts' => 6,
+        'last_attempt_at' => '2026-11-16 10:00:00',
+    ]);
+}
+
+function cvuCreationFailedByEmail(TestResponse $response): array
+{
+    return collect($response->json('data'))->mapWithKeys(fn (array $customer): array => [$customer['email'] => $customer['cvu_creation_failed']])->all();
+}
+
+it('flags customers whose CVU creation failed', function (): void {
+    insertCustomers(2);
+    givenPendingCvu('customer1@valorepay.test', 'failed');
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers')->assertOk();
+
+    expect(cvuCreationFailedByEmail($response))->toBe([
+        'customer2@valorepay.test' => false,
+        'customer1@valorepay.test' => true,
+    ]);
+});
+
+it('does not flag pending or healthy customers', function (): void {
+    insertCustomers(2);
+    givenPendingCvu('customer1@valorepay.test', 'pending');
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers')->assertOk();
+
+    expect(cvuCreationFailedByEmail($response))->toBe([
+        'customer2@valorepay.test' => false,
+        'customer1@valorepay.test' => false,
+    ]);
+});
+
 it('returns the 20 newest customers with the pagination meta', function (): void {
     insertCustomers(25);
 
@@ -60,6 +100,7 @@ it('returns the 20 newest customers with the pagination meta', function (): void
             'active' => true,
             'transfer' => false,
             'deleted_at' => null,
+            'cvu_creation_failed' => false,
         ])
         ->assertJsonPath('data.19.email', 'customer6@valorepay.test')
         ->assertJsonPath('meta', [
