@@ -7,6 +7,7 @@ use Tests\Fakes\Accounts\FakeCvuRepository;
 use Tests\Fakes\Accounts\FakeCvuRetryScheduler;
 use Tests\Fakes\Accounts\FakePendingCvuRepository;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
 use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
 use ValorePay\Accounts\Application\OpenActivationCvu\OpenActivationCvuCommand;
 use ValorePay\Accounts\Application\OpenActivationCvu\OpenActivationCvuHandler;
@@ -51,4 +52,14 @@ it('does not register a pending CVU when the bank responds', function (): void {
     expect($this->cvus->cvus)->toHaveCount(1)
         ->and($this->pendingCvus->pendingCvus)->toBe([])
         ->and($this->scheduler->scheduled)->toBe([]);
+});
+
+it('keeps the CVU pending when both banks refuse', function (): void {
+    $this->bank->createFailure = new BankRejectedException;
+
+    openActivationCvu();
+
+    expect($this->cvus->cvus)->toBe([])
+        ->and($this->pendingCvus->findByCustomer(ACTIVATION_CUSTOMER_ID)?->status())->toBe(PendingCvuStatus::Pending)
+        ->and($this->scheduler->scheduled)->toHaveCount(1);
 });

@@ -14,5 +14,6 @@ final readonly class OpenCustomerCvuCommand
         public NewCvu $newCvu,
         public ?Alias $alias = null,
         public bool $onlyFirst = true,
+        public bool $toleratesLookupRejection = false,
     ) {}
 }

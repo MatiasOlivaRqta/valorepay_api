@@ -6,6 +6,7 @@ use Tests\Fakes\Accounts\FakeBankGateway;
 use Tests\Fakes\Accounts\FakeCvuRepository;
 use Tests\Fakes\Accounts\FakePendingCvuRepository;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
 use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuHandler;
 use ValorePay\Accounts\Application\RetryCustomerCvu\RetryCustomerCvuCommand;
@@ -50,4 +51,14 @@ it('marks the pending CVU as failed', function (): void {
     $this->handler->fail(RETRY_CUSTOMER_ID);
 
     expect($this->pendingCvus->findByCustomer(RETRY_CUSTOMER_ID)?->status())->toBe(PendingCvuStatus::Failed);
+});
+
+it('does not create a CVU when the CUIT lookup is rejected', function (): void {
+    $this->bank->lookupFailure = new BankRejectedException;
+
+    expect(fn () => retryCustomerCvu())->toThrow(BankRejectedException::class);
+
+    expect($this->bank->createAttempts)->toBe(0)
+        ->and($this->cvus->cvus)->toBe([])
+        ->and($this->pendingCvus->findByCustomer(RETRY_CUSTOMER_ID)?->attempts())->toBe(2);
 });

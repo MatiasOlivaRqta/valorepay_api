@@ -24,7 +24,7 @@ final class ChangeCvuAliasHandler
     {
         $cvu = $this->findCvu($command->customerId, $command->cvuId);
         $alias = new Alias($command->alias);
-        $this->bank->assignAlias($cvu->number(), $alias);
+        $this->bank->assignAlias($cvu->provider(), $cvu->number(), $alias);
 
         $changed = $cvu->assignAlias($alias);
         $this->cvus->save($changed);

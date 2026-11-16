@@ -179,9 +179,10 @@ it('returns 404 CUSTOMER_NOT_FOUND for an unknown customer', function (): void {
     Http::assertNothingSent();
 });
 
-it('returns 502 BANK_UNAVAILABLE and saves nothing when the bank fails', function (): void {
+it('returns 502 BANK_UNAVAILABLE and saves nothing when both banks fail', function (): void {
     fakeOpenCvuBank([
         'bank.test/api/v1/banks/a/cvus' => Http::response(['message' => 'Bank down', 'data' => null, 'code' => 'BANK_DOWN'], 503),
+        'bank.test/api/v1/banks/b/cvus' => Http::response(['message' => 'Bank down', 'data' => null, 'code' => 'BANK_DOWN'], 503),
     ]);
 
     requestCvu()

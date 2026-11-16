@@ -8,6 +8,7 @@ use App\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
 use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotActiveException;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException;
@@ -25,6 +26,7 @@ final class OpenCustomerCvuController
      * @throws CustomerWithoutTaxIdException
      * @throws AliasAlreadyTakenException
      * @throws BankUnavailableException
+     * @throws BankRejectedException
      */
     public function __invoke(OpenCustomerCvuRequest $request, string $customer): JsonResponse
     {

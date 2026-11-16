@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Fakes\Accounts;
 
 use ValorePay\Accounts\Application\Contracts\BankGatewayInterface;
+use ValorePay\Accounts\Application\Contracts\CreatedBankCvu;
 use ValorePay\Accounts\Application\Contracts\ExistingBankCvu;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
 use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\CvuNumber;
+use ValorePay\Accounts\Domain\Cvu\Provider;
 
 final class FakeBankGateway implements BankGatewayInterface
 {
@@ -21,6 +23,8 @@ final class FakeBankGateway implements BankGatewayInterface
     /** @var list<string> */
     public array $aliasAttempts = [];
 
+    public int $createAttempts = 0;
+
     public int $takenAliases = 0;
 
     public bool $aliasTaken = false;
@@ -29,8 +33,12 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public ?\RuntimeException $createFailure = null;
 
+    public ?\RuntimeException $lookupFailure = null;
+
     /** @var array<string, ExistingBankCvu> */
     public array $existingCvus = [];
+
+    public function __construct(private readonly Provider $provider = Provider::A) {}
 
     public function isAliasTaken(Alias $alias): bool
     {
@@ -39,21 +47,27 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public function findCvuByCuit(string $cuit): ?ExistingBankCvu
     {
+        if ($this->lookupFailure !== null) {
+            throw $this->lookupFailure;
+        }
+
         return $this->existingCvus[$cuit] ?? null;
     }
 
-    public function createCvu(NewCvu $newCvu): CvuNumber
+    public function createCvu(NewCvu $newCvu): CreatedBankCvu
     {
+        $this->createAttempts++;
+
         if ($this->createFailure !== null) {
             throw $this->createFailure;
         }
 
         $this->createdCvus[] = $newCvu;
 
-        return new CvuNumber(self::CVU);
+        return new CreatedBankCvu(new CvuNumber(self::CVU), $this->provider);
     }
 
-    public function assignAlias(CvuNumber $cvu, Alias $alias): void
+    public function assignAlias(Provider $provider, CvuNumber $cvu, Alias $alias): void
     {
         $this->aliasAttempts[] = $alias->value;
 

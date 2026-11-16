@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -108,18 +109,20 @@ function givenCustomerTaxId(): void
     ]);
 }
 
-function fakeBank(int $createStatus = 201): void
+function fakeBank(int $createStatus = 201, int $bankBCreateStatus = 201): void
 {
     config([
         'banks.base_url' => 'https://bank.test',
         'banks.bank_a.api_key' => 'test-bank-a-key',
+        'banks.bank_b.api_key' => 'test-bank-b-key',
         'banks.psp_code' => '1234',
     ]);
     Http::preventStrayRequests();
     Http::fake([
         'bank.test/api/v1/banks/a/cvus?cuit=*' => Http::response(['message' => 'CVUs found', 'data' => []], 200),
         'bank.test/api/v1/banks/a/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => '0000123400123456789012']], $createStatus),
-        'bank.test/api/v1/banks/a/cvus/*/alias' => Http::response(['message' => 'Alias assigned', 'data' => null], 200),
+        'bank.test/api/v1/banks/b/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => '0000567800123456789012']], $bankBCreateStatus),
+        'bank.test/api/v1/banks/*/cvus/*/alias' => Http::response(['message' => 'Alias assigned', 'data' => null], 200),
     ]);
 }
 
@@ -144,10 +147,10 @@ it("creates the customer's CVU with alias when they create their password", func
         && $request['pspCode'] === '1234');
 });
 
-it('creates the password and records a pending CVU when the bank is down', function (): void {
+it('creates the password and records a pending CVU when both banks are down', function (): void {
     Queue::fake();
     givenCustomerTaxId();
-    fakeBank(createStatus: 503);
+    fakeBank(createStatus: 503, bankBCreateStatus: 503);
 
     $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'abcdef12'])->assertOk();
 
@@ -168,4 +171,41 @@ it('creates the password without a CVU when the customer has no TAXID', function
     expect(Hash::check('abcdef12', storedCustomer()->password))->toBeTrue();
     $this->assertDatabaseMissing('cvus', ['customer_id' => PASSWORD_CUSTOMER_ID]);
     Http::assertNothingSent();
+});
+
+it('creates the CVU in bank B when bank A is down', function (): void {
+    givenCustomerTaxId();
+    fakeBank(createStatus: 503);
+
+    $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'abcdef12'])->assertOk();
+
+    $cvu = DB::table('cvus')->where('customer_id', PASSWORD_CUSTOMER_ID)->sole();
+    expect($cvu->provider)->toBe('B')
+        ->and($cvu->cvu)->toBe('0000567800123456789012');
+    $this->assertDatabaseMissing('pending_cvus', ['customer_id' => PASSWORD_CUSTOMER_ID]);
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://bank.test/api/v1/banks/b/cvus/0000567800123456789012/alias'
+        && $request->hasHeader('X-Api-Key', 'test-bank-b-key'));
+});
+
+it('creates the CVU in bank B when bank A refuses the CUIT lookup', function (): void {
+    givenCustomerTaxId();
+    config([
+        'banks.base_url' => 'https://bank.test',
+        'banks.bank_a.api_key' => 'test-bank-a-key',
+        'banks.bank_b.api_key' => 'test-bank-b-key',
+        'banks.psp_code' => '1234',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'bank.test/api/v1/banks/a/*' => fn () => throw new ConnectionException('cURL error 7: Failed to connect'),
+        'bank.test/api/v1/banks/b/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => '0000567800123456789012']], 201),
+        'bank.test/api/v1/banks/b/cvus/*/alias' => Http::response(['message' => 'Alias assigned', 'data' => null], 200),
+    ]);
+
+    $this->postJson('/api/v1/client/password', ['token' => PASSWORD_PLAIN_TOKEN, 'password' => 'abcdef12'])->assertOk();
+
+    $cvu = DB::table('cvus')->where('customer_id', PASSWORD_CUSTOMER_ID)->sole();
+    expect($cvu->provider)->toBe('B')
+        ->and($cvu->cvu)->toBe('0000567800123456789012');
+    $this->assertDatabaseMissing('pending_cvus', ['customer_id' => PASSWORD_CUSTOMER_ID]);
 });
