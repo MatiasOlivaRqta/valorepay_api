@@ -6,15 +6,15 @@ namespace ValorePay\Customers\Infrastructure\Accounts;
 
 use Illuminate\Support\Facades\Log;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
-use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuCommand;
-use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuHandler;
+use ValorePay\Accounts\Application\OpenActivationCvu\OpenActivationCvuCommand;
+use ValorePay\Accounts\Application\OpenActivationCvu\OpenActivationCvuHandler;
 use ValorePay\Customers\Application\Contracts\CustomerAccountRequest;
 use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 
 final class CustomerAccounts implements CustomerAccountsInterface
 {
     public function __construct(
-        private readonly OpenCustomerCvuHandler $handler,
+        private readonly OpenActivationCvuHandler $handler,
     ) {}
 
     public function openFor(CustomerAccountRequest $request): void
@@ -26,7 +26,7 @@ final class CustomerAccounts implements CustomerAccountsInterface
         }
 
         try {
-            $this->handler->handle(new OpenCustomerCvuCommand(
+            $this->handler->handle(new OpenActivationCvuCommand(
                 $request->customerId,
                 new NewCvu($request->ownerName, $request->cuit, $request->personType),
             ));

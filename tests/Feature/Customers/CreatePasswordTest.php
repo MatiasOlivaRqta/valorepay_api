@@ -7,6 +7,8 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use ValorePay\Accounts\Infrastructure\Queue\RetryCustomerCvuJob;
 
 uses(RefreshDatabase::class);
 
@@ -115,6 +117,7 @@ function fakeBank(int $createStatus = 201): void
     ]);
     Http::preventStrayRequests();
     Http::fake([
+        'bank.test/api/v1/banks/a/cvus?cuit=*' => Http::response(['message' => 'CVUs found', 'data' => []], 200),
         'bank.test/api/v1/banks/a/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => '0000123400123456789012']], $createStatus),
         'bank.test/api/v1/banks/a/cvus/*/alias' => Http::response(['message' => 'Alias assigned', 'data' => null], 200),
     ]);
@@ -141,7 +144,8 @@ it("creates the customer's CVU with alias when they create their password", func
         && $request['pspCode'] === '1234');
 });
 
-it('creates the password without a CVU when the bank fails', function (): void {
+it('creates the password and records a pending CVU when the bank is down', function (): void {
+    Queue::fake();
     givenCustomerTaxId();
     fakeBank(createStatus: 503);
 
@@ -149,6 +153,11 @@ it('creates the password without a CVU when the bank fails', function (): void {
 
     expect(Hash::check('abcdef12', storedCustomer()->password))->toBeTrue();
     $this->assertDatabaseMissing('cvus', ['customer_id' => PASSWORD_CUSTOMER_ID]);
+    $this->assertDatabaseHas('pending_cvus', ['customer_id' => PASSWORD_CUSTOMER_ID, 'status' => 'pending', 'attempts' => 1]);
+    Queue::assertPushed(RetryCustomerCvuJob::class, fn (RetryCustomerCvuJob $job): bool => $job->customerId === PASSWORD_CUSTOMER_ID
+        && $job->delay === 30
+        && $job->tries === 5
+        && $job->backoff === [60, 120, 180, 300]);
 });
 
 it('creates the password without a CVU when the customer has no TAXID', function (): void {

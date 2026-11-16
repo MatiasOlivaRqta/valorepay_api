@@ -27,6 +27,24 @@ final class OpenCustomerCvuHandler
             return null;
         }
 
+        if ($command->onlyFirst) {
+            $existing = $this->bank->findCvuByCuit($command->newCvu->cuit);
+
+            if ($existing !== null) {
+                $cvu = Cvu::open(CvuId::generate(), $command->customerId, Provider::A, $existing->number);
+                $this->cvus->save($cvu);
+
+                if ($existing->alias !== null) {
+                    $cvu = $cvu->assignAlias($existing->alias);
+                    $this->cvus->save($cvu);
+
+                    return $cvu;
+                }
+
+                return $this->assignAlias($cvu);
+            }
+        }
+
         if ($command->alias !== null && $this->bank->isAliasTaken($command->alias)) {
             throw new AliasAlreadyTakenException;
         }

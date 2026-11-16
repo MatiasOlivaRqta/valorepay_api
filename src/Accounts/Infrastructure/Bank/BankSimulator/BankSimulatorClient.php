@@ -14,6 +14,28 @@ final class BankSimulatorClient
     private const REQUEST_TIMEOUT_SECONDS = 10;
 
     /**
+     * @return array<string, mixed>
+     */
+    public function findCvusByCuit(string $cuit): array
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Api-Key' => config('banks.bank_a.api_key'),
+            ])->timeout(self::REQUEST_TIMEOUT_SECONDS)->get(config('banks.base_url').'/api/v1/banks/a/cvus', ['cuit' => $cuit]);
+        } catch (ConnectionException) {
+            throw new BankUnavailableException;
+        }
+
+        if ($response->serverError()) {
+            throw new BankUnavailableException;
+        }
+
+        $response = $response->throw()->json();
+
+        return is_array($response) ? $response : [];
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */

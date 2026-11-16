@@ -2779,13 +2779,40 @@
                                                 },
                                                 "last_page": {
                                                     "type": "integer"
+                                                },
+                                                "pending_cvu": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "status": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "pending",
+                                                                "failed"
+                                                            ]
+                                                        },
+                                                        "attempts": {
+                                                            "type": "integer"
+                                                        },
+                                                        "last_attempt_at": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "status",
+                                                        "attempts",
+                                                        "last_attempt_at"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "current_page",
                                                 "per_page",
                                                 "total",
-                                                "last_page"
+                                                "last_page",
+                                                "pending_cvu"
                                             ]
                                         }
                                     },

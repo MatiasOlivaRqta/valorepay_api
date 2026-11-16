@@ -6,6 +6,7 @@ namespace ValorePay\Accounts\Infrastructure\Bank\BankSimulator;
 
 use Illuminate\Support\Facades\Log;
 use ValorePay\Accounts\Application\Contracts\BankGatewayInterface;
+use ValorePay\Accounts\Application\Contracts\ExistingBankCvu;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
 use ValorePay\Accounts\Domain\Cvu\Alias;
@@ -18,6 +19,21 @@ final class BankSimulatorGateway implements BankGatewayInterface
     private const ALIAS_TAKEN_CODE = 'ALIAS_ALREADY_TAKEN';
 
     public function __construct(private readonly BankSimulatorClient $client) {}
+
+    public function findCvuByCuit(string $cuit): ?ExistingBankCvu
+    {
+        $response = $this->client->findCvusByCuit($cuit);
+        $existing = $response['data'][0] ?? null;
+
+        if ($existing === null) {
+            return null;
+        }
+
+        return new ExistingBankCvu(
+            new CvuNumber($existing['cvu']),
+            $existing['alias'] === null ? null : new Alias($existing['alias']),
+        );
+    }
 
     public function createCvu(NewCvu $newCvu): CvuNumber
     {
