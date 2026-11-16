@@ -12,6 +12,8 @@ use ValorePay\Accounts\Application\DeactivateCustomerCvus\DeactivateCustomerCvus
 use ValorePay\Accounts\Application\DeactivateCustomerCvus\DeactivateCustomerCvusHandler;
 use ValorePay\Accounts\Application\OpenActivationCvu\OpenActivationCvuCommand;
 use ValorePay\Accounts\Application\OpenActivationCvu\OpenActivationCvuHandler;
+use ValorePay\Accounts\Application\ReactivateCustomerCvus\ReactivateCustomerCvusCommand;
+use ValorePay\Accounts\Application\ReactivateCustomerCvus\ReactivateCustomerCvusHandler;
 use ValorePay\Customers\Application\Contracts\CustomerAccountRequest;
 use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 use ValorePay\Customers\Application\Contracts\CustomerCvusChange;
@@ -22,6 +24,7 @@ final class CustomerAccounts implements CustomerAccountsInterface
         private readonly OpenActivationCvuHandler $handler,
         private readonly DeactivateCustomerCvusHandler $deactivateHandler,
         private readonly CloseCustomerCvusHandler $closeHandler,
+        private readonly ReactivateCustomerCvusHandler $reactivateHandler,
     ) {}
 
     public function deactivateCvusFor(CustomerCvusChange $change): void
@@ -61,5 +64,14 @@ final class CustomerAccounts implements CustomerAccountsInterface
                 'exception' => $exception::class,
             ]);
         }
+    }
+
+    public function reactivateCvusFor(CustomerCvusChange $change): void
+    {
+        $this->reactivateHandler->handle(new ReactivateCustomerCvusCommand(
+            $change->adminId,
+            $change->ipAddress,
+            $change->customerId,
+        ));
     }
 }

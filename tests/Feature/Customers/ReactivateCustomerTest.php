@@ -87,3 +87,46 @@ it('rejects requests without a token or with a limited token', function (): void
 
     expect(DB::table('customers')->where('id', REACTIVATION_CUSTOMER_ID)->value('deleted_at'))->toStartWith('2026-11-01 09:00:00');
 });
+
+function seedReactivationCvu(string $id, string $number): void
+{
+    DB::table('cvus')->insert([
+        'id' => $id,
+        'customer_id' => REACTIVATION_CUSTOMER_ID,
+        'provider' => 'A',
+        'cvu' => $number,
+        'alias' => null,
+        'balance' => 0,
+        'active' => true,
+        'created_at' => now()->subDay(),
+        'updated_at' => now()->subDay(),
+    ]);
+}
+
+function reactivationCvu(string $id): object
+{
+    return DB::table('cvus')->where('id', $id)->first(['active', 'deactivated_at']);
+}
+
+it('reactivates the CVUs deactivated with the customer and keeps manual and closed ones as they were', function (): void {
+    DB::table('customers')->where('id', REACTIVATION_CUSTOMER_ID)->update(['active' => true, 'transfer' => true, 'deleted_at' => null]);
+    $receiveOnly = '01890a5d-ac96-774b-bcce-b302099a8301';
+    $manual = '01890a5d-ac96-774b-bcce-b302099a8302';
+    $closed = '01890a5d-ac96-774b-bcce-b302099a8303';
+    seedReactivationCvu($receiveOnly, '0000123400000000000031');
+    seedReactivationCvu($manual, '0000123400000000000032');
+    seedReactivationCvu($closed, '0000123400000000000033');
+    DB::table('cvus')->where('id', $manual)->update(['active' => false]);
+    DB::table('cvus')->where('id', $closed)->update(['active' => false, 'deactivated_at' => '2026-11-10 10:00:00']);
+
+    $this->withToken($this->token)->deleteJson('/api/v1/admin/customers/'.REACTIVATION_CUSTOMER_ID, ['cvu_fate' => 'receive_only'])->assertOk();
+    expect((bool) reactivationCvu($receiveOnly)->active)->toBeFalse();
+
+    $this->withToken($this->token)->patchJson(reactivationUrl())->assertOk();
+
+    expect((bool) reactivationCvu($receiveOnly)->active)->toBeTrue()
+        ->and((bool) reactivationCvu($manual)->active)->toBeFalse()
+        ->and((bool) reactivationCvu($closed)->active)->toBeFalse()
+        ->and(reactivationCvu($closed)->deactivated_at)->not->toBeNull()
+        ->and(DB::table('audit_system')->where('action', 'cvu_reactivated')->where('target_id', $receiveOnly)->count())->toBe(1);
+});

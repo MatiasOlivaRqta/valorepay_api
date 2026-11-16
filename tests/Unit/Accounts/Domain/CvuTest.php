@@ -10,6 +10,7 @@ use ValorePay\Accounts\Domain\Cvu\CvuNumber;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuNotDeactivatedWithCustomerException;
 use ValorePay\Accounts\Domain\Cvu\Provider;
 
 function domainCvu(): Cvu
@@ -69,4 +70,27 @@ it('cannot close, deactivate or reactivate a closed CVU', function (Closure $cha
 it('is not closed when only deactivated', function (): void {
     expect(domainCvu()->deactivate()->isClosed())->toBeFalse()
         ->and(domainCvu()->deactivate()->closedAt())->toBeNull();
+});
+
+it('reactivates with the customer a CVU deactivated with the customer', function (): void {
+    $deactivated = domainCvu()->deactivateWithCustomer();
+
+    $reactivated = $deactivated->reactivateWithCustomer();
+
+    expect($deactivated->isActive())->toBeFalse()
+        ->and($deactivated->isDeactivatedWithCustomer())->toBeTrue()
+        ->and($reactivated->isActive())->toBeTrue()
+        ->and($reactivated->isDeactivatedWithCustomer())->toBeFalse();
+});
+
+it('cannot reactivate with the customer a manually deactivated CVU', function (): void {
+    domainCvu()->deactivate()->reactivateWithCustomer();
+})->throws(CvuNotDeactivatedWithCustomerException::class);
+
+it('clears the customer mark when reactivated manually or closed', function (): void {
+    $reactivated = domainCvu()->deactivateWithCustomer()->reactivate();
+    $closed = domainCvu()->deactivateWithCustomer()->close(new DateTimeImmutable('2026-11-16 10:00:00'));
+
+    expect($reactivated->isDeactivatedWithCustomer())->toBeFalse()
+        ->and($closed->isDeactivatedWithCustomer())->toBeFalse();
 });

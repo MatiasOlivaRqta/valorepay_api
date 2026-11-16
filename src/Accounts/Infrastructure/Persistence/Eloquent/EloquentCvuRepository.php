@@ -31,10 +31,11 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
             'alias' => $cvu->alias()?->value,
             'balance' => $cvu->balanceInCents(),
             'active' => $cvu->isActive(),
+            'deactivated_with_customer' => $cvu->isDeactivatedWithCustomer(),
             'deactivated_at' => $cvu->closedAt(),
             'created_at' => $now,
             'updated_at' => $now,
-        ], ['id'], ['customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'deactivated_at', 'updated_at']);
+        ], ['id'], ['customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'deactivated_with_customer', 'deactivated_at', 'updated_at']);
     }
 
     public function findForCustomer(string $customerId, CvuId $id): ?Cvu
@@ -42,7 +43,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
         $row = DB::table('cvus')
             ->where('id', $id->value)
             ->where('customer_id', $customerId)
-            ->first(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at', 'deactivated_at']);
+            ->first(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'deactivated_with_customer', 'created_at', 'deactivated_at']);
 
         if ($row === null) {
             return null;
@@ -56,6 +57,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
             alias: $row->alias === null ? null : new Alias($row->alias),
             balanceInCents: (int) $row->balance,
             active: (bool) $row->active,
+            deactivatedWithCustomer: (bool) $row->deactivated_with_customer,
             createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
             closedAt: $row->deactivated_at === null ? null : new DateTimeImmutable($row->deactivated_at),
         ));
@@ -72,7 +74,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
         return array_values(DB::table('cvus')
             ->where('customer_id', $customerId)
             ->whereNull('deactivated_at')
-            ->get(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at', 'deactivated_at'])
+            ->get(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'deactivated_with_customer', 'created_at', 'deactivated_at'])
             ->map(fn (stdClass $row): Cvu => Cvu::restore(new CvuState(
                 id: new CvuId($row->id),
                 customerId: $row->customer_id,
@@ -81,8 +83,30 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
                 alias: $row->alias === null ? null : new Alias($row->alias),
                 balanceInCents: (int) $row->balance,
                 active: (bool) $row->active,
+                deactivatedWithCustomer: (bool) $row->deactivated_with_customer,
                 createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
                 closedAt: null,
+            )))->all());
+    }
+
+    /** @return list<Cvu> */
+    public function findDeactivatedWithCustomer(string $customerId): array
+    {
+        return array_values(DB::table('cvus')
+            ->where('customer_id', $customerId)
+            ->where('deactivated_with_customer', true)
+            ->get(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'deactivated_with_customer', 'created_at', 'deactivated_at'])
+            ->map(fn (stdClass $row): Cvu => Cvu::restore(new CvuState(
+                id: new CvuId($row->id),
+                customerId: $row->customer_id,
+                provider: Provider::from($row->provider),
+                number: new CvuNumber($row->cvu),
+                alias: $row->alias === null ? null : new Alias($row->alias),
+                balanceInCents: (int) $row->balance,
+                active: (bool) $row->active,
+                deactivatedWithCustomer: (bool) $row->deactivated_with_customer,
+                createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
+                closedAt: $row->deactivated_at === null ? null : new DateTimeImmutable($row->deactivated_at),
             )))->all());
     }
 
@@ -101,7 +125,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
 
         $cvus = $query
             ->orderByDesc('created_at')
-            ->paginate($perPage, ['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at', 'deactivated_at'], 'page', $page);
+            ->paginate($perPage, ['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'deactivated_with_customer', 'created_at', 'deactivated_at'], 'page', $page);
 
         return new CvuPage(
             array_values($cvus->getCollection()->map(
@@ -113,6 +137,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
                     alias: $row->alias === null ? null : new Alias($row->alias),
                     balanceInCents: (int) $row->balance,
                     active: (bool) $row->active,
+                    deactivatedWithCustomer: (bool) $row->deactivated_with_customer,
                     createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
                     closedAt: $row->deactivated_at === null ? null : new DateTimeImmutable($row->deactivated_at),
                 )),

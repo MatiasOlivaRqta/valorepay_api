@@ -18,5 +18,6 @@ final readonly class CvuState
         public bool $active,
         public ?DateTimeImmutable $createdAt,
         public ?DateTimeImmutable $closedAt,
+        public bool $deactivatedWithCustomer = false,
     ) {}
 }

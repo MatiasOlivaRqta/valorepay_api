@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuNotDeactivatedWithCustomerException;
 
 final readonly class Cvu
 {
@@ -21,6 +22,7 @@ final readonly class Cvu
         private bool $active,
         private ?DateTimeImmutable $createdAt,
         private ?DateTimeImmutable $closedAt,
+        private bool $deactivatedWithCustomer = false,
     ) {}
 
     public static function open(CvuId $id, string $customerId, Provider $provider, CvuNumber $number): self
@@ -40,6 +42,7 @@ final readonly class Cvu
             $state->active,
             $state->createdAt,
             $state->closedAt,
+            $state->deactivatedWithCustomer,
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class Cvu
             $this->active,
             $this->createdAt,
             $this->closedAt,
+            $this->deactivatedWithCustomer,
         );
     }
 
@@ -102,6 +106,38 @@ final readonly class Cvu
             $this->createdAt,
             $this->closedAt,
         );
+    }
+
+    public function deactivateWithCustomer(): self
+    {
+        $deactivated = $this->deactivate();
+
+        return new self(
+            $deactivated->id,
+            $deactivated->customerId,
+            $deactivated->provider,
+            $deactivated->number,
+            $deactivated->alias,
+            $deactivated->balanceInCents,
+            $deactivated->active,
+            $deactivated->createdAt,
+            $deactivated->closedAt,
+            true,
+        );
+    }
+
+    public function reactivateWithCustomer(): self
+    {
+        if (! $this->deactivatedWithCustomer) {
+            throw new CvuNotDeactivatedWithCustomerException;
+        }
+
+        return $this->reactivate();
+    }
+
+    public function isDeactivatedWithCustomer(): bool
+    {
+        return $this->deactivatedWithCustomer;
     }
 
     public function close(DateTimeImmutable $at): self

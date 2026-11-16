@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Tests\Fakes\Customers\FakeCustomerAccounts;
 use Tests\Fakes\Customers\FakeCustomerAuditTrail;
 use Tests\Fakes\Customers\FakeCustomerFees;
 use Tests\Fakes\Customers\FakeCustomerRepository;
@@ -40,7 +41,7 @@ it('reactivates the customer under a row lock and records it', function (): void
     $customers = customersForReactivation();
     $audit = new FakeCustomerAuditTrail;
 
-    $customer = (new ReactivateCustomerHandler($customers, $audit, $customers->transactions, new FakeCustomerFees($customers->transactions)))->handle(reactivationCommand());
+    $customer = (new ReactivateCustomerHandler($customers, $audit, $customers->transactions, new FakeCustomerFees($customers->transactions), new FakeCustomerAccounts))->handle(reactivationCommand());
 
     expect($customers->saved[0]->deletedAt())->toBeNull()
         ->and($customers->saved[0]->active())->toBeTrue()
@@ -54,7 +55,7 @@ it('reactivates the customer fees inside the same transaction', function (): voi
     $customers = customersForReactivation();
     $fees = new FakeCustomerFees($customers->transactions);
 
-    (new ReactivateCustomerHandler($customers, new FakeCustomerAuditTrail, $customers->transactions, $fees))->handle(reactivationCommand());
+    (new ReactivateCustomerHandler($customers, new FakeCustomerAuditTrail, $customers->transactions, $fees, new FakeCustomerAccounts))->handle(reactivationCommand());
 
     expect($fees->reactivated)->toBe([[
         'customerId' => FakeCustomerRepository::NEXT_ID,
@@ -67,7 +68,7 @@ it('reactivates the customer fees inside the same transaction', function (): voi
 it('rejects an unknown customer without recording anything', function (): void {
     $customers = customersForReactivation();
     $audit = new FakeCustomerAuditTrail;
-    $handler = new ReactivateCustomerHandler($customers, $audit, $customers->transactions, new FakeCustomerFees($customers->transactions));
+    $handler = new ReactivateCustomerHandler($customers, $audit, $customers->transactions, new FakeCustomerFees($customers->transactions), new FakeCustomerAccounts);
 
     expect(fn () => $handler->handle(reactivationCommand('9d4c1b7e-1a2b-4c3d-8e9f-0a1b2c3d4e5f')))->toThrow(CustomerNotFoundException::class)
         ->and($audit->reactivated)->toBeEmpty();
