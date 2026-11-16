@@ -6,6 +6,7 @@ namespace ValorePay\Accounts\Application\OpenCustomerCvu;
 
 use ValorePay\Accounts\Application\Contracts\BankGatewayInterface;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
 use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\Cvu;
 use ValorePay\Accounts\Domain\Cvu\CvuId;
@@ -28,7 +29,15 @@ final class OpenCustomerCvuHandler
         }
 
         if ($command->onlyFirst) {
-            $existing = $this->bank->findCvuByCuit($command->newCvu->cuit);
+            try {
+                $existing = $this->bank->findCvuByCuit($command->newCvu->cuit);
+            } catch (BankRejectedException $exception) {
+                if (! $command->toleratesLookupRejection) {
+                    throw $exception;
+                }
+
+                $existing = null;
+            }
 
             if ($existing !== null) {
                 $cvu = Cvu::open(CvuId::generate(), $command->customerId, Provider::A, $existing->number);
@@ -58,8 +67,8 @@ final class OpenCustomerCvuHandler
 
     private function openCvu(OpenCustomerCvuCommand $command): Cvu
     {
-        $number = $this->bank->createCvu($command->newCvu);
-        $cvu = Cvu::open(CvuId::generate(), $command->customerId, Provider::A, $number);
+        $created = $this->bank->createCvu($command->newCvu);
+        $cvu = Cvu::open(CvuId::generate(), $command->customerId, $created->provider, $created->number);
         $this->cvus->save($cvu);
 
         return $cvu;
@@ -68,7 +77,7 @@ final class OpenCustomerCvuHandler
     private function assignGivenAlias(Cvu $cvu, Alias $alias): Cvu
     {
         try {
-            $this->bank->assignAlias($cvu->number(), $alias);
+            $this->bank->assignAlias($cvu->provider(), $cvu->number(), $alias);
         } catch (AliasAlreadyTakenException) {
             return $cvu;
         }
@@ -85,7 +94,7 @@ final class OpenCustomerCvuHandler
             $alias = Alias::generate();
 
             try {
-                $this->bank->assignAlias($cvu->number(), $alias);
+                $this->bank->assignAlias($cvu->provider(), $cvu->number(), $alias);
             } catch (AliasAlreadyTakenException $exception) {
                 if ($attempt === self::MAX_ALIAS_ATTEMPTS) {
                     throw $exception;

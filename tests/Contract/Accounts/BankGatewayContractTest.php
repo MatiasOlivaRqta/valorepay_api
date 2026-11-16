@@ -2,14 +2,20 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\Fakes\Accounts\FakeBankGateway;
 use Tests\TestCase;
+use ValorePay\Accounts\Application\Contracts\CreatedBankCvu;
 use ValorePay\Accounts\Application\Contracts\ExistingBankCvu;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
+use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
 use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\CvuNumber;
+use ValorePay\Accounts\Domain\Cvu\Provider;
+use ValorePay\Accounts\Infrastructure\Bank\BankSimulator\BankSimulatorClient;
 use ValorePay\Accounts\Infrastructure\Bank\BankSimulator\BankSimulatorGateway;
 
 uses(TestCase::class);
@@ -18,11 +24,7 @@ const BANK_SIMULATOR_CVU = '0000123400123456789012';
 const BANK_SIMULATOR_TAKEN_ALIAS = 'casa.luna.perro';
 
 beforeEach(function (): void {
-    config([
-        'banks.base_url' => 'https://bank.test',
-        'banks.bank_a.api_key' => 'test-bank-a-key',
-        'banks.psp_code' => '1234',
-    ]);
+    config(['banks.psp_code' => '1234']);
 
     Http::preventStrayRequests();
     Http::fake([
@@ -31,35 +33,69 @@ beforeEach(function (): void {
             ['id' => 'b2', 'cvu' => '0000123400999999999999', 'alias' => null, 'ownerName' => 'Acme', 'cuit' => '30500010912', 'personType' => 'J', 'pspCode' => '1234', 'createdAt' => '2026-11-02T10:00:00.000Z'],
         ]], 200),
         'bank.test/api/v1/banks/a/cvus?cuit=20123456786' => Http::response(['message' => 'CVUs found', 'data' => []], 200),
-        'bank.test/api/v1/banks/a/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => BANK_SIMULATOR_CVU]], 201),
-        'bank.test/api/v1/banks/a/cvus/*/alias' => fn ($request) => $request['alias'] === BANK_SIMULATOR_TAKEN_ALIAS
+        'bank.test/api/v1/banks/*/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => BANK_SIMULATOR_CVU]], 201),
+        'bank.test/api/v1/banks/*/cvus/*/alias' => fn ($request) => $request['alias'] === BANK_SIMULATOR_TAKEN_ALIAS
             ? Http::response(['message' => 'Alias already taken', 'data' => null, 'code' => 'ALIAS_ALREADY_TAKEN'], 409)
             : Http::response(['message' => 'Alias assigned', 'data' => ['alias' => $request['alias']]], 200),
+        'timeout.test/*' => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
+        'refused.test/*' => fn () => throw new ConnectionException('cURL error 7: Failed to connect'),
+        'down.test/*' => Http::response(['message' => 'Bank unavailable', 'data' => null, 'code' => 'BANK_UNAVAILABLE'], 503),
     ]);
 });
 
+function bankSimulatorGateway(Provider $provider, string $baseUrl = 'https://bank.test'): BankSimulatorGateway
+{
+    return new BankSimulatorGateway(
+        new BankSimulatorClient($baseUrl, strtolower($provider->value), 'test-bank-key'),
+        $provider,
+    );
+}
+
 dataset('bank gateways', [
-    'fake' => [fn () => new FakeBankGateway, FakeBankGateway::CVU, function (FakeBankGateway $bank): void {
+    'fake' => [fn () => new FakeBankGateway, Provider::A, function (FakeBankGateway $bank): void {
         $bank->takenAliases = 1;
     }],
-    'bank simulator' => [fn () => app(BankSimulatorGateway::class), BANK_SIMULATOR_CVU, fn () => null],
+    'fake bank B' => [fn () => new FakeBankGateway(Provider::B), Provider::B, function (FakeBankGateway $bank): void {
+        $bank->takenAliases = 1;
+    }],
+    'bank simulator A' => [fn () => bankSimulatorGateway(Provider::A), Provider::A, fn () => null],
+    'bank simulator B' => [fn () => bankSimulatorGateway(Provider::B), Provider::B, fn () => null],
 ]);
 
-it('creates a CVU and assigns the alias', function (Closure $gateway, string $expectedCvu, Closure $takeAlias): void {
+it('creates a CVU and assigns the alias', function (Closure $gateway, Provider $provider, Closure $takeAlias): void {
     $bank = $gateway();
 
-    $cvu = $bank->createCvu(new NewCvu('Acme', '30500010912', 'J'));
-    $bank->assignAlias($cvu, new Alias('rio.mesa.nube'));
+    $created = $bank->createCvu(new NewCvu('Acme', '30500010912', 'J'));
+    $bank->assignAlias($provider, $created->number, new Alias('rio.mesa.nube'));
 
-    expect($cvu)->toEqual(new CvuNumber($expectedCvu));
+    expect($created)->toEqual(new CreatedBankCvu(new CvuNumber(BANK_SIMULATOR_CVU), $provider));
 })->with('bank gateways');
 
-it('throws AliasAlreadyTakenException on a taken alias', function (Closure $gateway, string $expectedCvu, Closure $takeAlias): void {
+it('throws AliasAlreadyTakenException on a taken alias', function (Closure $gateway, Provider $provider, Closure $takeAlias): void {
     $bank = $gateway();
     $takeAlias($bank);
 
-    $bank->assignAlias(new CvuNumber($expectedCvu), new Alias(BANK_SIMULATOR_TAKEN_ALIAS));
+    $bank->assignAlias($provider, new CvuNumber(BANK_SIMULATOR_CVU), new Alias(BANK_SIMULATOR_TAKEN_ALIAS));
 })->with('bank gateways')->throws(AliasAlreadyTakenException::class);
+
+it('sends the request to its own bank with its API key', function (): void {
+    bankSimulatorGateway(Provider::B)->createCvu(new NewCvu('Acme', '30500010912', 'J'));
+
+    Http::assertSent(fn ($request): bool => $request->url() === 'https://bank.test/api/v1/banks/b/cvus'
+        && $request->hasHeader('X-Api-Key', 'test-bank-key'));
+});
+
+it('throws BankUnavailableException when the bank times out', function (): void {
+    bankSimulatorGateway(Provider::A, 'https://timeout.test')->createCvu(new NewCvu('Acme', '30500010912', 'J'));
+})->throws(BankUnavailableException::class);
+
+it('throws BankRejectedException when the bank refuses the connection', function (): void {
+    bankSimulatorGateway(Provider::A, 'https://refused.test')->createCvu(new NewCvu('Acme', '30500010912', 'J'));
+})->throws(BankRejectedException::class);
+
+it('throws BankRejectedException when the bank answers 5xx', function (): void {
+    bankSimulatorGateway(Provider::A, 'https://down.test')->createCvu(new NewCvu('Acme', '30500010912', 'J'));
+})->throws(BankRejectedException::class);
 
 dataset('bank lookups', [
     'fake' => [function (): FakeBankGateway {
@@ -68,7 +104,7 @@ dataset('bank lookups', [
 
         return $bank;
     }],
-    'bank simulator' => [fn () => app(BankSimulatorGateway::class)],
+    'bank simulator' => [fn () => bankSimulatorGateway(Provider::A)],
 ]);
 
 it('finds the existing CVU for a CUIT', function (Closure $gateway): void {

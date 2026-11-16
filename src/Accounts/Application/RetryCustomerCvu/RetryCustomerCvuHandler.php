@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ValorePay\Accounts\Application\RetryCustomerCvu;
 
 use DateTimeImmutable;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
 use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuCommand;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuHandler;
@@ -21,7 +22,7 @@ final class RetryCustomerCvuHandler
     {
         try {
             $this->openCvu->handle(new OpenCustomerCvuCommand($command->customerId, $command->newCvu));
-        } catch (BankUnavailableException $exception) {
+        } catch (BankRejectedException|BankUnavailableException $exception) {
             $pending = $this->pendingCvus->findByCustomer($command->customerId);
 
             if ($pending !== null) {

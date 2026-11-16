@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use ValorePay\Accounts\Application\ChangeCvuAlias\ChangeCvuAliasCommand;
 use ValorePay\Accounts\Application\ChangeCvuAlias\ChangeCvuAliasHandler;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
 use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
 use ValorePay\Accounts\Application\Exceptions\CvuNotFoundException;
 
@@ -21,6 +22,7 @@ final class ChangeCvuAliasController
      * @throws CvuNotFoundException
      * @throws AliasAlreadyTakenException
      * @throws BankUnavailableException
+     * @throws BankRejectedException
      */
     public function __invoke(ChangeCvuAliasRequest $request, string $customer, string $cvu): JsonResponse
     {

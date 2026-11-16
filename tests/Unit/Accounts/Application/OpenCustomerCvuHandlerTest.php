@@ -115,3 +115,11 @@ it('keeps the CVU without alias when the given alias is taken after the check', 
         ->and($cvu?->alias())->toBeNull()
         ->and(onlyCvu()->alias())->toBeNull();
 });
+
+it('saves the CVU with the provider that created it', function (): void {
+    $this->bank = new FakeBankGateway(Provider::B);
+
+    openCustomerCvu();
+
+    expect(onlyCvu()->provider())->toBe(Provider::B);
+});

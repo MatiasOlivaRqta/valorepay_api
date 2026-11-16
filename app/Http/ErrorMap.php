@@ -18,6 +18,7 @@ use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
+use ValorePay\Accounts\Application\Exceptions\BankRejectedException;
 use ValorePay\Accounts\Application\Exceptions\BankUnavailableException;
 use ValorePay\Accounts\Application\Exceptions\CustomerDeactivatedException as AccountsCustomerDeactivatedException;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotActiveException;
@@ -52,6 +53,7 @@ final class ErrorMap
         CustomerWithoutTaxIdException::class => ['status' => 409, 'code' => ErrorCode::CustomerWithoutTaxId, 'message' => 'The customer has no tax ID.'],
         AliasAlreadyTakenException::class => ['status' => 409, 'code' => ErrorCode::AliasAlreadyTaken, 'message' => 'The alias is already taken.'],
         BankUnavailableException::class => ['status' => 502, 'code' => ErrorCode::BankUnavailable, 'message' => 'The bank is unavailable. Please try again.'],
+        BankRejectedException::class => ['status' => 502, 'code' => ErrorCode::BankUnavailable, 'message' => 'The bank is unavailable. Please try again.'],
         CvuNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CvuNotFound, 'message' => 'CVU not found.'],
         CvuAlreadyInactiveException::class => ['status' => 409, 'code' => ErrorCode::CvuAlreadyInactive, 'message' => 'The CVU is already inactive.'],
         CvuAlreadyActiveException::class => ['status' => 409, 'code' => ErrorCode::CvuAlreadyActive, 'message' => 'The CVU is already active.'],
