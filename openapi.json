@@ -1710,6 +1710,24 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "name": "cvu_fate",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/CvuFate"
+                        }
+                    },
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -1847,6 +1865,45 @@
                                         "message",
                                         "data",
                                         "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The given data was invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "VALIDATION_ERROR"
+                                            ]
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code",
+                                        "errors"
                                     ]
                                 }
                             }
@@ -5901,6 +5958,14 @@
                     "C"
                 ],
                 "title": "CustomerType"
+            },
+            "CvuFate": {
+                "type": "string",
+                "enum": [
+                    "receive_only",
+                    "close"
+                ],
+                "title": "CvuFate"
             },
             "CvuListResource": {
                 "type": "object",

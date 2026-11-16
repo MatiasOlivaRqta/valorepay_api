@@ -10,6 +10,9 @@ interface CvuRepositoryInterface
 
     public function findForCustomer(string $customerId, CvuId $id): ?Cvu;
 
+    /** @return list<Cvu> */
+    public function findOpenForCustomer(string $customerId): array;
+
     public function existsForCustomer(string $customerId): bool;
 
     public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage;

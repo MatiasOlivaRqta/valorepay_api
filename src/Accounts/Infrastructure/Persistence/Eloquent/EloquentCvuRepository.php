@@ -66,6 +66,26 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
         return DB::table('cvus')->where('customer_id', $customerId)->exists();
     }
 
+    /** @return list<Cvu> */
+    public function findOpenForCustomer(string $customerId): array
+    {
+        return array_values(DB::table('cvus')
+            ->where('customer_id', $customerId)
+            ->whereNull('deactivated_at')
+            ->get(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at', 'deactivated_at'])
+            ->map(fn (stdClass $row): Cvu => Cvu::restore(new CvuState(
+                id: new CvuId($row->id),
+                customerId: $row->customer_id,
+                provider: Provider::from($row->provider),
+                number: new CvuNumber($row->cvu),
+                alias: $row->alias === null ? null : new Alias($row->alias),
+                balanceInCents: (int) $row->balance,
+                active: (bool) $row->active,
+                createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
+                closedAt: null,
+            )))->all());
+    }
+
     public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage
     {
         $query = DB::table('cvus')->where('customer_id', $filters->customerId);

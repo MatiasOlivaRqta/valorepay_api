@@ -13,5 +13,7 @@ final readonly class DeactivateCustomerCommand
         public string $ipAddress,
         public string $customerId,
         public DateTimeImmutable $now,
+        public CvuFate $cvuFate,
+        public ?string $code,
     ) {}
 }

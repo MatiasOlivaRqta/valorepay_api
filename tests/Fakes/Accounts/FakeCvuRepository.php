@@ -38,6 +38,11 @@ final class FakeCvuRepository implements CvuRepositoryInterface
         return false;
     }
 
+    public function findOpenForCustomer(string $customerId): array
+    {
+        return array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $customerId && ! $cvu->isClosed()));
+    }
+
     public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage
     {
         $cvus = array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $filters->customerId
