@@ -68,6 +68,15 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
         return DB::table('cvus')->where('customer_id', $customerId)->exists();
     }
 
+    /**
+     * @param  list<string>  $cvuIds
+     * @return array<string, string>
+     */
+    public function numbersByIds(array $cvuIds): array
+    {
+        return DB::table('cvus')->whereIn('id', $cvuIds)->pluck('cvu', 'id')->all();
+    }
+
     /** @return list<Cvu> */
     public function findOpenForCustomer(string $customerId): array
     {

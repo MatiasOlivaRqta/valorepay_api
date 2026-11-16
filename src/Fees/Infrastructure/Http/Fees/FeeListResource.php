@@ -26,6 +26,7 @@ final class FeeListResource extends JsonResource
             'customer_email' => $this->item->customerEmail,
             'customer_active' => $this->item->customerActive,
             'cvu_id' => $fee->cvuId(),
+            'cvu' => $this->item->cvu,
             'type' => $fee->terms()->type->value,
             'method' => $fee->terms()->method->value,
             'fee_percentage' => $fee->terms()->percentage->basisPoints,

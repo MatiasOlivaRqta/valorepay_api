@@ -249,3 +249,73 @@ it('answers 409 when a concurrent request already created the same active fee', 
     expect(DB::table('fees')->where('active', true)->count())->toBe(1)
         ->and(DB::table('audit_system')->where('action', 'fee_created')->count())->toBe(0);
 });
+
+function insertCvuForFee(string $customerId, bool $active = true, ?string $closedAt = null): string
+{
+    $id = (string) Str::uuid7();
+    DB::table('cvus')->insert([
+        'id' => $id,
+        'customer_id' => $customerId,
+        'provider' => 'A',
+        'cvu' => '00001234'.str_pad((string) random_int(0, 99999999999999), 14, '0', STR_PAD_LEFT),
+        'alias' => null,
+        'balance' => 0,
+        'active' => $active,
+        'deactivated_at' => $closedAt,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    return $id;
+}
+
+it('creates a fee for an active account of the customer and lists it with its CVU', function (): void {
+    $customerId = insertCustomerForFee();
+    $cvuId = insertCvuForFee($customerId);
+    $cvuNumber = DB::table('cvus')->where('id', $cvuId)->value('cvu');
+
+    $response = $this->withToken($this->token)->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId, 'cvu_id' => $cvuId]));
+
+    $response->assertCreated()
+        ->assertJsonPath('data.customer_id', $customerId)
+        ->assertJsonPath('data.cvu_id', $cvuId);
+    $this->assertDatabaseHas('fees', ['id' => $response->json('data.id'), 'customer_id' => $customerId, 'cvu_id' => $cvuId, 'active' => true]);
+    $this->withToken($this->token)->getJson('/api/v1/admin/fees')
+        ->assertOk()
+        ->assertJsonPath('data.0.cvu', $cvuNumber);
+});
+
+it('rejects a second active fee for the same account, type and method', function (): void {
+    $customerId = insertCustomerForFee();
+    $cvuId = insertCvuForFee($customerId);
+    $this->withToken($this->token)->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId, 'cvu_id' => $cvuId]))->assertCreated();
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId, 'cvu_id' => $cvuId, 'fee_fix' => 500]))
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'ACTIVE_FEE_ALREADY_EXISTS');
+    expect(DB::table('fees')->where('cvu_id', $cvuId)->count())->toBe(1);
+});
+
+it('rejects a CVU of another customer, an inactive CVU and a closed CVU', function (string $case): void {
+    $customerId = insertCustomerForFee();
+    $cvuId = match ($case) {
+        'other customer' => insertCvuForFee(insertCustomerForFee()),
+        'inactive' => insertCvuForFee($customerId, active: false),
+        'closed' => insertCvuForFee($customerId, active: false, closedAt: '2026-11-10 10:00:00'),
+    };
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/admin/fees', defaultFeeBody(['customer_id' => $customerId, 'cvu_id' => $cvuId]))
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'CVU_NOT_AVAILABLE_FOR_FEE');
+    expect(DB::table('fees')->count())->toBe(0);
+})->with(['other customer', 'inactive', 'closed']);
+
+it('rejects a cvu_id without customer_id', function (): void {
+    $this->withToken($this->token)
+        ->postJson('/api/v1/admin/fees', defaultFeeBody(['cvu_id' => (string) Str::uuid7()]))
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'VALIDATION_ERROR')
+        ->assertJsonValidationErrors(['customer_id']);
+});

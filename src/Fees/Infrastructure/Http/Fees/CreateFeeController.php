@@ -33,6 +33,7 @@ final class CreateFeeController
             (string) $request->ip(),
             $terms,
             $request->validated('customer_id'),
+            $request->validated('cvu_id'),
         ));
 
         return ApiResponse::success('Fee created.', new FeeResource($fee), 201);

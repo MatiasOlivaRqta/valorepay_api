@@ -111,6 +111,7 @@ it('shows every field, with the customer email for customer fees and null for de
             'customer_email' => 'ana@valorepay.test',
             'customer_active' => true,
             'cvu_id' => null,
+            'cvu' => null,
             'type' => 'WDW',
             'method' => 'qr',
             'fee_percentage' => 7,

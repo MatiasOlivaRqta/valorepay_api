@@ -34,7 +34,7 @@ final class ReactivateFeeHandler
             throw new CustomerNotEligibleException;
         }
 
-        if ($this->fees->existsActive($fee->customerId(), $fee->terms()->type, $fee->terms()->method)) {
+        if ($this->fees->existsActive($fee->customerId(), $fee->terms()->type, $fee->terms()->method, $fee->cvuId())) {
             throw new ActiveFeeAlreadyExistsException;
         }
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Tests\Fakes\Fees\FakeCustomerCvus;
 use Tests\Fakes\Fees\FakeCustomerEmails;
 use Tests\Fakes\Fees\FakeCustomerStatus;
 use Tests\Fakes\Fees\FakeFeeRepository;
@@ -30,7 +31,7 @@ function listedFee(string $id, ?string $customerId): Fee
 
 function listFeesHandler(FakeFeeRepository $fees, FakeCustomerEmails $emails, ?FakeCustomerStatus $status = null): ListFeesHandler
 {
-    return new ListFeesHandler($fees, $emails, $status ?? new FakeCustomerStatus);
+    return new ListFeesHandler($fees, $emails, $status ?? new FakeCustomerStatus, new FakeCustomerCvus);
 }
 
 it('tells whether the customer of each customer fee is active, asking once per page, and null for default fees', function (): void {

@@ -18,5 +18,11 @@ interface CvuRepositoryInterface
 
     public function existsForCustomer(string $customerId): bool;
 
+    /**
+     * @param  list<string>  $cvuIds
+     * @return array<string, string>
+     */
+    public function numbersByIds(array $cvuIds): array;
+
     public function paginateForCustomer(CvuFilters $filters, int $page, int $perPage): CvuPage;
 }
