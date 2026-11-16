@@ -9,6 +9,8 @@ use ValorePay\Accounts\Domain\Cvu\CvuNumber;
 
 interface BankGatewayInterface
 {
+    public function findCvuByCuit(string $cuit): ?ExistingBankCvu;
+
     public function createCvu(NewCvu $newCvu): CvuNumber;
 
     public function isAliasTaken(Alias $alias): bool;

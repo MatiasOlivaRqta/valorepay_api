@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use Tests\Fakes\Accounts\FakeBankGateway;
 use Tests\Fakes\Accounts\FakeCvuRepository;
+use ValorePay\Accounts\Application\Contracts\ExistingBankCvu;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuCommand;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuHandler;
 use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\Cvu;
+use ValorePay\Accounts\Domain\Cvu\CvuNumber;
 use ValorePay\Accounts\Domain\Cvu\Provider;
 
 const CVU_CUSTOMER_ID = '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11';
@@ -76,6 +78,28 @@ it('keeps the CVU without alias when the alias cannot be assigned', function (Cl
     '5 taken aliases' => [fn (FakeBankGateway $bank) => $bank->takenAliases = 5, AliasAlreadyTakenException::class],
     'bank error' => [fn (FakeBankGateway $bank) => $bank->aliasFailure = new RuntimeException('Bank unavailable'), RuntimeException::class],
 ]);
+
+it("adopts the bank's existing CVU for the CUIT instead of creating one", function (): void {
+    $this->bank->existingCvus['30500010912'] = new ExistingBankCvu(new CvuNumber(FakeBankGateway::CVU), null);
+
+    openCustomerCvu();
+
+    $cvu = onlyCvu();
+    expect($this->bank->createdCvus)->toBe([])
+        ->and($cvu->customerId())->toBe(CVU_CUSTOMER_ID)
+        ->and($cvu->number()->value)->toBe(FakeBankGateway::CVU)
+        ->and($cvu->alias()?->value)->toBe($this->bank->aliasAttempts[0]);
+});
+
+it('keeps the alias of the adopted CVU', function (): void {
+    $this->bank->existingCvus['30500010912'] = new ExistingBankCvu(new CvuNumber(FakeBankGateway::CVU), new Alias('acme.pagos'));
+
+    openCustomerCvu();
+
+    expect($this->bank->createdCvus)->toBe([])
+        ->and($this->bank->aliasAttempts)->toBe([])
+        ->and(onlyCvu()->alias()?->value)->toBe('acme.pagos');
+});
 
 it('keeps the CVU without alias when the given alias is taken after the check', function (): void {
     $this->bank->takenAliases = 1;

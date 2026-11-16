@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 final class ApiResponse
 {
-    /** @param array<string, int> $meta */
+    /** @param array<string, mixed> $meta */
     public static function paginated(string $message, AnonymousResourceCollection $data, array $meta): JsonResponse
     {
         return new JsonResponse([

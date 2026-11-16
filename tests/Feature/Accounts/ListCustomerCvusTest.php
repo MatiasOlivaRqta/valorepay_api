@@ -93,6 +93,33 @@ it('returns an empty list for a customer without CVUs', function (): void {
         ->assertJsonPath('meta.total', 0);
 });
 
+it('includes the pending CVU status in meta', function (): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+    DB::table('pending_cvus')->insert([
+        'customer_id' => $customerId,
+        'status' => 'failed',
+        'attempts' => 6,
+        'last_attempt_at' => '2026-11-16 10:00:00',
+    ]);
+
+    $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus")
+        ->assertOk()
+        ->assertJsonPath('meta.pending_cvu', [
+            'status' => 'failed',
+            'attempts' => 6,
+            'last_attempt_at' => '2026-11-16T10:00:00+00:00',
+        ]);
+});
+
+it('returns null pending_cvu when there is none', function (): void {
+    $customerId = insertCvuCustomer('acme@valorepay.test');
+
+    $response = $this->withToken($this->token)->getJson("/api/v1/admin/customers/{$customerId}/cvus")->assertOk();
+
+    expect($response->json('meta'))->toHaveKey('pending_cvu')
+        ->and($response->json('meta.pending_cvu'))->toBeNull();
+});
+
 it('returns 404 CUSTOMER_NOT_FOUND for an unknown customer', function (): void {
     $this->withToken($this->token)->getJson('/api/v1/admin/customers/0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11/cvus')
         ->assertNotFound()

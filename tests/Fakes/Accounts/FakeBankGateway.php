@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Fakes\Accounts;
 
 use ValorePay\Accounts\Application\Contracts\BankGatewayInterface;
+use ValorePay\Accounts\Application\Contracts\ExistingBankCvu;
 use ValorePay\Accounts\Application\Contracts\NewCvu;
 use ValorePay\Accounts\Application\Exceptions\AliasAlreadyTakenException;
 use ValorePay\Accounts\Domain\Cvu\Alias;
@@ -26,13 +27,27 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public ?\RuntimeException $aliasFailure = null;
 
+    public ?\RuntimeException $createFailure = null;
+
+    /** @var array<string, ExistingBankCvu> */
+    public array $existingCvus = [];
+
     public function isAliasTaken(Alias $alias): bool
     {
         return $this->aliasTaken;
     }
 
+    public function findCvuByCuit(string $cuit): ?ExistingBankCvu
+    {
+        return $this->existingCvus[$cuit] ?? null;
+    }
+
     public function createCvu(NewCvu $newCvu): CvuNumber
     {
+        if ($this->createFailure !== null) {
+            throw $this->createFailure;
+        }
+
         $this->createdCvus[] = $newCvu;
 
         return new CvuNumber(self::CVU);
