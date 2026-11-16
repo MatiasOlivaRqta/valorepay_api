@@ -17,6 +17,7 @@ enum ErrorCode: string
     case CustomerDeactivated = 'CUSTOMER_DEACTIVATED';
     case ActiveFeeAlreadyExists = 'ACTIVE_FEE_ALREADY_EXISTS';
     case CustomerAlreadyDeactivated = 'CUSTOMER_ALREADY_DEACTIVATED';
+    case CustomerDeactivationInProgress = 'CUSTOMER_DEACTIVATION_IN_PROGRESS';
     case CustomerNotDeactivated = 'CUSTOMER_NOT_DEACTIVATED';
     case CustomerNotEligible = 'CUSTOMER_NOT_ELIGIBLE';
     case CustomerNotFound = 'CUSTOMER_NOT_FOUND';

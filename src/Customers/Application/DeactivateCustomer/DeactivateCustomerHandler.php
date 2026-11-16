@@ -8,6 +8,7 @@ use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\CustomerChange;
 use ValorePay\Customers\Application\Contracts\CustomerCvusChange;
+use ValorePay\Customers\Application\Contracts\CustomerDeactivationLockInterface;
 use ValorePay\Customers\Application\Contracts\CustomerFeesChange;
 use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
@@ -27,24 +28,36 @@ final class DeactivateCustomerHandler
         private readonly CustomerFeesInterface $fees,
         private readonly CustomerAccountsInterface $accounts,
         private readonly TwoFactorConfirmationInterface $confirmation,
+        private readonly CustomerDeactivationLockInterface $lock,
     ) {}
 
     /**
      * @throws CustomerNotFoundException
      * @throws CustomerAlreadyDeactivatedException
+     * @throws CustomerDeactivationInProgressException
      */
     public function handle(DeactivateCustomerCommand $command): Customer
     {
         if ($command->cvuFate === CvuFate::Close) {
-            $customer = $this->customers->findById(new CustomerId($command->customerId))
-                ?? throw new CustomerNotFoundException;
-
-            if ($customer->deletedAt() !== null) {
-                throw new CustomerAlreadyDeactivatedException;
+            if (! $this->lock->acquire($command->customerId)) {
+                throw new CustomerDeactivationInProgressException;
             }
 
-            $this->confirmation->confirm($command->adminId, $command->code ?? '');
-            $this->accounts->closeCvusFor(new CustomerCvusChange($command->customerId, $command->adminId, $command->ipAddress));
+            try {
+                $customer = $this->customers->findById(new CustomerId($command->customerId))
+                    ?? throw new CustomerNotFoundException;
+
+                if ($customer->deletedAt() !== null) {
+                    throw new CustomerAlreadyDeactivatedException;
+                }
+
+                $this->confirmation->confirm($command->adminId, $command->code ?? '');
+                $this->accounts->closeCvusFor(new CustomerCvusChange($command->customerId, $command->adminId, $command->ipAddress));
+
+                return $this->transactions->run(fn (): Customer => $this->deactivate($command));
+            } finally {
+                $this->lock->release($command->customerId);
+            }
         }
 
         return $this->transactions->run(fn (): Customer => $this->deactivate($command));

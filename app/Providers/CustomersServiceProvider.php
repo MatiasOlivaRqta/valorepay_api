@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\CustomerCvuStatusInterface;
+use ValorePay\Customers\Application\Contracts\CustomerDeactivationLockInterface;
 use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\EmailConfirmationEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
@@ -34,6 +37,7 @@ use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
 use ValorePay\Customers\Infrastructure\Fees\CustomerFees;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditGateway;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditWebhookSignature;
+use ValorePay\Customers\Infrastructure\Lock\CacheCustomerDeactivationLock;
 use ValorePay\Customers\Infrastructure\Mail\LaravelEmailConfirmationEmailSender;
 use ValorePay\Customers\Infrastructure\Mail\LaravelPasswordLinkEmailSender;
 use ValorePay\Customers\Infrastructure\Mail\LaravelVerificationEmailSender;
@@ -70,6 +74,12 @@ final class CustomersServiceProvider extends ServiceProvider
         $this->app->bind(CustomerAuditTrailInterface::class, AuditTrail::class);
         $this->app->bind(CustomerFeesInterface::class, CustomerFees::class);
         $this->app->bind(CustomerAccountsInterface::class, CustomerAccounts::class);
+        $this->app->bind(CustomerDeactivationLockInterface::class, function (): CacheCustomerDeactivationLock {
+            $store = Cache::getStore();
+            assert($store instanceof LockProvider);
+
+            return new CacheCustomerDeactivationLock($store);
+        });
         $this->app->bind(TwoFactorConfirmationInterface::class, TwoFactorConfirmation::class);
         $this->app->bind(CustomerCvuStatusInterface::class, CustomerCvuStatus::class);
         $this->app->bind(KycWebhookEventsInterface::class, EloquentKycWebhookEvents::class);
