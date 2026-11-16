@@ -40,6 +40,17 @@ final class EloquentPendingCvuRepository implements PendingCvuRepositoryInterfac
         ));
     }
 
+    public function failedAmong(array $customerIds): array
+    {
+        return array_values(PendingCvuModel::query()
+            ->whereIn('customer_id', $customerIds)
+            ->where('status', PendingCvuStatus::Failed->value)
+            ->pluck('customer_id')
+            ->map(fn (mixed $id): string => (string) $id)
+            ->values()
+            ->all());
+    }
+
     public function deleteForCustomer(string $customerId): void
     {
         PendingCvuModel::query()->where('customer_id', $customerId)->delete();

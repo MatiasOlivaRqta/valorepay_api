@@ -10,5 +10,11 @@ interface PendingCvuRepositoryInterface
 
     public function findByCustomer(string $customerId): ?PendingCvu;
 
+    /**
+     * @param  list<string>  $customerIds
+     * @return list<string>
+     */
+    public function failedAmong(array $customerIds): array;
+
     public function deleteForCustomer(string $customerId): void;
 }

@@ -6,6 +6,7 @@ namespace Tests\Fakes\Accounts;
 
 use ValorePay\Accounts\Domain\PendingCvu\PendingCvu;
 use ValorePay\Accounts\Domain\PendingCvu\PendingCvuRepositoryInterface;
+use ValorePay\Accounts\Domain\PendingCvu\PendingCvuStatus;
 
 final class FakePendingCvuRepository implements PendingCvuRepositoryInterface
 {
@@ -20,6 +21,22 @@ final class FakePendingCvuRepository implements PendingCvuRepositoryInterface
     public function findByCustomer(string $customerId): ?PendingCvu
     {
         return $this->pendingCvus[$customerId] ?? null;
+    }
+
+    public function failedAmong(array $customerIds): array
+    {
+        $failedCustomerIds = [];
+
+        foreach ($this->pendingCvus as $pendingCvu) {
+            if (
+                $pendingCvu->status() === PendingCvuStatus::Failed
+                && in_array($pendingCvu->customerId(), $customerIds, true)
+            ) {
+                $failedCustomerIds[] = $pendingCvu->customerId();
+            }
+        }
+
+        return $failedCustomerIds;
     }
 
     public function deleteForCustomer(string $customerId): void
