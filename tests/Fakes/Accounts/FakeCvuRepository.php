@@ -38,6 +38,11 @@ final class FakeCvuRepository implements CvuRepositoryInterface
         return false;
     }
 
+    public function findDeactivatedWithCustomer(string $customerId): array
+    {
+        return array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $customerId && $cvu->isDeactivatedWithCustomer()));
+    }
+
     public function findOpenForCustomer(string $customerId): array
     {
         return array_values(array_filter($this->cvus, fn (Cvu $cvu): bool => $cvu->customerId() === $customerId && ! $cvu->isClosed()));

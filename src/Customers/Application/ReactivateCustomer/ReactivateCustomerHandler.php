@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace ValorePay\Customers\Application\ReactivateCustomer;
 
+use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\CustomerChange;
+use ValorePay\Customers\Application\Contracts\CustomerCvusChange;
 use ValorePay\Customers\Application\Contracts\CustomerFeesChange;
 use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
@@ -21,6 +23,7 @@ final class ReactivateCustomerHandler
         private readonly CustomerAuditTrailInterface $audit,
         private readonly TransactionManagerInterface $transactions,
         private readonly CustomerFeesInterface $fees,
+        private readonly CustomerAccountsInterface $accounts,
     ) {}
 
     public function handle(ReactivateCustomerCommand $command): Customer
@@ -36,6 +39,7 @@ final class ReactivateCustomerHandler
 
         $this->customers->save($reactivated);
         $this->fees->reactivateFor(new CustomerFeesChange($command->customerId, $command->adminId, $command->ipAddress));
+        $this->accounts->reactivateCvusFor(new CustomerCvusChange($command->customerId, $command->adminId, $command->ipAddress));
         $this->audit->recordCustomerReactivated($command->adminId, $command->ipAddress, new CustomerChange($customer, $reactivated));
 
         return $reactivated;

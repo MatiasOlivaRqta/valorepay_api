@@ -19,6 +19,9 @@ final class FakeCustomerAccounts implements CustomerAccountsInterface
     /** @var list<CustomerCvusChange> */
     public array $closedCvus = [];
 
+    /** @var list<CustomerCvusChange> */
+    public array $reactivatedCvus = [];
+
     public function openFor(CustomerAccountRequest $request): void
     {
         $this->requests[] = $request;
@@ -32,5 +35,10 @@ final class FakeCustomerAccounts implements CustomerAccountsInterface
     public function closeCvusFor(CustomerCvusChange $change): void
     {
         $this->closedCvus[] = $change;
+    }
+
+    public function reactivateCvusFor(CustomerCvusChange $change): void
+    {
+        $this->reactivatedCvus[] = $change;
     }
 }

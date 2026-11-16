@@ -21,7 +21,7 @@ final class DeactivateCustomerCvusHandler
                 continue;
             }
 
-            $changed = $cvu->deactivate();
+            $changed = $cvu->deactivateWithCustomer();
             $this->cvus->save($changed);
             $this->audit->recordCvuDeactivated($command->adminId, $command->ipAddress, $changed);
         }

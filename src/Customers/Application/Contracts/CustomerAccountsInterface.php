@@ -11,4 +11,6 @@ interface CustomerAccountsInterface
     public function deactivateCvusFor(CustomerCvusChange $change): void;
 
     public function closeCvusFor(CustomerCvusChange $change): void;
+
+    public function reactivateCvusFor(CustomerCvusChange $change): void;
 }
