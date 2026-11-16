@@ -26,6 +26,7 @@ final class CvuListResource extends JsonResource
             'provider' => $this->cvu->provider()->value,
             'balance' => $this->cvu->balanceInCents(),
             'active' => $this->cvu->isActive(),
+            'closed_at' => $this->cvu->closedAt()?->format(DateTimeImmutable::ATOM),
             'created_at' => $this->cvu->createdAt()?->format(DateTimeImmutable::ATOM),
         ];
     }

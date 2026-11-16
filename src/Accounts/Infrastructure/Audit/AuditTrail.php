@@ -22,6 +22,8 @@ final class AuditTrail implements CvuAuditTrailInterface
 
     private const REACTIVATED_ACTION = 'cvu_reactivated';
 
+    private const CLOSED_ACTION = 'cvu_closed';
+
     private const ACTIVE_KEY = 'active';
 
     private const ALIAS_KEY = 'alias';
@@ -55,6 +57,20 @@ final class AuditTrail implements CvuAuditTrailInterface
             targetId: $cvu->id()->value,
             oldValues: [self::ACTIVE_KEY => false],
             newValues: [self::ACTIVE_KEY => true],
+        ));
+    }
+
+    public function recordCvuClosed(string $adminId, string $ipAddress, Cvu $cvu): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::ACTOR_TYPE,
+            $adminId,
+            self::CLOSED_ACTION,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $cvu->id()->value,
+            oldValues: ['closed_at' => null],
+            newValues: [self::ACTIVE_KEY => false, 'closed_at' => $cvu->closedAt()?->format(\DateTimeImmutable::ATOM)],
         ));
     }
 

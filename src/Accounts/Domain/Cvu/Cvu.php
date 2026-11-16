@@ -6,6 +6,7 @@ namespace ValorePay\Accounts\Domain\Cvu;
 
 use DateTimeImmutable;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
 
 final readonly class Cvu
@@ -19,11 +20,12 @@ final readonly class Cvu
         private int $balanceInCents,
         private bool $active,
         private ?DateTimeImmutable $createdAt,
+        private ?DateTimeImmutable $closedAt,
     ) {}
 
     public static function open(CvuId $id, string $customerId, Provider $provider, CvuNumber $number): self
     {
-        return new self($id, $customerId, $provider, $number, null, 0, true, null);
+        return new self($id, $customerId, $provider, $number, null, 0, true, null, null);
     }
 
     public static function restore(CvuState $state): self
@@ -37,6 +39,7 @@ final readonly class Cvu
             $state->balanceInCents,
             $state->active,
             $state->createdAt,
+            $state->closedAt,
         );
     }
 
@@ -51,11 +54,16 @@ final readonly class Cvu
             $this->balanceInCents,
             $this->active,
             $this->createdAt,
+            $this->closedAt,
         );
     }
 
     public function deactivate(): self
     {
+        if ($this->isClosed()) {
+            throw new CvuAlreadyClosedException;
+        }
+
         if (! $this->active) {
             throw new CvuAlreadyInactiveException;
         }
@@ -69,11 +77,16 @@ final readonly class Cvu
             $this->balanceInCents,
             false,
             $this->createdAt,
+            $this->closedAt,
         );
     }
 
     public function reactivate(): self
     {
+        if ($this->isClosed()) {
+            throw new CvuAlreadyClosedException;
+        }
+
         if ($this->active) {
             throw new CvuAlreadyActiveException;
         }
@@ -87,7 +100,37 @@ final readonly class Cvu
             $this->balanceInCents,
             true,
             $this->createdAt,
+            $this->closedAt,
         );
+    }
+
+    public function close(DateTimeImmutable $at): self
+    {
+        if ($this->isClosed()) {
+            throw new CvuAlreadyClosedException;
+        }
+
+        return new self(
+            $this->id,
+            $this->customerId,
+            $this->provider,
+            $this->number,
+            $this->alias,
+            $this->balanceInCents,
+            false,
+            $this->createdAt,
+            $at,
+        );
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->closedAt !== null;
+    }
+
+    public function closedAt(): ?DateTimeImmutable
+    {
+        return $this->closedAt;
     }
 
     public function id(): CvuId

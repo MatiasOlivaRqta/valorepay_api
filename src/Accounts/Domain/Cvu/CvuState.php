@@ -17,5 +17,6 @@ final readonly class CvuState
         public int $balanceInCents,
         public bool $active,
         public ?DateTimeImmutable $createdAt,
+        public ?DateTimeImmutable $closedAt,
     ) {}
 }

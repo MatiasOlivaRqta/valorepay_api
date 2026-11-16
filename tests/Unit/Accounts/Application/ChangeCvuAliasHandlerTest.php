@@ -27,6 +27,8 @@ function aliasAuditSpy(): CvuAuditTrailInterface
 
         public function recordCvuDeactivated(string $adminId, string $ipAddress, Cvu $cvu): void {}
 
+        public function recordCvuClosed(string $adminId, string $ipAddress, Cvu $cvu): void {}
+
         public function recordCvuReactivated(string $adminId, string $ipAddress, Cvu $cvu): void {}
 
         public function recordCvuAliasChanged(string $adminId, string $ipAddress, ?Alias $previous, Cvu $cvu): void

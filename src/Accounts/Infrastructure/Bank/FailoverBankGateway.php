@@ -60,6 +60,11 @@ final class FailoverBankGateway implements BankGatewayInterface
         throw new BankRejectedException;
     }
 
+    public function closeCvu(Provider $provider, CvuNumber $cvu): void
+    {
+        $this->banks[$provider->value]->closeCvu($provider, $cvu);
+    }
+
     public function findCvuByCuit(string $cuit): ?ExistingBankCvu
     {
         return $this->banks[Provider::A->value]->findCvuByCuit($cuit);

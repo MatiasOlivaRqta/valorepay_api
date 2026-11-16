@@ -26,6 +26,7 @@ use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException as Accou
 use ValorePay\Accounts\Application\Exceptions\CustomerWithoutTaxIdException;
 use ValorePay\Accounts\Application\Exceptions\CvuNotFoundException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
 use ValorePay\Customers\Application\ConfirmEmail\InvalidEmailConfirmationTokenException;
 use ValorePay\Customers\Application\CreatePassword\InvalidPasswordTokenException;
@@ -57,6 +58,7 @@ final class ErrorMap
         CvuNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CvuNotFound, 'message' => 'CVU not found.'],
         CvuAlreadyInactiveException::class => ['status' => 409, 'code' => ErrorCode::CvuAlreadyInactive, 'message' => 'The CVU is already inactive.'],
         CvuAlreadyActiveException::class => ['status' => 409, 'code' => ErrorCode::CvuAlreadyActive, 'message' => 'The CVU is already active.'],
+        CvuAlreadyClosedException::class => ['status' => 409, 'code' => ErrorCode::CvuAlreadyClosed, 'message' => 'The CVU is already closed.'],
         AccountsCustomerDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerDeactivated, 'message' => 'The customer is deactivated.'],
         FeeNotFoundException::class => ['status' => 404, 'code' => ErrorCode::FeeNotFound, 'message' => 'Fee not found.'],
         FeeNotActiveException::class => ['status' => 409, 'code' => ErrorCode::FeeNotActive, 'message' => 'Only active fees can be edited.'],

@@ -31,9 +31,10 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
             'alias' => $cvu->alias()?->value,
             'balance' => $cvu->balanceInCents(),
             'active' => $cvu->isActive(),
+            'deactivated_at' => $cvu->closedAt(),
             'created_at' => $now,
             'updated_at' => $now,
-        ], ['id'], ['customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'updated_at']);
+        ], ['id'], ['customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'deactivated_at', 'updated_at']);
     }
 
     public function findForCustomer(string $customerId, CvuId $id): ?Cvu
@@ -41,7 +42,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
         $row = DB::table('cvus')
             ->where('id', $id->value)
             ->where('customer_id', $customerId)
-            ->first(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at']);
+            ->first(['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at', 'deactivated_at']);
 
         if ($row === null) {
             return null;
@@ -56,6 +57,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
             balanceInCents: (int) $row->balance,
             active: (bool) $row->active,
             createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
+            closedAt: $row->deactivated_at === null ? null : new DateTimeImmutable($row->deactivated_at),
         ));
     }
 
@@ -79,7 +81,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
 
         $cvus = $query
             ->orderByDesc('created_at')
-            ->paginate($perPage, ['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at'], 'page', $page);
+            ->paginate($perPage, ['id', 'customer_id', 'provider', 'cvu', 'alias', 'balance', 'active', 'created_at', 'deactivated_at'], 'page', $page);
 
         return new CvuPage(
             array_values($cvus->getCollection()->map(
@@ -92,6 +94,7 @@ final class EloquentCvuRepository implements CvuRepositoryInterface
                     balanceInCents: (int) $row->balance,
                     active: (bool) $row->active,
                     createdAt: $row->created_at === null ? null : new DateTimeImmutable($row->created_at),
+                    closedAt: $row->deactivated_at === null ? null : new DateTimeImmutable($row->deactivated_at),
                 )),
             )->all()),
             $cvus->currentPage(),

@@ -37,6 +37,8 @@ beforeEach(function (): void {
         'bank.test/api/v1/banks/*/cvus/*/alias' => fn ($request) => $request['alias'] === BANK_SIMULATOR_TAKEN_ALIAS
             ? Http::response(['message' => 'Alias already taken', 'data' => null, 'code' => 'ALIAS_ALREADY_TAKEN'], 409)
             : Http::response(['message' => 'Alias assigned', 'data' => ['alias' => $request['alias']]], 200),
+        'bank.test/api/v1/banks/*/cvus/*/close' => Http::response(['message' => 'CVU closed', 'data' => ['cvu' => BANK_SIMULATOR_CVU]], 200),
+        'closed.test/*' => Http::response(['message' => 'CVU already closed', 'data' => null, 'code' => 'CVU_ALREADY_CLOSED'], 409),
         'timeout.test/*' => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
         'refused.test/*' => fn () => throw new ConnectionException('cURL error 7: Failed to connect'),
         'down.test/*' => Http::response(['message' => 'Bank unavailable', 'data' => null, 'code' => 'BANK_UNAVAILABLE'], 503),
@@ -115,3 +117,21 @@ it('finds the existing CVU for a CUIT', function (Closure $gateway): void {
 it('returns null when the CUIT has none', function (Closure $gateway): void {
     expect($gateway()->findCvuByCuit('20123456786'))->toBeNull();
 })->with('bank lookups');
+
+it('closes a CVU in its bank', function (): void {
+    bankSimulatorGateway(Provider::B)->closeCvu(Provider::B, new CvuNumber(BANK_SIMULATOR_CVU));
+
+    Http::assertSent(fn ($request): bool => $request->method() === 'POST'
+        && $request->url() === 'https://bank.test/api/v1/banks/b/cvus/'.BANK_SIMULATOR_CVU.'/close'
+        && $request->hasHeader('X-Api-Key', 'test-bank-key'));
+});
+
+it("treats the bank's CVU_ALREADY_CLOSED as closed", function (): void {
+    bankSimulatorGateway(Provider::A, 'https://closed.test')->closeCvu(Provider::A, new CvuNumber(BANK_SIMULATOR_CVU));
+
+    expect(true)->toBeTrue();
+});
+
+it('throws BankRejectedException when the bank answers 5xx while closing', function (): void {
+    bankSimulatorGateway(Provider::A, 'https://down.test')->closeCvu(Provider::A, new CvuNumber(BANK_SIMULATOR_CVU));
+})->throws(BankRejectedException::class);

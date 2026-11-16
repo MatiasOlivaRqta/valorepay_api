@@ -17,4 +17,6 @@ interface BankGatewayInterface
     public function isAliasTaken(Alias $alias): bool;
 
     public function assignAlias(Provider $provider, CvuNumber $cvu, Alias $alias): void;
+
+    public function closeCvu(Provider $provider, CvuNumber $cvu): void;
 }
