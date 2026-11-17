@@ -107,6 +107,7 @@ it('shows every field, with the customer email for customer fees and null for de
     $response->assertOk()
         ->assertJsonPath('data.0', [
             'id' => $customerFeeId,
+            'level' => 'customer',
             'customer_id' => $customerId,
             'customer_email' => 'ana@valorepay.test',
             'customer_active' => true,

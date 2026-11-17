@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Infrastructure\Persistence\Eloquent;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -63,7 +64,17 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
         $query = FeeModel::query();
 
         if ($filters->customerId !== null) {
-            $query->where('customer_id', $filters->customerId);
+            if ($filters->includeDefaults && $filters->cvuId === null) {
+                $query->where(function (Builder $query) use ($filters): void {
+                    $query->where('customer_id', $filters->customerId)->orWhereNull('customer_id');
+                });
+            } else {
+                $query->where('customer_id', $filters->customerId);
+            }
+        }
+
+        if ($filters->cvuId !== null) {
+            $query->where('cvu_id', $filters->cvuId);
         }
 
         if ($filters->type !== null) {

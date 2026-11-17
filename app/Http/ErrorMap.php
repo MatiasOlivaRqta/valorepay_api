@@ -42,6 +42,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownExce
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\InvalidWebhookSignatureException;
 use ValorePay\Fees\Application\Exceptions\ActiveFeeAlreadyExistsException;
 use ValorePay\Fees\Application\Exceptions\CustomerNotEligibleException;
+use ValorePay\Fees\Application\Exceptions\CustomerNotFoundException as FeesCustomerNotFoundException;
 use ValorePay\Fees\Application\Exceptions\CvuNotAvailableForFeeException;
 use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
@@ -77,6 +78,7 @@ final class ErrorMap
         InvalidWebhookSignatureException::class => ['status' => 401, 'code' => ErrorCode::InvalidWebhookSignature, 'message' => 'Invalid webhook signature.'],
         CustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         AccountsCustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
+        FeesCustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         CustomerAlreadyDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerAlreadyDeactivated, 'message' => 'Customer already deactivated.'],
         CustomerDeactivationInProgressException::class => ['status' => 409, 'code' => ErrorCode::CustomerDeactivationInProgress, 'message' => 'Another admin is already deactivating this customer. Please try again in a moment.'],
         CustomerNotDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotDeactivated, 'message' => 'Customer is not deactivated.'],

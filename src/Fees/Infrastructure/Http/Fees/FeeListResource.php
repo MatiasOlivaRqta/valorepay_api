@@ -22,6 +22,7 @@ final class FeeListResource extends JsonResource
 
         return [
             'id' => $fee->id()->value,
+            'level' => $fee->cvuId() !== null ? 'account' : ($fee->customerId() !== null ? 'customer' : 'default'),
             'customer_id' => $fee->customerId(),
             'customer_email' => $this->item->customerEmail,
             'customer_active' => $this->item->customerActive,
