@@ -57,6 +57,9 @@ function wrongTotpCode(): string
 function updateFee(object $test, string $feeId, array $overrides = [], ?string $token = null): TestResponse
 {
     return $test->withToken($token ?? $test->token)->patchJson("/api/v1/admin/fees/{$feeId}", [
+        'customer_id' => null,
+        'type' => 'DEP',
+        'method' => 'cvu',
         'fee_percentage' => 275,
         'fee_fix' => 50,
         'code' => validTotpCode(),
@@ -164,6 +167,9 @@ it('rejects invalid data', function (array $overrides, string $field): void {
     'missing code' => [['code' => null], 'code'],
     'code with 5 digits' => [['code' => '12345'], 'code'],
     'code with letters' => [['code' => 'abcdef'], 'code'],
+    'missing type' => [['type' => null], 'type'],
+    'unknown method' => [['method' => 'cash'], 'method'],
+    'account without customer' => [['cvu_id' => '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e77'], 'cvu_id'],
 ]);
 
 it('rejects requests without a token', function (): void {
@@ -186,3 +192,107 @@ it('rejects tokens without the admin ability', function (): void {
 
     assertFeeUnchanged($feeId);
 });
+
+/** @param array<string, mixed> $overrides */
+function insertCustomerToEditFee(array $overrides = []): string
+{
+    $id = (string) Str::uuid7();
+    DB::table('customers')->insert([
+        'id' => $id,
+        'email' => "{$id}@valorepay.test",
+        'first_name' => 'First',
+        'last_name' => 'Last',
+        'dob' => '1990-01-01',
+        'gender' => 'not_specified',
+        'active' => true,
+        'transfer' => false,
+        'is_pep' => false,
+        'created_at' => now(),
+        'updated_at' => now(),
+        ...$overrides,
+    ]);
+
+    return $id;
+}
+
+function insertCvuToEditFee(string $customerId, string $number): string
+{
+    $id = (string) Str::uuid7();
+    DB::table('cvus')->insert([
+        'id' => $id,
+        'customer_id' => $customerId,
+        'provider' => 'A',
+        'cvu' => $number,
+        'alias' => null,
+        'balance' => 0,
+        'active' => true,
+        'deactivated_at' => null,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    return $id;
+}
+
+it('moves a customer fee to default level', function (): void {
+    $customerId = insertCustomerToEditFee();
+    $feeId = insertFeeToEdit(['customer_id' => $customerId]);
+
+    updateFee($this, $feeId, ['customer_id' => null, 'type' => 'WDW', 'method' => 'qr'])
+        ->assertOk()
+        ->assertJsonPath('data.customer_id', null)
+        ->assertJsonPath('data.cvu_id', null)
+        ->assertJsonPath('data.type', 'WDW')
+        ->assertJsonPath('data.method', 'qr');
+
+    $this->assertDatabaseHas('fees', ['id' => $feeId, 'customer_id' => null, 'cvu_id' => null, 'type' => 'WDW', 'method' => 'qr']);
+    $entry = DB::table('audit_system')->where('action', 'fee_updated')->sole();
+    expect(json_decode($entry->old_values, true)['customer_id'])->toBe($customerId)
+        ->and(json_decode($entry->new_values, true)['customer_id'])->toBeNull();
+});
+
+it('moves a fee to an account of another customer', function (): void {
+    $feeId = insertFeeToEdit(['customer_id' => insertCustomerToEditFee()]);
+    $otherCustomerId = insertCustomerToEditFee();
+    $cvuId = insertCvuToEditFee($otherCustomerId, '0000123400000000000096');
+
+    updateFee($this, $feeId, ['customer_id' => $otherCustomerId, 'cvu_id' => $cvuId])
+        ->assertOk()
+        ->assertJsonPath('data.customer_id', $otherCustomerId)
+        ->assertJsonPath('data.cvu_id', $cvuId)
+        ->assertJsonPath('data.cvu', '0000123400000000000096');
+
+    $this->assertDatabaseHas('fees', ['id' => $feeId, 'customer_id' => $otherCustomerId, 'cvu_id' => $cvuId]);
+});
+
+it('returns 409 ACTIVE_FEE_ALREADY_EXISTS for a duplicate combination', function (): void {
+    $customerId = insertCustomerToEditFee();
+    insertFeeToEdit(['customer_id' => $customerId, 'type' => 'WDW']);
+    $feeId = insertFeeToEdit();
+
+    updateFee($this, $feeId, ['customer_id' => $customerId, 'type' => 'WDW'])
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'ACTIVE_FEE_ALREADY_EXISTS');
+
+    assertFeeUnchanged($feeId);
+    $this->assertDatabaseHas('fees', ['id' => $feeId, 'customer_id' => null, 'type' => 'DEP']);
+});
+
+it('returns 422 for an inactive customer or a foreign account', function (string $case, string $code): void {
+    $feeId = insertFeeToEdit();
+    $customerId = insertCustomerToEditFee($case === 'inactive customer' ? ['active' => false] : []);
+    $body = ['customer_id' => $customerId];
+    if ($case === 'foreign account') {
+        $body['cvu_id'] = insertCvuToEditFee(insertCustomerToEditFee(), '0000123400000000000097');
+    }
+
+    updateFee($this, $feeId, $body)
+        ->assertUnprocessable()
+        ->assertJsonPath('code', $code);
+
+    assertFeeUnchanged($feeId);
+    $this->assertDatabaseHas('fees', ['id' => $feeId, 'customer_id' => null, 'cvu_id' => null]);
+})->with([
+    'inactive customer' => ['inactive customer', 'CUSTOMER_NOT_ELIGIBLE'],
+    'foreign account' => ['foreign account', 'CVU_NOT_AVAILABLE_FOR_FEE'],
+]);

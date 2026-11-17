@@ -5195,40 +5195,132 @@
                         }
                     },
                     "409": {
-                        "description": "Only active fees can be edited.",
+                        "description": "Only active fees can be edited.\n\nAn active fee already exists for this type and method.",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string"
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "FEE_NOT_ACTIVE"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
+                                            ]
                                         },
-                                        "data": {
-                                            "type": "null"
-                                        },
-                                        "code": {
-                                            "type": "string",
-                                            "enum": [
-                                                "FEE_NOT_ACTIVE"
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ACTIVE_FEE_ALREADY_EXISTS"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
                                             ]
                                         }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data",
-                                        "code"
                                     ]
                                 }
                             }
                         }
                     },
                     "422": {
-                        "description": "Invalid two-factor code.\n\nThe given data was invalid.",
+                        "description": "An account fee requires a customer.\n\nThe customer cannot receive new fees.\n\nThe CVU is not available for this fee.\n\nInvalid two-factor code.\n\nThe given data was invalid.",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "VALIDATION_ERROR"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "CUSTOMER_NOT_ELIGIBLE"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "CVU_NOT_AVAILABLE_FOR_FEE"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
+                                            ]
+                                        },
                                         {
                                             "type": "object",
                                             "properties": {
@@ -6414,6 +6506,9 @@
                             "null"
                         ]
                     },
+                    "cvu": {
+                        "type": "null"
+                    },
                     "type": {
                         "type": "string",
                         "enum": [
@@ -6447,6 +6542,7 @@
                     "customer_id",
                     "customer_email",
                     "cvu_id",
+                    "cvu",
                     "type",
                     "method",
                     "fee_percentage",
@@ -6639,6 +6735,35 @@
             "UpdateFeeRequest": {
                 "type": "object",
                 "properties": {
+                    "customer_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "cvu_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "DEP",
+                            "WDW"
+                        ]
+                    },
+                    "method": {
+                        "type": "string",
+                        "enum": [
+                            "cvu",
+                            "card",
+                            "qr"
+                        ]
+                    },
                     "fee_percentage": {
                         "type": "integer",
                         "minimum": 0,
@@ -6654,6 +6779,9 @@
                     }
                 },
                 "required": [
+                    "customer_id",
+                    "type",
+                    "method",
                     "fee_percentage",
                     "fee_fix",
                     "code"

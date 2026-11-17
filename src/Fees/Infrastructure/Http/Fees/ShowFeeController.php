@@ -19,6 +19,6 @@ final class ShowFeeController
     {
         $item = $this->handler->handle(new GetFeeCommand($id));
 
-        return ApiResponse::success('Fee.', new FeeResource($item->fee, $item->customerEmail));
+        return ApiResponse::success('Fee.', new FeeResource($item->fee, $item->customerEmail, $item->cvu));
     }
 }

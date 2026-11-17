@@ -45,6 +45,7 @@ use ValorePay\Fees\Application\Exceptions\CustomerNotEligibleException;
 use ValorePay\Fees\Application\Exceptions\CustomerNotFoundException as FeesCustomerNotFoundException;
 use ValorePay\Fees\Application\Exceptions\CvuNotAvailableForFeeException;
 use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeAccountWithoutCustomerException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
@@ -65,6 +66,7 @@ final class ErrorMap
         AccountsCustomerDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerDeactivated, 'message' => 'The customer is deactivated.'],
         FeeNotFoundException::class => ['status' => 404, 'code' => ErrorCode::FeeNotFound, 'message' => 'Fee not found.'],
         FeeNotActiveException::class => ['status' => 409, 'code' => ErrorCode::FeeNotActive, 'message' => 'Only active fees can be edited.'],
+        FeeAccountWithoutCustomerException::class => ['status' => 422, 'code' => ErrorCode::ValidationError, 'message' => 'An account fee requires a customer.'],
         FeeAlreadyInactiveException::class => ['status' => 409, 'code' => ErrorCode::FeeAlreadyInactive, 'message' => 'The fee is already inactive.'],
         FeeAlreadyActiveException::class => ['status' => 409, 'code' => ErrorCode::FeeAlreadyActive, 'message' => 'The fee is already active.'],
         CustomerNotEligibleException::class => ['status' => 422, 'code' => ErrorCode::CustomerNotEligible, 'message' => 'The customer cannot receive new fees.'],
