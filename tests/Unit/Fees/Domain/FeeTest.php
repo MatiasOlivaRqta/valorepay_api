@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeAccountWithoutCustomerException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
@@ -132,4 +133,39 @@ it('rejects reactivating with the customer a fee that was not deactivated with t
 
     expect(fn () => $fee->reactivateWithCustomer())->toThrow(FeeNotDeactivatedWithCustomerException::class)
         ->and($fee->isActive())->toBeFalse();
+});
+
+it('reassigns the terms, customer and account of an active fee', function (): void {
+    $fee = Fee::createDefault(
+        new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'),
+        new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000)),
+        'admin-1',
+    );
+    $terms = new FeeTerms(FeeType::Withdrawal, FeeMethod::Qr, new FeePercentage(275), new FixedFee(50));
+
+    $fee->reassign($terms, 'customer-1', 'cvu-1');
+
+    expect($fee->terms())->toEqual($terms)
+        ->and($fee->customerId())->toBe('customer-1')
+        ->and($fee->cvuId())->toBe('cvu-1')
+        ->and($fee->isActive())->toBeTrue();
+});
+
+it('rejects reassigning an inactive fee', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = new Fee(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', 'customer-1', null, false);
+
+    expect(fn () => $fee->reassign($terms, null, null))
+        ->toThrow(FeeNotActiveException::class)
+        ->and($fee->customerId())->toBe('customer-1');
+});
+
+it('rejects an account without a customer', function (): void {
+    $terms = new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000));
+    $fee = Fee::createForCustomer(new FeeId('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e22'), $terms, 'admin-1', 'customer-1');
+
+    expect(fn () => $fee->reassign($terms, null, 'cvu-1'))
+        ->toThrow(FeeAccountWithoutCustomerException::class)
+        ->and($fee->customerId())->toBe('customer-1')
+        ->and($fee->cvuId())->toBeNull();
 });

@@ -31,7 +31,7 @@ final class FeeRepositoryThatMissesActiveFees implements FeeRepositoryInterface
         $this->fees->save($fee);
     }
 
-    public function existsActive(?string $customerId, FeeType $type, FeeMethod $method, ?string $cvuId = null): bool
+    public function existsActive(?string $customerId, FeeType $type, FeeMethod $method, ?string $cvuId = null, ?FeeId $excluding = null): bool
     {
         return false;
     }

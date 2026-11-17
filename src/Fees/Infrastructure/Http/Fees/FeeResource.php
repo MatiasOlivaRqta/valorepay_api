@@ -10,8 +10,11 @@ use ValorePay\Fees\Domain\Fee\Fee;
 
 final class FeeResource extends JsonResource
 {
-    public function __construct(private readonly Fee $fee, private readonly ?string $customerEmail = null)
-    {
+    public function __construct(
+        private readonly Fee $fee,
+        private readonly ?string $customerEmail = null,
+        private readonly ?string $cvu = null,
+    ) {
         parent::__construct($fee);
     }
 
@@ -23,6 +26,7 @@ final class FeeResource extends JsonResource
             'customer_id' => $this->fee->customerId(),
             'customer_email' => $this->customerEmail,
             'cvu_id' => $this->fee->cvuId(),
+            'cvu' => $this->cvu,
             'type' => $this->fee->terms()->type->value,
             'method' => $this->fee->terms()->method->value,
             'fee_percentage' => $this->fee->terms()->percentage->basisPoints,

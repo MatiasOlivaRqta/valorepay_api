@@ -123,7 +123,7 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
         );
     }
 
-    public function existsActive(?string $customerId, FeeType $type, FeeMethod $method, ?string $cvuId = null): bool
+    public function existsActive(?string $customerId, FeeType $type, FeeMethod $method, ?string $cvuId = null, ?FeeId $excluding = null): bool
     {
         $query = FeeModel::query()
             ->where('customer_id', $customerId)
@@ -135,6 +135,10 @@ final class EloquentFeeRepository implements FeeRepositoryInterface
             $query->whereNull('cvu_id');
         } else {
             $query->where('cvu_id', $cvuId);
+        }
+
+        if ($excluding !== null) {
+            $query->where('id', '!=', $excluding->value);
         }
 
         return $query->exists();

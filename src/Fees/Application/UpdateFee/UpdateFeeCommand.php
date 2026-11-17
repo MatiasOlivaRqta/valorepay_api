@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Application\UpdateFee;
 
-use ValorePay\Fees\Domain\Fee\FeePercentage;
-use ValorePay\Fees\Domain\Fee\FixedFee;
+use ValorePay\Fees\Domain\Fee\FeeTerms;
 
 final readonly class UpdateFeeCommand
 {
@@ -13,8 +12,9 @@ final readonly class UpdateFeeCommand
         public string $adminId,
         public string $ipAddress,
         public string $feeId,
-        public FeePercentage $percentage,
-        public FixedFee $fixedFee,
+        public FeeTerms $terms,
+        public ?string $customerId,
+        public ?string $cvuId,
         public string $code,
     ) {}
 }

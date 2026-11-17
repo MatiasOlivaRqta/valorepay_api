@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Domain\Fee;
 
+use ValorePay\Fees\Domain\Fee\Exceptions\FeeAccountWithoutCustomerException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
@@ -15,8 +16,8 @@ final class Fee
         private readonly FeeId $id,
         private FeeTerms $terms,
         private readonly string $requestedBy,
-        private readonly ?string $customerId,
-        private readonly ?string $cvuId,
+        private ?string $customerId,
+        private ?string $cvuId,
         private bool $active,
         private bool $deactivatedWithCustomer = false,
     ) {}
@@ -63,6 +64,21 @@ final class Fee
         }
 
         $this->terms = new FeeTerms($this->terms->type, $this->terms->method, $percentage, $fixedFee);
+    }
+
+    public function reassign(FeeTerms $terms, ?string $customerId, ?string $cvuId): void
+    {
+        if (! $this->active) {
+            throw new FeeNotActiveException;
+        }
+
+        if ($cvuId !== null && $customerId === null) {
+            throw new FeeAccountWithoutCustomerException;
+        }
+
+        $this->terms = $terms;
+        $this->customerId = $customerId;
+        $this->cvuId = $cvuId;
     }
 
     public function deactivate(): void
