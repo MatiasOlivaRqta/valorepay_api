@@ -11,5 +11,7 @@ final readonly class FeeFilters
         public ?FeeType $type = null,
         public ?FeeMethod $method = null,
         public ?bool $active = null,
+        public ?string $cvuId = null,
+        public bool $includeDefaults = false,
     ) {}
 }

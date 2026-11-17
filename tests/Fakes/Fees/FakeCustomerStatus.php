@@ -11,8 +11,19 @@ final class FakeCustomerStatus implements CustomerStatusInterface
     /** @var list<list<string>> */
     public array $activeIdsRequests = [];
 
-    /** @param list<string> $activeCustomerIds */
-    public function __construct(private readonly array $activeCustomerIds = []) {}
+    /**
+     * @param  list<string>  $activeCustomerIds
+     * @param  list<string>  $inactiveCustomerIds
+     */
+    public function __construct(
+        private readonly array $activeCustomerIds = [],
+        private readonly array $inactiveCustomerIds = [],
+    ) {}
+
+    public function exists(string $customerId): bool
+    {
+        return in_array($customerId, [...$this->activeCustomerIds, ...$this->inactiveCustomerIds], true);
+    }
 
     public function isActive(string $customerId): bool
     {

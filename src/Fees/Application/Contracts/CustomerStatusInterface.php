@@ -6,6 +6,8 @@ namespace ValorePay\Fees\Application\Contracts;
 
 interface CustomerStatusInterface
 {
+    public function exists(string $customerId): bool;
+
     public function isActive(string $customerId): bool;
 
     /**
