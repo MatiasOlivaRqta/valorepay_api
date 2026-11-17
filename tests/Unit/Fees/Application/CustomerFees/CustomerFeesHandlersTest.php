@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Tests\Fakes\Fees\FakeCustomerCvus;
 use Tests\Fakes\Fees\FakeFeeAuditTrail;
 use Tests\Fakes\Fees\FakeFeeRepository;
 use ValorePay\Fees\Application\DeactivateCustomerFees\DeactivateCustomerFeesCommand;
@@ -16,14 +17,14 @@ use ValorePay\Fees\Domain\Fee\FeeTerms;
 use ValorePay\Fees\Domain\Fee\FeeType;
 use ValorePay\Fees\Domain\Fee\FixedFee;
 
-function customerFee(string $id, ?string $customerId, bool $active, FeeMethod $method = FeeMethod::Cvu): Fee
+function customerFee(string $id, ?string $customerId, bool $active, FeeMethod $method = FeeMethod::Cvu, ?string $cvuId = null): Fee
 {
     return new Fee(
         new FeeId($id),
         new FeeTerms(FeeType::Deposit, $method, new FeePercentage(150), new FixedFee(1000)),
         'admin-creator',
         $customerId,
-        null,
+        $cvuId,
         $active,
     );
 }
@@ -69,7 +70,7 @@ it('reactivates only the fees deactivated with the customer and audits each one'
         ->handle(new DeactivateCustomerFeesCommand('customer-1', 'admin-1', '203.0.113.10'));
     $audit->customerDriven = [];
 
-    (new ReactivateCustomerFeesHandler($fees, $audit))
+    (new ReactivateCustomerFeesHandler($fees, $audit, new FakeCustomerCvus))
         ->handle(new ReactivateCustomerFeesCommand('customer-1', 'admin-2', '203.0.113.20'));
 
     expect(feeState($fees, 'fee-cvu'))->toBe(['active' => true, 'marked' => false])
@@ -88,8 +89,27 @@ it('does nothing when the customer has no fees to change', function (): void {
     $audit = new FakeFeeAuditTrail;
 
     (new DeactivateCustomerFeesHandler($fees, $audit))->handle(new DeactivateCustomerFeesCommand('customer-1', 'admin-1', '203.0.113.10'));
-    (new ReactivateCustomerFeesHandler($fees, $audit))->handle(new ReactivateCustomerFeesCommand('customer-1', 'admin-1', '203.0.113.10'));
+    (new ReactivateCustomerFeesHandler($fees, $audit, new FakeCustomerCvus))->handle(new ReactivateCustomerFeesCommand('customer-1', 'admin-1', '203.0.113.10'));
 
     expect(feeState($fees, 'fee-default'))->toBe(['active' => true, 'marked' => false])
         ->and($audit->customerDriven)->toBe([]);
+});
+
+it('skips account fees with inactive cvu when reactivating customer fees', function (): void {
+    $fees = new FakeFeeRepository;
+    $fees->save(customerFee('fee-closed-cvu', 'customer-1', true, FeeMethod::Cvu, 'cvu-closed'));
+    $fees->save(customerFee('fee-active-cvu', 'customer-1', true, FeeMethod::Qr, 'cvu-active'));
+    $fees->save(customerFee('fee-customer', 'customer-1', true, FeeMethod::Card));
+    $audit = new FakeFeeAuditTrail;
+    (new DeactivateCustomerFeesHandler($fees, $audit))
+        ->handle(new DeactivateCustomerFeesCommand('customer-1', 'admin-1', '203.0.113.10'));
+    $audit->customerDriven = [];
+
+    (new ReactivateCustomerFeesHandler($fees, $audit, new FakeCustomerCvus(['cvu-active' => 'customer-1'])))
+        ->handle(new ReactivateCustomerFeesCommand('customer-1', 'admin-2', '203.0.113.20'));
+
+    expect(feeState($fees, 'fee-closed-cvu')['active'])->toBeFalse()
+        ->and(feeState($fees, 'fee-active-cvu')['active'])->toBeTrue()
+        ->and(feeState($fees, 'fee-customer')['active'])->toBeTrue()
+        ->and(array_column($audit->customerDriven, 'feeId'))->toEqualCanonicalizing(['fee-active-cvu', 'fee-customer']);
 });

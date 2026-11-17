@@ -196,3 +196,27 @@ it('answers 409 when a concurrent request already activated a fee for the same c
     assertFeeStillInactive($feeId);
     expect(DB::table('fees')->where('active', true)->count())->toBe(1);
 });
+
+it('returns 422 CVU_NOT_AVAILABLE_FOR_FEE when the fee cvu is not active', function (): void {
+    $customerId = insertCustomerForReactivation();
+    $cvuId = (string) Str::uuid7();
+    DB::table('cvus')->insert([
+        'id' => $cvuId,
+        'customer_id' => $customerId,
+        'provider' => 'A',
+        'cvu' => '0000123400000000000001',
+        'alias' => null,
+        'balance' => 0,
+        'active' => false,
+        'deactivated_at' => '2026-11-10 10:00:00',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $feeId = insertFeeToReactivate(['customer_id' => $customerId, 'cvu_id' => $cvuId, 'method' => 'cvu']);
+
+    reactivateFeeRequest($this, $feeId)
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'CVU_NOT_AVAILABLE_FOR_FEE');
+
+    assertFeeStillInactive($feeId);
+});
