@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use Tests\Fakes\Fees\FakeCustomerCvus;
 use Tests\Fakes\Fees\FakeCustomerStatus;
 use Tests\Fakes\Fees\FakeFeeAuditTrail;
 use Tests\Fakes\Fees\FakeFeeRepository;
 use ValorePay\Fees\Application\Exceptions\ActiveFeeAlreadyExistsException;
 use ValorePay\Fees\Application\Exceptions\CustomerNotEligibleException;
+use ValorePay\Fees\Application\Exceptions\CvuNotAvailableForFeeException;
 use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
 use ValorePay\Fees\Application\ReactivateFee\ReactivateFeeCommand;
 use ValorePay\Fees\Application\ReactivateFee\ReactivateFeeHandler;
@@ -22,21 +24,21 @@ use ValorePay\Fees\Domain\Fee\FixedFee;
 const REACTIVATED_FEE_ID = '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e66';
 const OTHER_FEE_ID = '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e67';
 
-function reactivationFee(string $id, ?string $customerId, bool $active): Fee
+function reactivationFee(string $id, ?string $customerId, bool $active, ?string $cvuId = null): Fee
 {
     return new Fee(
         new FeeId($id),
         new FeeTerms(FeeType::Deposit, FeeMethod::Cvu, new FeePercentage(150), new FixedFee(1000)),
         'admin-creator',
         $customerId,
-        null,
+        $cvuId,
         $active,
     );
 }
 
-function reactivateFee(FakeFeeRepository $fees, FakeFeeAuditTrail $audit, string $feeId = REACTIVATED_FEE_ID): Fee
+function reactivateFee(FakeFeeRepository $fees, FakeFeeAuditTrail $audit, string $feeId = REACTIVATED_FEE_ID, FakeCustomerCvus $cvus = new FakeCustomerCvus): Fee
 {
-    return (new ReactivateFeeHandler($fees, $audit, new FakeCustomerStatus(['customer-active'])))
+    return (new ReactivateFeeHandler($fees, $audit, new FakeCustomerStatus(['customer-active']), $cvus))
         ->handle(new ReactivateFeeCommand('admin-1', '203.0.113.10', $feeId));
 }
 
@@ -98,4 +100,26 @@ it('rejects an unknown fee', function (): void {
     expect(fn () => reactivateFee(new FakeFeeRepository, $audit, '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e99'))
         ->toThrow(FeeNotFoundException::class)
         ->and($audit->reactivations)->toBe([]);
+});
+
+it('rejects reactivating an account fee whose cvu is not active', function (): void {
+    $fees = new FakeFeeRepository;
+    $fees->save(reactivationFee(REACTIVATED_FEE_ID, 'customer-active', active: false, cvuId: 'cvu-closed'));
+    $audit = new FakeFeeAuditTrail;
+
+    expect(fn () => reactivateFee($fees, $audit, REACTIVATED_FEE_ID, new FakeCustomerCvus))
+        ->toThrow(CvuNotAvailableForFeeException::class)
+        ->and($fees->findById(new FeeId(REACTIVATED_FEE_ID))?->isActive())->toBeFalse()
+        ->and($audit->reactivations)->toBe([]);
+});
+
+it('reactivates an account fee whose cvu is still active', function (): void {
+    $fees = new FakeFeeRepository;
+    $fees->save(reactivationFee(REACTIVATED_FEE_ID, 'customer-active', active: false, cvuId: 'cvu-active'));
+    $audit = new FakeFeeAuditTrail;
+
+    $fee = reactivateFee($fees, $audit, REACTIVATED_FEE_ID, new FakeCustomerCvus(['cvu-active' => 'customer-active']));
+
+    expect($fee->isActive())->toBeTrue()
+        ->and($audit->reactivations)->toHaveCount(1);
 });

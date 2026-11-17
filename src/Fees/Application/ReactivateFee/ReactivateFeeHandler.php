@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace ValorePay\Fees\Application\ReactivateFee;
 
+use ValorePay\Fees\Application\Contracts\CustomerCvusInterface;
 use ValorePay\Fees\Application\Contracts\CustomerStatusInterface;
 use ValorePay\Fees\Application\Contracts\FeeAuditTrailInterface;
 use ValorePay\Fees\Application\Exceptions\ActiveFeeAlreadyExistsException;
 use ValorePay\Fees\Application\Exceptions\CustomerNotEligibleException;
+use ValorePay\Fees\Application\Exceptions\CvuNotAvailableForFeeException;
 use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Fee;
@@ -20,6 +22,7 @@ final class ReactivateFeeHandler
         private readonly FeeRepositoryInterface $fees,
         private readonly FeeAuditTrailInterface $audit,
         private readonly CustomerStatusInterface $customers,
+        private readonly CustomerCvusInterface $customerCvus,
     ) {}
 
     public function handle(ReactivateFeeCommand $command): Fee
@@ -32,6 +35,10 @@ final class ReactivateFeeHandler
 
         if ($fee->customerId() !== null && ! $this->customers->isActive($fee->customerId())) {
             throw new CustomerNotEligibleException;
+        }
+
+        if ($fee->cvuId() !== null && ($fee->customerId() === null || ! $this->customerCvus->isActiveForCustomer($fee->customerId(), $fee->cvuId()))) {
+            throw new CvuNotAvailableForFeeException;
         }
 
         if ($this->fees->existsActive($fee->customerId(), $fee->terms()->type, $fee->terms()->method, $fee->cvuId())) {
