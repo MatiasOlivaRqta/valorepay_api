@@ -5880,7 +5880,8 @@
                     },
                     "fee_fix": {
                         "type": "integer",
-                        "minimum": 0
+                        "minimum": 0,
+                        "maximum": 99999999
                     }
                 },
                 "required": [
@@ -6645,7 +6646,8 @@
                     },
                     "fee_fix": {
                         "type": "integer",
-                        "minimum": 0
+                        "minimum": 0,
+                        "maximum": 99999999
                     },
                     "code": {
                         "type": "string"

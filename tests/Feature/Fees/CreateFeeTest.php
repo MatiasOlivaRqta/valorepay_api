@@ -109,6 +109,7 @@ it('rejects invalid data', function (array $overrides, string $field): void {
     'missing percentage' => [['fee_percentage' => null], 'fee_percentage'],
     'negative fixed amount' => [['fee_fix' => -1], 'fee_fix'],
     'non integer fixed amount' => [['fee_fix' => 10.5], 'fee_fix'],
+    'fixed amount above 999999.99' => [['fee_fix' => 100000000], 'fee_fix'],
     'missing fixed amount' => [['fee_fix' => null], 'fee_fix'],
 ]);
 
