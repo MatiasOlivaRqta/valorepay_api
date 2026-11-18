@@ -9,8 +9,8 @@ use Illuminate\Http\JsonResponse;
 use ValorePay\Customers\Application\ListCustomers\ListCustomersCommand;
 use ValorePay\Customers\Application\ListCustomers\ListCustomersHandler;
 use ValorePay\Customers\Domain\Customer\Customer;
-use ValorePay\Customers\Domain\Customer\CustomerDeletedFilter;
 use ValorePay\Customers\Domain\Customer\CustomerFilters;
+use ValorePay\Customers\Domain\Customer\CustomerStatusFilter;
 
 final class ListCustomersController
 {
@@ -23,9 +23,8 @@ final class ListCustomersController
             $request->integer('per_page', 20),
             new CustomerFilters(
                 $request->validated('search'),
-                $request->enum('deleted', CustomerDeletedFilter::class) ?? CustomerDeletedFilter::Without,
+                $request->enum('status', CustomerStatusFilter::class),
                 $request->has('transfer') ? $request->boolean('transfer') : null,
-                $request->has('active') ? $request->boolean('active') : null,
             ),
         ));
 

@@ -57,7 +57,7 @@ function deactivationUrl(string $customerId = DEACTIVATION_CUSTOMER_ID): string
     return "/api/v1/admin/customers/{$customerId}";
 }
 
-it('deactivates the customer, hides it from the default list and shows it with the deleted filter', function (): void {
+it('deactivates the customer and keeps it in the default list as deactivated', function (): void {
     $response = $this->withToken($this->token)->deleteJson(deactivationUrl(), RECEIVE_ONLY_BODY);
 
     $response->assertOk()
@@ -66,8 +66,10 @@ it('deactivates the customer, hides it from the default list and shows it with t
     expect($response->json('data.deleted_at'))->not->toBeNull();
     $response->assertJsonPath('data.active', false)->assertJsonPath('data.transfer', false);
     $this->assertDatabaseHas('customers', ['id' => DEACTIVATION_CUSTOMER_ID, 'active' => false, 'transfer' => false]);
-    $this->withToken($this->token)->getJson('/api/v1/admin/customers')->assertJsonCount(0, 'data');
-    $this->withToken($this->token)->getJson('/api/v1/admin/customers?deleted=only')
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers')
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', DEACTIVATION_CUSTOMER_ID);
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers?status=deactivated')
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', DEACTIVATION_CUSTOMER_ID);
 });
@@ -93,6 +95,21 @@ it('returns 409 CUSTOMER_ALREADY_DEACTIVATED for a deactivated customer without 
     $response->assertConflict()->assertJsonPath('code', 'CUSTOMER_ALREADY_DEACTIVATED');
     expect(DB::table('audit_system')->where('action', 'customer_deactivated')->count())->toBe(0)
         ->and(DB::table('customers')->where('id', DEACTIVATION_CUSTOMER_ID)->value('deleted_at'))->toStartWith('2026-11-01 09:00:00');
+});
+
+it('returns 409 CUSTOMER_NOT_ACTIVE and changes nothing when the customer is pending activation (receive-only)', function (): void {
+    DB::table('customers')->where('id', DEACTIVATION_CUSTOMER_ID)->update(['active' => false, 'transfer' => false]);
+
+    $this->withToken($this->token)->deleteJson(deactivationUrl(), RECEIVE_ONLY_BODY)
+        ->assertConflict()
+        ->assertJsonPath('code', 'CUSTOMER_NOT_ACTIVE')
+        ->assertJsonPath('message', 'Only active customers can be deactivated.')
+        ->assertJsonPath('data', null);
+
+    expect(DB::table('customers')->where('id', DEACTIVATION_CUSTOMER_ID)->value('deleted_at'))->toBeNull()
+        ->and((bool) deactivationCvu()->active)->toBeTrue()
+        ->and(DB::table('audit_system')->count())->toBe(0);
+    Http::assertNothingSent();
 });
 
 it('returns 404 CUSTOMER_NOT_FOUND for an unknown customer', function (): void {
@@ -146,6 +163,20 @@ it('deactivates the customer and closes the CVUs in the bank with TOTP', functio
         ->and(deactivationCvu()->deactivated_at)->not->toBeNull()
         ->and(DB::table('audit_system')->where('action', 'cvu_closed')->count())->toBe(1);
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://bank.test/api/v1/banks/b/cvus/'.DEACTIVATION_CVU_NUMBER.'/close');
+});
+
+it('returns 409 CUSTOMER_NOT_ACTIVE without closing CVUs at the bank when the customer is pending activation (close)', function (): void {
+    DB::table('customers')->where('id', DEACTIVATION_CUSTOMER_ID)->update(['active' => false, 'transfer' => false]);
+    fakeDeactivationBank();
+
+    $this->withToken($this->token)->deleteJson(deactivationUrl(), closeBody())
+        ->assertConflict()
+        ->assertJsonPath('code', 'CUSTOMER_NOT_ACTIVE');
+
+    expect(DB::table('customers')->where('id', DEACTIVATION_CUSTOMER_ID)->value('deleted_at'))->toBeNull()
+        ->and(deactivationCvu()->deactivated_at)->toBeNull()
+        ->and(DB::table('audit_system')->count())->toBe(0);
+    Http::assertNothingSent();
 });
 
 it('returns 422 INVALID_TWO_FACTOR_CODE on close with a wrong TOTP and changes nothing', function (): void {

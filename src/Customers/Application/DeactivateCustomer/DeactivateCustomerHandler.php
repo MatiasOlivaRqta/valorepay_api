@@ -18,6 +18,7 @@ use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerPendingActivationException;
 
 final class DeactivateCustomerHandler
 {
@@ -49,6 +50,10 @@ final class DeactivateCustomerHandler
 
                 if ($customer->deletedAt() !== null) {
                     throw new CustomerAlreadyDeactivatedException;
+                }
+
+                if (! $customer->active()) {
+                    throw new CustomerPendingActivationException;
                 }
 
                 $this->confirmation->confirm($command->adminId, $command->code ?? '');

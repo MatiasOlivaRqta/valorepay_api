@@ -8,8 +8,7 @@ final readonly class CustomerFilters
 {
     public function __construct(
         public ?string $search = null,
-        public CustomerDeletedFilter $deleted = CustomerDeletedFilter::Without,
+        public ?CustomerStatusFilter $status = null,
         public ?bool $transfer = null,
-        public ?bool $active = null,
     ) {}
 }

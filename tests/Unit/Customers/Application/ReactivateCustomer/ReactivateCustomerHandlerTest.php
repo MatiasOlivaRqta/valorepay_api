@@ -32,7 +32,7 @@ function customersForReactivation(): FakeCustomerRepository
         new CustomerId(FakeCustomerRepository::NEXT_ID),
         'acme@valorepay.test',
         new CustomerProfile(CustomerType::Business, 'Acme', null, null, null, null, false),
-    )->deactivate(new DateTimeImmutable('2026-11-07 12:00:00')));
+    )->activate(new DateTimeImmutable('2026-11-06 12:00:00'))->deactivate(new DateTimeImmutable('2026-11-07 12:00:00')));
 
     return $customers;
 }

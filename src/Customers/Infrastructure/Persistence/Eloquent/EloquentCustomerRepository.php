@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use ValorePay\Customers\Domain\Customer\Customer;
-use ValorePay\Customers\Domain\Customer\CustomerDeletedFilter;
 use ValorePay\Customers\Domain\Customer\CustomerFilters;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerPage;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerRepositoryInterface;
+use ValorePay\Customers\Domain\Customer\CustomerStatusFilter;
 
 final class EloquentCustomerRepository implements CustomerRepositoryInterface
 {
@@ -174,10 +174,11 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
     /** @return Builder<CustomerModel> */
     private function filteredQuery(CustomerFilters $filters): Builder
     {
-        $query = match ($filters->deleted) {
-            CustomerDeletedFilter::Only => CustomerModel::onlyTrashed(),
-            CustomerDeletedFilter::With => CustomerModel::withTrashed(),
-            CustomerDeletedFilter::Without => CustomerModel::query(),
+        $query = match ($filters->status) {
+            CustomerStatusFilter::Active => CustomerModel::withTrashed()->whereNull('deleted_at')->where('active', true),
+            CustomerStatusFilter::Pending => CustomerModel::withTrashed()->whereNull('deleted_at')->where('active', false),
+            CustomerStatusFilter::Deactivated => CustomerModel::withTrashed()->whereNotNull('deleted_at'),
+            null => CustomerModel::withTrashed(),
         };
 
         $search = $filters->search;
@@ -189,10 +190,6 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
 
         if ($filters->transfer !== null) {
             $query->where('transfer', $filters->transfer);
-        }
-
-        if ($filters->active !== null) {
-            $query->where('active', $filters->active);
         }
 
         return $query;

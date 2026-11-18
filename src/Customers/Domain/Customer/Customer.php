@@ -10,6 +10,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedExc
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotActiveException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerPendingActivationException;
 use ValorePay\Customers\Domain\Customer\Exceptions\EmailConfirmationTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
@@ -194,11 +195,18 @@ final readonly class Customer
         );
     }
 
-    /** @throws CustomerAlreadyDeactivatedException */
+    /**
+     * @throws CustomerAlreadyDeactivatedException
+     * @throws CustomerPendingActivationException
+     */
     public function deactivate(DateTimeImmutable $now): self
     {
         if ($this->deletedAt !== null) {
             throw new CustomerAlreadyDeactivatedException;
+        }
+
+        if (! $this->active) {
+            throw new CustomerPendingActivationException;
         }
 
         return new self(
