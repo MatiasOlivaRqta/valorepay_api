@@ -35,5 +35,5 @@ it('raises the exception and logs the failure when the email fails', function ()
 it('keeps the query string of the link intact', function (): void {
     $link = 'https://verify.didit.me/session/abc?lang=en&source=email';
 
-    expect((new VerificationLinkMail($link))->render())->toContain($link);
+    (new VerificationLinkMail($link))->assertSeeInText($link);
 });

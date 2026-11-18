@@ -19,6 +19,6 @@ final class EmailConfirmationMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'emails.email-confirmation');
+        return new Content(view: 'emails.email-confirmation-html', text: 'emails.email-confirmation');
     }
 }
