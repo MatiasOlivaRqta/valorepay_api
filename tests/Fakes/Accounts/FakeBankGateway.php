@@ -49,6 +49,12 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public function isAliasTaken(Alias $alias): bool
     {
+        $this->aliasLookupAttempts++;
+
+        if ($this->aliasLookupFailure !== null) {
+            throw $this->aliasLookupFailure;
+        }
+
         return $this->aliasTaken;
     }
 

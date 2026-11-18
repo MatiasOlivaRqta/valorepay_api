@@ -196,6 +196,7 @@ it('returns 502 BANK_UNAVAILABLE and saves nothing when both banks fail', functi
 it('returns 502 BANK_UNAVAILABLE and saves nothing when the bank cannot be reached to check the alias', function (): void {
     fakeOpenCvuBank([
         'bank.test/api/v1/banks/a/accounts/alias/*' => fn () => throw new ConnectionException('Connection refused'),
+        'bank.test/api/v1/banks/b/accounts/alias/*' => fn () => throw new ConnectionException('Connection refused'),
     ]);
 
     requestCvu(['alias' => 'acme.pagos'])
@@ -203,6 +204,37 @@ it('returns 502 BANK_UNAVAILABLE and saves nothing when the bank cannot be reach
         ->assertJsonPath('code', 'BANK_UNAVAILABLE');
 
     expect(DB::table('cvus')->count())->toBe(0);
+});
+
+it('creates the CVU with the given alias at bank B when bank A is down', function (): void {
+    fakeOpenCvuBank([
+        'bank.test/api/v1/banks/a/*' => fn () => throw new ConnectionException('Connection refused'),
+        'bank.test/api/v1/banks/b/accounts/alias/*' => Http::response(['message' => 'Not found', 'data' => null, 'code' => 'NOT_FOUND'], 404),
+        'bank.test/api/v1/banks/b/cvus' => Http::response(['message' => 'CVU created', 'data' => ['cvu' => OPEN_CVU_NUMBER]], 201),
+        'bank.test/api/v1/banks/b/cvus/*/alias' => Http::response(['message' => 'Alias assigned', 'data' => null], 200),
+    ]);
+
+    requestCvu(['alias' => 'acme.pagos'])
+        ->assertCreated()
+        ->assertJsonPath('data.alias', 'acme.pagos');
+
+    expect(DB::table('cvus')->where('customer_id', OPEN_CVU_CUSTOMER_ID)->value('alias'))->toBe('acme.pagos');
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://bank.test/api/v1/banks/b/cvus/'.OPEN_CVU_NUMBER.'/alias'
+        && $request['alias'] === 'acme.pagos');
+});
+
+it('returns 409 ALIAS_ALREADY_TAKEN when bank A is down and bank B reports the alias as taken', function (): void {
+    fakeOpenCvuBank([
+        'bank.test/api/v1/banks/a/*' => fn () => throw new ConnectionException('Connection refused'),
+        'bank.test/api/v1/banks/b/accounts/alias/*' => Http::response(['message' => 'CVU found', 'data' => ['cvu' => '0000123400000000000099']], 200),
+    ]);
+
+    requestCvu(['alias' => 'acme.pagos'])
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'ALIAS_ALREADY_TAKEN');
+
+    expect(DB::table('cvus')->count())->toBe(0);
+    Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
 });
 
 it('rejects unauthenticated and client-token requests', function (): void {

@@ -83,3 +83,42 @@ it('assigns the alias in the bank that holds the CVU', function (): void {
     expect($this->bankB->aliasAttempts)->toBe(['rio.mesa.nube'])
         ->and($this->bankA->aliasAttempts)->toBe([]);
 });
+
+function isAliasTakenThroughFailover(): bool
+{
+    return test()->failover->isAliasTaken(new Alias('acme.pagos'));
+}
+
+it('checks the alias in bank B when bank A refuses the connection', function (): void {
+    $this->bankA->aliasLookupFailure = new BankRejectedException;
+    $this->bankB->aliasTaken = true;
+
+    expect(isAliasTakenThroughFailover())->toBeTrue()
+        ->and($this->bankB->aliasLookupAttempts)->toBe(1);
+});
+
+it('checks the alias in bank B when bank A times out', function (): void {
+    $this->bankA->aliasLookupFailure = new BankUnavailableException;
+
+    expect(isAliasTakenThroughFailover())->toBeFalse()
+        ->and($this->bankB->aliasLookupAttempts)->toBe(1);
+});
+
+it('skips bank A for the alias check while its circuit is open', function (): void {
+    $this->bankA->aliasLookupFailure = new BankRejectedException;
+    isAliasTakenThroughFailover();
+    isAliasTakenThroughFailover();
+    isAliasTakenThroughFailover();
+
+    isAliasTakenThroughFailover();
+
+    expect($this->bankA->aliasLookupAttempts)->toBe(3)
+        ->and($this->bankB->aliasLookupAttempts)->toBe(4);
+});
+
+it('throws BankRejectedException when no bank can check the alias', function (): void {
+    $this->bankA->aliasLookupFailure = new BankUnavailableException;
+    $this->bankB->aliasLookupFailure = new BankRejectedException;
+
+    isAliasTakenThroughFailover();
+})->throws(BankRejectedException::class);
