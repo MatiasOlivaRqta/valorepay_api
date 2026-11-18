@@ -19,6 +19,6 @@ final class PasswordLinkMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'emails.password-link');
+        return new Content(view: 'emails.password-link-html', text: 'emails.password-link');
     }
 }

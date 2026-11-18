@@ -19,6 +19,6 @@ final class VerificationLinkMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'emails.verification-link');
+        return new Content(view: 'emails.verification-link-html', text: 'emails.verification-link');
     }
 }
