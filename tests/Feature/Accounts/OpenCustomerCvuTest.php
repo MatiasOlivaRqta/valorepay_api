@@ -237,6 +237,59 @@ it('returns 409 ALIAS_ALREADY_TAKEN when bank A is down and bank B reports the a
     Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
 });
 
+function insertFailedPendingCvu(): void
+{
+    DB::table('pending_cvus')->insert([
+        'customer_id' => OPEN_CVU_CUSTOMER_ID,
+        'status' => 'failed',
+        'attempts' => 6,
+        'last_attempt_at' => '2026-11-16 10:00:00',
+    ]);
+}
+
+function customerCvuCreationFailed(): bool
+{
+    $customer = collect(test()->withToken(test()->token)->getJson('/api/v1/admin/customers')->json('data'))
+        ->firstWhere('id', OPEN_CVU_CUSTOMER_ID);
+
+    return $customer['cvu_creation_failed'];
+}
+
+it('hides the pending CVU warning from the CVU list after opening a CVU manually', function (): void {
+    insertFailedPendingCvu();
+    fakeOpenCvuBank();
+
+    requestCvu()->assertCreated();
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers/'.OPEN_CVU_CUSTOMER_ID.'/cvus')
+        ->assertOk()
+        ->assertJsonPath('meta.pending_cvu', null);
+});
+
+it('removes the CVU missing tag from the customer list after opening a CVU manually', function (): void {
+    insertFailedPendingCvu();
+    fakeOpenCvuBank();
+
+    requestCvu()->assertCreated();
+
+    expect(customerCvuCreationFailed())->toBeFalse();
+});
+
+it('keeps the pending CVU warning and tag when opening the CVU fails at the bank', function (): void {
+    insertFailedPendingCvu();
+    fakeOpenCvuBank([
+        'bank.test/api/v1/banks/a/cvus' => Http::response(['message' => 'Bank down', 'data' => null, 'code' => 'BANK_DOWN'], 503),
+        'bank.test/api/v1/banks/b/cvus' => Http::response(['message' => 'Bank down', 'data' => null, 'code' => 'BANK_DOWN'], 503),
+    ]);
+
+    requestCvu()->assertStatus(502);
+
+    $this->withToken($this->token)->getJson('/api/v1/admin/customers/'.OPEN_CVU_CUSTOMER_ID.'/cvus')
+        ->assertOk()
+        ->assertJsonPath('meta.pending_cvu.status', 'failed');
+    expect(customerCvuCreationFailed())->toBeTrue();
+});
+
 it('rejects unauthenticated and client-token requests', function (): void {
     fakeOpenCvuBank();
     $clientToken = $this->admin->createToken('client', ['client'], now()->addHour())->plainTextToken;

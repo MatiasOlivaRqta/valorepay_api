@@ -14,6 +14,7 @@ use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuCommand;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuHandler;
 use ValorePay\Accounts\Domain\Cvu\Alias;
 use ValorePay\Accounts\Domain\Cvu\Cvu;
+use ValorePay\Accounts\Domain\PendingCvu\PendingCvuRepositoryInterface;
 
 final class RequestCustomerCvuHandler
 {
@@ -21,6 +22,7 @@ final class RequestCustomerCvuHandler
         private readonly CustomerDirectoryInterface $customers,
         private readonly OpenCustomerCvuHandler $openCvu,
         private readonly CvuAuditTrailInterface $audit,
+        private readonly PendingCvuRepositoryInterface $pendingCvus,
     ) {}
 
     public function handle(RequestCustomerCvuCommand $command): Cvu
@@ -41,6 +43,7 @@ final class RequestCustomerCvuHandler
             $command->alias === null || $command->alias === '' ? null : new Alias($command->alias),
             onlyFirst: false,
         )) ?? throw new LogicException('CVU opening was unexpectedly skipped.');
+        $this->pendingCvus->deleteForCustomer($command->customerId);
         $this->audit->recordCvuOpened($command->adminId, $command->ipAddress, $cvu);
 
         return $cvu;
