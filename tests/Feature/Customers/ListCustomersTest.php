@@ -148,19 +148,6 @@ it('returns 422 VALIDATION_ERROR for an invalid page or per_page', function (str
     ['per_page=101', 'per_page'],
 ]);
 
-it('excludes deactivated customers from data and total', function (): void {
-    insertCustomers(3);
-    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['deleted_at' => now()]);
-
-    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers');
-
-    $response->assertOk()
-        ->assertJsonCount(2, 'data')
-        ->assertJsonPath('data.0.email', 'customer3@valorepay.test')
-        ->assertJsonPath('data.1.email', 'customer1@valorepay.test')
-        ->assertJsonPath('meta.total', 2);
-});
-
 it('returns an empty list with total 0 when there are no customers', function (): void {
     $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers');
 
@@ -311,28 +298,25 @@ it('paginates only the search results', function (): void {
         ]);
 });
 
-it('includes inactive customers and excludes deleted ones from the search', function (): void {
+it('finds a deactivated customer by search', function (): void {
     insertCustomers(3);
     DB::table('customers')->update(['last_name' => 'Fernandez']);
     DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['active' => false]);
-    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['deleted_at' => now()]);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['active' => false, 'deleted_at' => now()]);
 
     $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=fernandez');
 
-    $response->assertOk()
-        ->assertJsonPath('meta.total', 2)
-        ->assertJsonPath('data.0.email', 'customer3@valorepay.test')
-        ->assertJsonPath('data.1.email', 'customer1@valorepay.test')
-        ->assertJsonPath('data.1.active', false);
+    $response->assertOk()->assertJsonPath('meta.total', 3);
+    expect($response->json('data.*.email'))->toEqualCanonicalizing(['customer1@valorepay.test', 'customer2@valorepay.test', 'customer3@valorepay.test']);
 });
 
-it('finds no deleted customer when the email matches', function (): void {
+it('finds a deactivated customer when the email matches', function (): void {
     insertCustomers(1);
     DB::table('customers')->update(['deleted_at' => now()]);
 
     $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=customer1@')
         ->assertOk()
-        ->assertJsonPath('meta.total', 0);
+        ->assertJsonPath('meta.total', 1);
 });
 
 it('treats percent, underscore and backslash as literal text when searching', function (string $search, string $expectedEmail): void {
@@ -402,32 +386,32 @@ it('accepts a search with accents', function (): void {
         ->assertJsonPath('meta.total', 1);
 });
 
-it('returns only the deleted customers with deleted=only', function (): void {
+it('returns deactivated customers by default', function (): void {
     insertCustomers(3);
-    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['deleted_at' => '2026-02-01 10:00:00']);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['active' => false, 'deleted_at' => '2026-02-01 10:00:00']);
 
-    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?deleted=only');
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers');
+
+    $response->assertOk()->assertJsonPath('meta.total', 3);
+    expect(collect($response->json('data'))->firstWhere('email', 'customer2@valorepay.test')['deleted_at'])->toBe('2026-02-01T10:00:00+00:00');
+});
+
+it('filters by status=active, status=pending and status=deactivated', function (string $status, string $expectedEmail): void {
+    insertCustomers(3);
+    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['active' => false]);
+    DB::table('customers')->where('email', 'customer3@valorepay.test')->update(['active' => false, 'deleted_at' => '2026-02-01 10:00:00']);
+
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?status='.$status);
 
     $response->assertOk()
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.email', 'customer2@valorepay.test')
-        ->assertJsonPath('data.0.deleted_at', '2026-02-01T10:00:00+00:00')
+        ->assertJsonPath('data.0.email', $expectedEmail)
         ->assertJsonPath('meta.total', 1);
-});
-
-it('returns deleted and non-deleted customers with deleted=with', function (): void {
-    insertCustomers(3);
-    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['deleted_at' => '2026-02-01 10:00:00']);
-
-    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?deleted=with');
-
-    $response->assertOk()
-        ->assertJsonCount(3, 'data')
-        ->assertJsonPath('data.1.email', 'customer2@valorepay.test')
-        ->assertJsonPath('data.1.deleted_at', '2026-02-01T10:00:00+00:00')
-        ->assertJsonPath('data.0.deleted_at', null)
-        ->assertJsonPath('meta.total', 3);
-});
+})->with([
+    'active' => ['active', 'customer1@valorepay.test'],
+    'pending' => ['pending', 'customer2@valorepay.test'],
+    'deactivated' => ['deactivated', 'customer3@valorepay.test'],
+]);
 
 it('returns only the customers with transfers enabled with transfer=true', function (): void {
     insertCustomers(3);
@@ -462,7 +446,7 @@ it('combines the filters with each other and with the search', function (): void
     DB::table('customers')->where('email', 'customer3@valorepay.test')->update(['transfer' => false]);
     DB::table('customers')->where('email', 'customer4@valorepay.test')->update(['deleted_at' => null]);
 
-    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=fernandez&deleted=only&transfer=true');
+    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?search=fernandez&status=deactivated&transfer=true');
 
     $response->assertOk()
         ->assertJsonCount(1, 'data')
@@ -476,8 +460,8 @@ it('returns 422 VALIDATION_ERROR for an invalid filter value', function (string 
         ->assertJsonPath('code', 'VALIDATION_ERROR')
         ->assertJsonValidationErrors($field);
 })->with([
-    'unknown deleted' => ['deleted=everything', 'deleted'],
-    'empty deleted' => ['deleted=', 'deleted'],
+    'unknown status' => ['status=everything', 'status'],
+    'empty status' => ['status=', 'status'],
     'unknown transfer' => ['transfer=maybe', 'transfer'],
     'numeric transfer' => ['transfer=1', 'transfer'],
     'empty transfer' => ['transfer=', 'transfer'],
@@ -520,56 +504,4 @@ it('finds type B customers by part of the nick', function (): void {
     $response->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.nick', 'Acme Industries');
-});
-
-it('returns only the active customers with active=true', function (): void {
-    insertCustomers(3);
-    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['active' => false]);
-
-    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?active=true');
-
-    $response->assertOk()
-        ->assertJsonCount(2, 'data')
-        ->assertJsonPath('data.0.email', 'customer3@valorepay.test')
-        ->assertJsonPath('data.1.email', 'customer1@valorepay.test')
-        ->assertJsonPath('meta.total', 2);
-});
-
-it('returns only the inactive customers with active=false and the correct total', function (): void {
-    insertCustomers(25);
-    DB::table('customers')->whereIn('email', ['customer2@valorepay.test', 'customer4@valorepay.test'])->update(['active' => false]);
-
-    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?active=false');
-
-    $response->assertOk()
-        ->assertJsonCount(2, 'data')
-        ->assertJsonPath('data.0.email', 'customer4@valorepay.test')
-        ->assertJsonPath('data.0.active', false)
-        ->assertJsonPath('data.1.email', 'customer2@valorepay.test')
-        ->assertJsonPath('meta.total', 2)
-        ->assertJsonPath('meta.last_page', 1);
-});
-
-it('combines active with search, transfer and deleted', function (): void {
-    insertCustomers(4);
-    DB::table('customers')->update(['last_name' => 'Fernandez', 'active' => false, 'transfer' => true, 'deleted_at' => '2026-02-01 10:00:00']);
-    DB::table('customers')->where('email', 'customer1@valorepay.test')->update(['active' => true]);
-    DB::table('customers')->where('email', 'customer2@valorepay.test')->update(['transfer' => false]);
-    DB::table('customers')->where('email', 'customer3@valorepay.test')->update(['last_name' => 'Lopez']);
-
-    $response = $this->withToken($this->token)
-        ->getJson('/api/v1/admin/customers?active=false&search=Fernandez&transfer=true&deleted=only');
-
-    $response->assertOk()
-        ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.email', 'customer4@valorepay.test')
-        ->assertJsonPath('meta.total', 1);
-});
-
-it('rejects an invalid active value', function (): void {
-    $response = $this->withToken($this->token)->getJson('/api/v1/admin/customers?active=maybe');
-
-    $response->assertUnprocessable()
-        ->assertJsonPath('code', 'VALIDATION_ERROR')
-        ->assertJsonValidationErrors(['active']);
 });

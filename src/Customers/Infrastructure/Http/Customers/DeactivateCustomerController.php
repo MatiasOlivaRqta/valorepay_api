@@ -14,6 +14,7 @@ use ValorePay\Customers\Application\DeactivateCustomer\DeactivateCustomerCommand
 use ValorePay\Customers\Application\DeactivateCustomer\DeactivateCustomerHandler;
 use ValorePay\Customers\Application\Exceptions\CustomerNotFoundException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerPendingActivationException;
 
 final class DeactivateCustomerController
 {
@@ -24,6 +25,7 @@ final class DeactivateCustomerController
      * @throws MissingAbilityException
      * @throws CustomerNotFoundException
      * @throws CustomerAlreadyDeactivatedException
+     * @throws CustomerPendingActivationException
      * @throws CustomerDeactivationInProgressException
      */
     public function __invoke(DeactivateCustomerRequest $request, string $customer): JsonResponse

@@ -36,6 +36,7 @@ use ValorePay\Customers\Application\Exceptions\VerificationEmailFailedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
+use ValorePay\Customers\Domain\Customer\Exceptions\CustomerPendingActivationException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Exceptions\InvalidPasswordException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
@@ -82,6 +83,7 @@ final class ErrorMap
         AccountsCustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         FeesCustomerNotFoundException::class => ['status' => 404, 'code' => ErrorCode::CustomerNotFound, 'message' => 'Customer not found.'],
         CustomerAlreadyDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerAlreadyDeactivated, 'message' => 'Customer already deactivated.'],
+        CustomerPendingActivationException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotActive, 'message' => 'Only active customers can be deactivated.'],
         CustomerDeactivationInProgressException::class => ['status' => 409, 'code' => ErrorCode::CustomerDeactivationInProgress, 'message' => 'Another admin is already deactivating this customer. Please try again in a moment.'],
         CustomerNotDeactivatedException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotDeactivated, 'message' => 'Customer is not deactivated.'],
         CustomerNotPendingException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotPending, 'message' => 'The customer is not pending verification.'],

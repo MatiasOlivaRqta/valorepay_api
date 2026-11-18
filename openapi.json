@@ -1061,25 +1061,14 @@
                         }
                     },
                     {
-                        "name": "deleted",
+                        "name": "status",
                         "in": "query",
                         "schema": {
-                            "$ref": "#/components/schemas/CustomerDeletedFilter"
+                            "$ref": "#/components/schemas/CustomerStatusFilter"
                         }
                     },
                     {
                         "name": "transfer",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "true",
-                                "false"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "active",
                         "in": "query",
                         "schema": {
                             "type": "string",
@@ -1842,7 +1831,7 @@
                         }
                     },
                     "409": {
-                        "description": "Customer already deactivated.\n\nAnother admin is already deactivating this customer. Please try again in a moment.",
+                        "description": "Customer already deactivated.\n\nOnly active customers can be deactivated.\n\nAnother admin is already deactivating this customer. Please try again in a moment.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1860,6 +1849,28 @@
                                                     "type": "string",
                                                     "enum": [
                                                         "CUSTOMER_ALREADY_DEACTIVATED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "CUSTOMER_NOT_ACTIVE"
                                                     ]
                                                 }
                                             },
@@ -6097,15 +6108,6 @@
                 ],
                 "title": "CreatedCustomerResource"
             },
-            "CustomerDeletedFilter": {
-                "type": "string",
-                "enum": [
-                    "without",
-                    "only",
-                    "with"
-                ],
-                "title": "CustomerDeletedFilter"
-            },
             "CustomerListResource": {
                 "type": "object",
                 "properties": {
@@ -6293,6 +6295,15 @@
                     "deleted_at"
                 ],
                 "title": "CustomerResource"
+            },
+            "CustomerStatusFilter": {
+                "type": "string",
+                "enum": [
+                    "active",
+                    "pending",
+                    "deactivated"
+                ],
+                "title": "CustomerStatusFilter"
             },
             "CustomerType": {
                 "type": "string",
