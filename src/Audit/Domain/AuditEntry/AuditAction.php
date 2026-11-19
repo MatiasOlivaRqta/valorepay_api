@@ -19,6 +19,7 @@ enum AuditAction: string
     case CustomerUpdated = 'customer_updated';
     case CustomerEmailConfirmed = 'customer_email_confirmed';
     case CustomerLoggedOut = 'customer_logged_out';
+    case CustomerRecoveryCodeUsed = 'customer_recovery_code_used';
     case CustomerCreated = 'customer_created';
     case CustomerActivated = 'customer_activated';
     case CustomerDeactivated = 'customer_deactivated';

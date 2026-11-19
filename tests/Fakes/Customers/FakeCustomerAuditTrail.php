@@ -86,4 +86,12 @@ final class FakeCustomerAuditTrail implements CustomerAuditTrailInterface
     {
         $this->loggedOut[] = ['customerId' => $customerId, 'ipAddress' => $ipAddress];
     }
+
+    /** @var list<array{customerId: string, ipAddress: string}> */
+    public array $recoveryCodeUsed = [];
+
+    public function recordRecoveryCodeUsed(string $customerId, string $ipAddress): void
+    {
+        $this->recoveryCodeUsed[] = ['customerId' => $customerId, 'ipAddress' => $ipAddress];
+    }
 }

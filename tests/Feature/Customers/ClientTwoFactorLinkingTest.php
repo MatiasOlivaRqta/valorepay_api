@@ -59,10 +59,7 @@ it('links the authenticator with a valid code and replaces the cookie with a cli
         ]);
 
     $response->assertOk()
-        ->assertExactJson([
-            'message' => 'Two-factor authentication enabled.',
-            'data' => null,
-        ]);
+        ->assertJsonPath('message', 'Two-factor authentication enabled.');
     expect($this->customer->fresh()->two_factor_secret)->toBe('JBSWY3DPEHPK3PXP')
         ->and($this->customer->fresh()->pending_two_factor_secret)->toBeNull();
 
@@ -105,4 +102,40 @@ it('returns 409 TWO_FACTOR_NOT_STARTED without a started linking', function (): 
             'data' => null,
             'code' => 'TWO_FACTOR_NOT_STARTED',
         ]);
+});
+
+it('returns 6 recovery codes with the xxxxx-xxxxx format when linking', function (): void {
+    $this->customer->update(['pending_two_factor_secret' => 'JBSWY3DPEHPK3PXP']);
+
+    $response = $this->withCredentials()->withUnencryptedCookie('client_token', $this->twoFactorToken)
+        ->postJson('/api/v1/client/two-factor/confirm', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+        ]);
+
+    $codes = $response->assertOk()->json('data.recovery_codes');
+    expect($codes)->toHaveCount(6)
+        ->and(array_unique($codes))->toHaveCount(6);
+    foreach ($codes as $code) {
+        expect($code)->toMatch('/^[a-z0-9]{5}-[a-z0-9]{5}$/');
+    }
+});
+
+it('stores only the hashes of the recovery codes', function (): void {
+    $this->customer->update(['pending_two_factor_secret' => 'JBSWY3DPEHPK3PXP']);
+
+    $codes = $this->withCredentials()->withUnencryptedCookie('client_token', $this->twoFactorToken)
+        ->postJson('/api/v1/client/two-factor/confirm', [
+            'code' => totpCodeForDemoSecret(intdiv(time(), 30)),
+        ])->assertOk()->json('data.recovery_codes');
+
+    $storedHashes = DB::table('customer_recovery_codes')
+        ->where('customer_id', '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11')
+        ->pluck('code_hash')
+        ->all();
+
+    expect($storedHashes)->toHaveCount(6);
+    foreach ($codes as $code) {
+        expect($storedHashes)->not->toContain($code)
+            ->and(collect($storedHashes)->contains(fn (string $hash): bool => Hash::check($code, $hash)))->toBeTrue();
+    }
 });

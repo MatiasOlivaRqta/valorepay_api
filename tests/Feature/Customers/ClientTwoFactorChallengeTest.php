@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
 use ValorePay\Customers\Infrastructure\Persistence\Eloquent\CustomerModel;
@@ -144,4 +145,73 @@ it('returns 403 FORBIDDEN with a client token', function (): void {
     postChallenge($this, $clientToken, validChallengeCode())
         ->assertForbidden()
         ->assertJsonPath('code', 'FORBIDDEN');
+});
+
+function seedRecoveryCode(string $code): void
+{
+    DB::table('customer_recovery_codes')->insert([
+        'id' => (string) Str::uuid(),
+        'customer_id' => '0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11',
+        'code_hash' => Hash::make($code),
+        'used_at' => null,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+it('logs in with an unused recovery code', function (): void {
+    seedRecoveryCode('abcde-12345');
+
+    $response = postChallenge($this, $this->twoFactorToken, 'abcde-12345');
+
+    $response->assertOk()
+        ->assertExactJson(['message' => 'Logged in.', 'data' => null]);
+    $clientToken = (string) $response->getCookie('client_token', false)?->getValue();
+
+    app('auth')->forgetGuards();
+    $this->withCredentials()->withUnencryptedCookie('client_token', $clientToken)
+        ->getJson('/api/v1/client/me')
+        ->assertOk();
+});
+
+it('returns 422 INVALID_TWO_FACTOR_CODE when the same recovery code is used again', function (): void {
+    seedRecoveryCode('abcde-12345');
+    postChallenge($this, $this->twoFactorToken, 'abcde-12345')->assertOk();
+
+    postChallenge($this, logInAgainForChallenge($this), 'abcde-12345')
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'INVALID_TWO_FACTOR_CODE');
+});
+
+it('records the recovery code use with the customer, date and time, and IP', function (): void {
+    seedRecoveryCode('abcde-12345');
+    $before = new DateTimeImmutable;
+
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+    postChallenge($this, $this->twoFactorToken, 'abcde-12345')->assertOk();
+
+    $entry = DB::table('audit_system')->where('action', 'customer_recovery_code_used')->sole();
+
+    expect($entry->actor_type)->toBe('customer')
+        ->and($entry->actor_id)->toBe('0b7f3a52-3f1e-4c7a-9a55-2f6f1d0c8e11')
+        ->and($entry->ip_address)->toBe('203.0.113.7')
+        ->and(new DateTimeImmutable($entry->occurred_at))
+        ->toBeGreaterThanOrEqual($before->modify('-1 second'))
+        ->toBeLessThanOrEqual((new DateTimeImmutable)->modify('+1 second'));
+});
+
+it('returns 422 VALIDATION_ERROR for a code with an invalid format', function (): void {
+    postChallenge($this, $this->twoFactorToken, 'not-a-code')
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'VALIDATION_ERROR');
+});
+
+it('counts wrong recovery codes toward the lock', function (): void {
+    foreach (range(1, 5) as $attempt) {
+        postChallenge($this, $this->twoFactorToken, 'zzzzz-99999')->assertJsonPath('code', 'INVALID_TWO_FACTOR_CODE');
+    }
+
+    postChallenge($this, $this->twoFactorToken, validChallengeCode())
+        ->assertTooManyRequests()
+        ->assertJsonPath('code', 'TOO_MANY_TWO_FACTOR_ATTEMPTS');
 });

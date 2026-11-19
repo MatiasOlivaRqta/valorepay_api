@@ -6,6 +6,7 @@ namespace ValorePay\Customers\Infrastructure\Persistence\Eloquent;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Carbon;
@@ -35,6 +36,12 @@ final class CustomerModel extends User
     ];
 
     protected $hidden = ['email_confirmation_token', 'email_confirmation_token_expires_at', 'password', 'password_token', 'password_token_expires_at', 'two_factor_secret', 'pending_two_factor_secret'];
+
+    /** @return HasMany<CustomerRecoveryCodeModel, $this> */
+    public function recoveryCodes(): HasMany
+    {
+        return $this->hasMany(CustomerRecoveryCodeModel::class, 'customer_id');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array
