@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use ValorePay\Customers\Application\Contracts\ClientTokensInterface;
 use ValorePay\Customers\Application\Contracts\CustomerAccountsInterface;
 use ValorePay\Customers\Application\Contracts\CustomerAuditTrailInterface;
 use ValorePay\Customers\Application\Contracts\CustomerCvuStatusInterface;
@@ -19,11 +20,14 @@ use ValorePay\Customers\Application\Contracts\CustomerFeesInterface;
 use ValorePay\Customers\Application\Contracts\EmailConfirmationEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\IdentityVerificationGatewayInterface;
 use ValorePay\Customers\Application\Contracts\KycWebhookEventsInterface;
+use ValorePay\Customers\Application\Contracts\LogInAttemptLimiterInterface;
 use ValorePay\Customers\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Customers\Application\Contracts\PasswordLinkEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\PasswordTokenGeneratorInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
+use ValorePay\Customers\Application\Contracts\TwoFactorCodeVerifierInterface;
 use ValorePay\Customers\Application\Contracts\TwoFactorConfirmationInterface;
+use ValorePay\Customers\Application\Contracts\TwoFactorEnrollmentInterface;
 use ValorePay\Customers\Application\Contracts\VerificationEmailSenderInterface;
 use ValorePay\Customers\Application\EmailConfirmation\EmailConfirmationLinkSender;
 use ValorePay\Customers\Application\PasswordLink\PasswordLinkSender;
@@ -35,6 +39,7 @@ use ValorePay\Customers\Infrastructure\Accounts\CustomerAccounts;
 use ValorePay\Customers\Infrastructure\Accounts\CustomerCvuStatus;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
 use ValorePay\Customers\Infrastructure\Fees\CustomerFees;
+use ValorePay\Customers\Infrastructure\Http\Auth\TokenFromCookie;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditGateway;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditWebhookSignature;
 use ValorePay\Customers\Infrastructure\Lock\CacheCustomerDeactivationLock;
@@ -48,11 +53,19 @@ use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentKycWebhookEv
 use ValorePay\Customers\Infrastructure\Persistence\LaravelTransactionManager;
 use ValorePay\Customers\Infrastructure\Security\LaravelPasswordHasher;
 use ValorePay\Customers\Infrastructure\Security\RandomPasswordTokenGenerator;
+use ValorePay\Customers\Infrastructure\Security\RateLimiterLogInAttemptLimiter;
+use ValorePay\Customers\Infrastructure\Security\SanctumClientTokens;
+use ValorePay\Customers\Infrastructure\TwoFactor\RobThree\RobThreeTwoFactorAuthenticator;
 
 final class CustomersServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(ClientTokensInterface::class, SanctumClientTokens::class);
+        $this->app->bind(LogInAttemptLimiterInterface::class, RateLimiterLogInAttemptLimiter::class);
+        $this->app->bind(TwoFactorCodeVerifierInterface::class, RobThreeTwoFactorAuthenticator::class);
+        $this->app->bind(TwoFactorEnrollmentInterface::class, RobThreeTwoFactorAuthenticator::class);
+
         $this->app->when(EmailConfirmationLinkSender::class)
             ->needs('$linkUrl')
             ->give(fn (): string => (string) config('customers.email_confirmation_url', ''));
@@ -90,6 +103,9 @@ final class CustomersServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('client-two-factor', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by((string) $request->user('client')?->getAuthIdentifier()));
+
         RateLimiter::for('email-confirmation', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
 
         RateLimiter::for('password-link', fn (Request $request): Limit => Limit::perMinute(5)
@@ -102,5 +118,9 @@ final class CustomersServiceProvider extends ServiceProvider
         Route::prefix('api/v1')
             ->middleware('api')
             ->group(base_path('src/Customers/Infrastructure/Http/routes.php'));
+
+        Route::prefix('api/v1/client')
+            ->middleware(['api', TokenFromCookie::class])
+            ->group(base_path('src/Customers/Infrastructure/Http/client-routes.php'));
     }
 }

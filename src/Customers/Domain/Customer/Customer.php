@@ -14,6 +14,8 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerPendingActivationExce
 use ValorePay\Customers\Domain\Customer\Exceptions\EmailConfirmationTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
+use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorAlreadyEnabledException;
+use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotStartedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 
 final readonly class Customer
@@ -38,6 +40,8 @@ final readonly class Customer
         private ?DateTimeImmutable $emailVerifiedAt = null,
         private ?string $emailConfirmationTokenHash = null,
         private ?DateTimeImmutable $emailConfirmationTokenExpiresAt = null,
+        private ?string $twoFactorSecret = null,
+        private ?string $pendingTwoFactorSecret = null,
     ) {}
 
     public static function register(CustomerId $id, string $email, CustomerProfile $profile): self
@@ -97,6 +101,8 @@ final readonly class Customer
             $email === $this->email ? $this->emailVerifiedAt : null,
             $this->emailConfirmationTokenHash,
             $this->emailConfirmationTokenExpiresAt,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -166,6 +172,8 @@ final readonly class Customer
             $this->emailVerifiedAt,
             $this->emailConfirmationTokenHash,
             $this->emailConfirmationTokenExpiresAt,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -192,6 +200,8 @@ final readonly class Customer
             $now,
             $this->emailConfirmationTokenHash,
             $this->emailConfirmationTokenExpiresAt,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -223,6 +233,8 @@ final readonly class Customer
             $this->emailVerifiedAt,
             $this->emailConfirmationTokenHash,
             $this->emailConfirmationTokenExpiresAt,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -246,6 +258,8 @@ final readonly class Customer
             $this->emailVerifiedAt,
             $this->emailConfirmationTokenHash,
             $this->emailConfirmationTokenExpiresAt,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -273,6 +287,8 @@ final readonly class Customer
             $this->emailVerifiedAt,
             $this->emailConfirmationTokenHash,
             $this->emailConfirmationTokenExpiresAt,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -300,6 +316,8 @@ final readonly class Customer
             $this->emailVerifiedAt,
             $this->emailConfirmationTokenHash,
             $this->emailConfirmationTokenExpiresAt,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -349,6 +367,8 @@ final readonly class Customer
             $this->emailVerifiedAt,
             $tokenHash,
             $now->add(new DateInterval(self::EMAIL_CONFIRMATION_TOKEN_TTL)),
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
@@ -372,11 +392,73 @@ final readonly class Customer
             $now,
             null,
             null,
+            $this->twoFactorSecret,
+            $this->pendingTwoFactorSecret,
         );
     }
 
     public function isPendingVerification(): bool
     {
         return ! $this->active && $this->deletedAt === null;
+    }
+
+    public function canLogIn(): bool
+    {
+        return $this->active && $this->deletedAt === null && $this->passwordHash !== null;
+    }
+
+    public function isTwoFactorEnabled(): bool
+    {
+        return $this->twoFactorSecret !== null;
+    }
+
+    public function twoFactorSecret(): ?string
+    {
+        return $this->twoFactorSecret;
+    }
+
+    public function pendingTwoFactorSecret(): ?string
+    {
+        return $this->pendingTwoFactorSecret;
+    }
+
+    public function startTwoFactorLinking(string $secret): self
+    {
+        if ($this->isTwoFactorEnabled()) {
+            throw new TwoFactorAlreadyEnabledException;
+        }
+
+        return $this->withTwoFactorSecrets($this->twoFactorSecret, $secret);
+    }
+
+    public function pendingTwoFactorSecretToConfirm(): string
+    {
+        return $this->pendingTwoFactorSecret ?? throw new TwoFactorNotStartedException;
+    }
+
+    public function confirmTwoFactorLinking(): self
+    {
+        return $this->withTwoFactorSecrets($this->pendingTwoFactorSecretToConfirm(), null);
+    }
+
+    private function withTwoFactorSecrets(?string $secret, ?string $pendingSecret): self
+    {
+        return new self(
+            $this->id,
+            $this->email,
+            $this->profile,
+            $this->active,
+            $this->transfer,
+            $this->deletedAt,
+            $this->verificationEmailSentAt,
+            $this->passwordHash,
+            $this->passwordTokenHash,
+            $this->passwordTokenExpiresAt,
+            $this->emailVerifiedAt,
+            $this->emailConfirmationTokenHash,
+            $this->emailConfirmationTokenExpiresAt,
+            $secret,
+            $pendingSecret,
+        );
     }
 }

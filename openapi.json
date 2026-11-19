@@ -667,7 +667,7 @@
         },
         "/admin/two-factor/confirm": {
             "post": {
-                "operationId": "twoFactor.confirmTwoFactorLinking",
+                "operationId": "valorePay.access.infrastructure.twoFactor.confirmTwoFactorLinking",
                 "tags": [
                     "ConfirmTwoFactorLinking"
                 ],
@@ -852,6 +852,146 @@
                                         "message",
                                         "data",
                                         "code"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/client/two-factor/confirm": {
+            "post": {
+                "operationId": "valorePay.customers.infrastructure.twoFactor.confirmTwoFactorLinking",
+                "tags": [
+                    "ConfirmTwoFactorLinking"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ValorePay.Customers.Infrastructure.Http.TwoFactor.ConfirmTwoFactorLinkingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Two-factor authentication enabled."
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "UNAUTHENTICATED"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "FORBIDDEN"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The given data was invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "VALIDATION_ERROR"
+                                            ]
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code",
+                                        "errors"
                                     ]
                                 }
                             }
@@ -3112,6 +3252,97 @@
                 }
             }
         },
+        "/client/me": {
+            "get": {
+                "operationId": "auth.getCurrentClient",
+                "tags": [
+                    "GetCurrentClient"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Current client."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClientResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "UNAUTHENTICATED"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "FORBIDDEN"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/admin/customers/{customer}/cvus": {
             "get": {
                 "operationId": "cvus.listCustomerCvus",
@@ -3875,7 +4106,7 @@
         },
         "/admin/auth/login": {
             "post": {
-                "operationId": "auth.logIn",
+                "operationId": "valorePay.access.infrastructure.auth.logIn",
                 "tags": [
                     "LogIn"
                 ],
@@ -3966,6 +4197,88 @@
                                         "message",
                                         "data",
                                         "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The given data was invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "VALIDATION_ERROR"
+                                            ]
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/client/auth/login": {
+            "post": {
+                "operationId": "valorePay.customers.infrastructure.auth.logIn",
+                "tags": [
+                    "LogIn"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ValorePay.Customers.Infrastructure.Http.Auth.LogInRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Two-factor authentication required."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ValorePay.Customers.Infrastructure.Http.Auth.LogInResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
                                     ]
                                 }
                             }
@@ -5454,7 +5767,7 @@
         },
         "/admin/two-factor": {
             "post": {
-                "operationId": "twoFactor.startTwoFactorLinking",
+                "operationId": "valorePay.access.infrastructure.twoFactor.startTwoFactorLinking",
                 "tags": [
                     "StartTwoFactorLinking"
                 ],
@@ -5528,6 +5841,97 @@
                                             "type": "string",
                                             "enum": [
                                                 "TWO_FACTOR_ALREADY_ENABLED"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "FORBIDDEN"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/client/two-factor": {
+            "post": {
+                "operationId": "valorePay.customers.infrastructure.twoFactor.startTwoFactorLinking",
+                "tags": [
+                    "StartTwoFactorLinking"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Two-factor linking started."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ValorePay.Customers.Infrastructure.Http.TwoFactor.TwoFactorQrCodeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "UNAUTHENTICATED"
                                             ]
                                         }
                                     },
@@ -5847,6 +6251,30 @@
                     "alias"
                 ],
                 "title": "ChangeCvuAliasRequest"
+            },
+            "ClientResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "first_name": {
+                        "type": "string"
+                    },
+                    "last_name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "email",
+                    "first_name",
+                    "last_name"
+                ],
+                "title": "ClientResource"
             },
             "CloseCvuRequest": {
                 "type": "object",
@@ -6894,6 +7322,60 @@
                     "confirmation_link_sent"
                 ],
                 "title": "UpdatedCustomerResource"
+            },
+            "ValorePay.Customers.Infrastructure.Http.Auth.LogInRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "title": "ValorePay.Customers.Infrastructure.Http.Auth.LogInRequest"
+            },
+            "ValorePay.Customers.Infrastructure.Http.Auth.LogInResource": {
+                "type": "object",
+                "properties": {
+                    "two_factor_step": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "two_factor_step"
+                ],
+                "title": "ValorePay.Customers.Infrastructure.Http.Auth.LogInResource"
+            },
+            "ValorePay.Customers.Infrastructure.Http.TwoFactor.ConfirmTwoFactorLinkingRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "pattern": "^\\d{6}$"
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "ValorePay.Customers.Infrastructure.Http.TwoFactor.ConfirmTwoFactorLinkingRequest"
+            },
+            "ValorePay.Customers.Infrastructure.Http.TwoFactor.TwoFactorQrCodeResource": {
+                "type": "object",
+                "properties": {
+                    "qr_code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "qr_code"
+                ],
+                "title": "ValorePay.Customers.Infrastructure.Http.TwoFactor.TwoFactorQrCodeResource"
             },
             "VerificationEmailResource": {
                 "type": "object",

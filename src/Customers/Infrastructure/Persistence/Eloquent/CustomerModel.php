@@ -6,9 +6,10 @@ namespace ValorePay\Customers\Infrastructure\Persistence\Eloquent;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\HasApiTokens;
 use ValorePay\Customers\Domain\Customer\CustomerType;
 use ValorePay\Customers\Domain\Customer\Gender;
 
@@ -20,9 +21,9 @@ use ValorePay\Customers\Domain\Customer\Gender;
  * @property CarbonImmutable|null $password_token_expires_at
  * @property CarbonImmutable|null $email_confirmation_token_expires_at
  */
-final class CustomerModel extends Model
+final class CustomerModel extends User
 {
-    use HasUuids, SoftDeletes;
+    use HasApiTokens, HasUuids, SoftDeletes;
 
     protected $table = 'customers';
 

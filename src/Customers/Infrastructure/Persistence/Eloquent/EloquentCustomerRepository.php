@@ -42,6 +42,8 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             'is_pep' => $profile->isPep,
             'verification_email_sent_at' => $customer->verificationEmailSentAt(),
             'password' => $customer->passwordHash(),
+            'two_factor_secret' => $customer->twoFactorSecret(),
+            'pending_two_factor_secret' => $customer->pendingTwoFactorSecret(),
             'password_token' => $customer->passwordTokenHash(),
             'password_token_expires_at' => $customer->passwordTokenExpiresAt(),
         ]);
@@ -101,12 +103,19 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
         return $model === null ? null : $this->toCustomer($model);
     }
 
+    public function findByEmail(string $email): ?Customer
+    {
+        $model = CustomerModel::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->first();
+
+        return $model === null ? null : $this->toCustomer($model);
+    }
+
     public function paginate(int $page, int $perPage, CustomerFilters $filters): CustomerPage
     {
         $customers = $this->filteredQuery($filters)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($perPage, ['email_verified_at', 'id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep', 'verification_email_sent_at', 'password', 'password_token', 'password_token_expires_at', 'email_confirmation_token', 'email_confirmation_token_expires_at'], 'page', $page);
+            ->paginate($perPage, ['email_verified_at', 'id', 'first_name', 'last_name', 'email', 'active', 'transfer', 'deleted_at', 'type', 'nick', 'dob', 'gender', 'is_pep', 'verification_email_sent_at', 'password', 'password_token', 'password_token_expires_at', 'email_confirmation_token', 'email_confirmation_token_expires_at', 'two_factor_secret', 'pending_two_factor_secret'], 'page', $page);
 
         return new CustomerPage(
             array_values($customers->getCollection()->map(
@@ -168,6 +177,8 @@ final class EloquentCustomerRepository implements CustomerRepositoryInterface
             $model->email_verified_at === null ? null : Carbon::parse($model->email_verified_at)->toDateTimeImmutable(),
             $model->email_confirmation_token,
             $model->email_confirmation_token_expires_at,
+            $model->two_factor_secret,
+            $model->pending_two_factor_secret,
         );
     }
 

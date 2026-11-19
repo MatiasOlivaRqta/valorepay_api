@@ -90,6 +90,17 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
     /** @var list<array{email: string, inTransaction: bool}> */
     public array $lockedEmailLoads = [];
 
+    public function findByEmail(string $email): ?Customer
+    {
+        foreach ($this->saved as $customer) {
+            if ($customer->email() === $email) {
+                return $customer;
+            }
+        }
+
+        return null;
+    }
+
     public function findByEmailForUpdate(string $email): ?Customer
     {
         $this->lockedEmailLoads[] = ['email' => $email, 'inTransaction' => $this->transactions?->inTransaction ?? false];

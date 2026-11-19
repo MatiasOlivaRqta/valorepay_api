@@ -7,6 +7,7 @@ use App\Http\ErrorMap;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\TrustProxyBySecret;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,6 +27,7 @@ use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemp
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
+use ValorePay\Customers\Infrastructure\Http\Auth\TokenFromCookie;
 use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
@@ -41,6 +43,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->replace(TrustProxies::class, TrustProxyBySecret::class);
         $middleware->append(AssignRequestId::class);
         $middleware->alias(['abilities' => CheckAbilities::class]);
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            TokenFromCookie::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->stopIgnoring(AuthorizationException::class);
