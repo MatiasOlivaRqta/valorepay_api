@@ -20,12 +20,12 @@ final class ConfirmTwoFactorLinkingController
     public function __invoke(ConfirmTwoFactorLinkingRequest $request): JsonResponse
     {
         $authenticatedCustomer = $request->user('client') ?? throw new AuthenticationException;
-        $token = $this->handler->handle(new ConfirmTwoFactorLinkingCommand(
+        $linked = $this->handler->handle(new ConfirmTwoFactorLinkingCommand(
             (string) $authenticatedCustomer->getAuthIdentifier(),
             (string) $request->validated('code'),
         ));
 
-        return ApiResponse::success('Two-factor authentication enabled.', null)
-            ->withCookie(ClientTokenCookie::create($token, self::COOKIE_LIFETIME_MINUTES));
+        return ApiResponse::success('Two-factor authentication enabled.', new TwoFactorLinkedResource($linked))
+            ->withCookie(ClientTokenCookie::create($linked->token, self::COOKIE_LIFETIME_MINUTES));
     }
 }

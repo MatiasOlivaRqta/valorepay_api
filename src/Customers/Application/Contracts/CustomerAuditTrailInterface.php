@@ -16,6 +16,8 @@ interface CustomerAuditTrailInterface
 
     public function recordCustomerLoggedOut(string $customerId, string $ipAddress): void;
 
+    public function recordRecoveryCodeUsed(string $customerId, string $ipAddress): void;
+
     public function recordCustomerDeactivated(string $adminId, string $ipAddress, CustomerChange $change): void;
 
     public function recordCustomerUpdated(string $adminId, string $ipAddress, CustomerChange $change): void;

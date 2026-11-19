@@ -6,6 +6,7 @@ use ValorePay\Customers\Domain\Customer\Customer;
 use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
+use ValorePay\Customers\Domain\Customer\Exceptions\RecoveryCodeNotFoundException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotStartedException;
@@ -57,7 +58,7 @@ it('starts the linking with a pending secret and keeps two-factor disabled', fun
 });
 
 it('enables two-factor when the linking is confirmed', function (): void {
-    $customer = twoFactorCustomer(pendingTwoFactorSecret: 'JBSWY3DPEHPK3PXP')->confirmTwoFactorLinking();
+    $customer = twoFactorCustomer(pendingTwoFactorSecret: 'JBSWY3DPEHPK3PXP')->confirmTwoFactorLinking([]);
 
     expect($customer->isTwoFactorEnabled())->toBeTrue()
         ->and($customer->twoFactorSecret())->toBe('JBSWY3DPEHPK3PXP')
@@ -69,7 +70,7 @@ it('rejects starting the linking when two-factor is already enabled', function (
 })->throws(TwoFactorAlreadyEnabledException::class);
 
 it('rejects confirming the linking when it was not started', function (): void {
-    twoFactorCustomer()->confirmTwoFactorLinking();
+    twoFactorCustomer()->confirmTwoFactorLinking([]);
 })->throws(TwoFactorNotStartedException::class);
 
 it('returns the linked secret to verify a login code', function (): void {
@@ -79,3 +80,27 @@ it('returns the linked secret to verify a login code', function (): void {
 it('rejects verifying a login code when two-factor is not enabled', function (): void {
     twoFactorCustomer()->twoFactorSecretToVerify();
 })->throws(TwoFactorNotEnabledException::class);
+
+it('stores the recovery codes when the linking is confirmed', function (): void {
+    $customer = twoFactorCustomer(pendingTwoFactorSecret: 'JBSWY3DPEHPK3PXP')
+        ->confirmTwoFactorLinking(['hashed:abcde-12345', 'hashed:fghij-67890']);
+
+    expect($customer->unusedRecoveryCodeHashes())->toBe(['hashed:abcde-12345', 'hashed:fghij-67890']);
+});
+
+it('marks a recovery code as used when it is consumed', function (): void {
+    $customer = twoFactorCustomer(pendingTwoFactorSecret: 'JBSWY3DPEHPK3PXP')
+        ->confirmTwoFactorLinking(['hashed:abcde-12345', 'hashed:fghij-67890'])
+        ->consumeRecoveryCode('hashed:abcde-12345', new DateTimeImmutable('2026-11-19 10:00:00'));
+
+    expect($customer->unusedRecoveryCodeHashes())->toBe(['hashed:fghij-67890']);
+});
+
+it('rejects consuming a recovery code that was already used', function (): void {
+    $customer = twoFactorCustomer(pendingTwoFactorSecret: 'JBSWY3DPEHPK3PXP')
+        ->confirmTwoFactorLinking(['hashed:abcde-12345'])
+        ->consumeRecoveryCode('hashed:abcde-12345', new DateTimeImmutable('2026-11-19 10:00:00'));
+
+    expect(fn () => $customer->consumeRecoveryCode('hashed:abcde-12345', new DateTimeImmutable('2026-11-19 10:05:00')))
+        ->toThrow(RecoveryCodeNotFoundException::class);
+});

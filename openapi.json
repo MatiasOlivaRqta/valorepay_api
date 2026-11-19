@@ -889,7 +889,7 @@
                                             "const": "Two-factor authentication enabled."
                                         },
                                         "data": {
-                                            "type": "null"
+                                            "$ref": "#/components/schemas/ValorePay.Customers.Infrastructure.Http.TwoFactor.TwoFactorLinkedResource"
                                         }
                                     },
                                     "required": [
@@ -7596,6 +7596,21 @@
                 ],
                 "title": "ValorePay.Customers.Infrastructure.Http.TwoFactor.ConfirmTwoFactorLinkingRequest"
             },
+            "ValorePay.Customers.Infrastructure.Http.TwoFactor.TwoFactorLinkedResource": {
+                "type": "object",
+                "properties": {
+                    "recovery_codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "recovery_codes"
+                ],
+                "title": "ValorePay.Customers.Infrastructure.Http.TwoFactor.TwoFactorLinkedResource"
+            },
             "ValorePay.Customers.Infrastructure.Http.TwoFactor.TwoFactorQrCodeResource": {
                 "type": "object",
                 "properties": {
@@ -7613,7 +7628,7 @@
                 "properties": {
                     "code": {
                         "type": "string",
-                        "pattern": "^\\d{6}$"
+                        "pattern": "^(?:\\d{6}|[a-z0-9]{5}-[a-z0-9]{5})$"
                     }
                 },
                 "required": [

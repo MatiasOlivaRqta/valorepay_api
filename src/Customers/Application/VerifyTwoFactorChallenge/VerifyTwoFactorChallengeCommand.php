@@ -9,5 +9,6 @@ final readonly class VerifyTwoFactorChallengeCommand
     public function __construct(
         public string $customerId,
         public string $code,
+        public string $ipAddress,
     ) {}
 }

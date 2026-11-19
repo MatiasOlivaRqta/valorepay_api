@@ -14,6 +14,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerPendingActivationExce
 use ValorePay\Customers\Domain\Customer\Exceptions\EmailConfirmationTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
+use ValorePay\Customers\Domain\Customer\Exceptions\RecoveryCodeNotFoundException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotStartedException;
@@ -27,6 +28,7 @@ final readonly class Customer
 
     private const EMAIL_CONFIRMATION_TOKEN_TTL = 'PT10M';
 
+    /** @param list<RecoveryCode> $recoveryCodes */
     public function __construct(
         private CustomerId $id,
         private string $email,
@@ -43,6 +45,7 @@ final readonly class Customer
         private ?DateTimeImmutable $emailConfirmationTokenExpiresAt = null,
         private ?string $twoFactorSecret = null,
         private ?string $pendingTwoFactorSecret = null,
+        private array $recoveryCodes = [],
     ) {}
 
     public static function register(CustomerId $id, string $email, CustomerProfile $profile): self
@@ -104,6 +107,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -175,6 +179,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -203,6 +208,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -236,6 +242,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -261,6 +268,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -290,6 +298,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -319,6 +328,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -370,6 +380,7 @@ final readonly class Customer
             $now->add(new DateInterval(self::EMAIL_CONFIRMATION_TOKEN_TTL)),
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -395,6 +406,7 @@ final readonly class Customer
             null,
             $this->twoFactorSecret,
             $this->pendingTwoFactorSecret,
+            $this->recoveryCodes,
         );
     }
 
@@ -442,12 +454,50 @@ final readonly class Customer
         return $this->pendingTwoFactorSecret ?? throw new TwoFactorNotStartedException;
     }
 
-    public function confirmTwoFactorLinking(): self
+    /** @param list<string> $recoveryCodeHashes */
+    public function confirmTwoFactorLinking(array $recoveryCodeHashes): self
     {
-        return $this->withTwoFactorSecrets($this->pendingTwoFactorSecretToConfirm(), null);
+        return $this->withTwoFactorSecrets(
+            $this->pendingTwoFactorSecretToConfirm(),
+            null,
+            array_map(static fn (string $hash): RecoveryCode => new RecoveryCode($hash), $recoveryCodeHashes),
+        );
     }
 
-    private function withTwoFactorSecrets(?string $secret, ?string $pendingSecret): self
+    /** @return list<RecoveryCode> */
+    public function recoveryCodes(): array
+    {
+        return $this->recoveryCodes;
+    }
+
+    /** @return list<string> */
+    public function unusedRecoveryCodeHashes(): array
+    {
+        return array_values(array_map(
+            static fn (RecoveryCode $code): string => $code->hash,
+            array_filter($this->recoveryCodes, static fn (RecoveryCode $code): bool => ! $code->isUsed()),
+        ));
+    }
+
+    public function consumeRecoveryCode(string $hash, DateTimeImmutable $at): self
+    {
+        $codes = $this->recoveryCodes;
+
+        foreach ($codes as $index => $code) {
+            if ($code->hash !== $hash || $code->isUsed()) {
+                continue;
+            }
+
+            $codes[$index] = $code->markUsed($at);
+
+            return $this->withTwoFactorSecrets($this->twoFactorSecret, $this->pendingTwoFactorSecret, $codes);
+        }
+
+        throw new RecoveryCodeNotFoundException;
+    }
+
+    /** @param list<RecoveryCode>|null $recoveryCodes */
+    private function withTwoFactorSecrets(?string $secret, ?string $pendingSecret, ?array $recoveryCodes = null): self
     {
         return new self(
             $this->id,
@@ -465,6 +515,7 @@ final readonly class Customer
             $this->emailConfirmationTokenExpiresAt,
             $secret,
             $pendingSecret,
+            $recoveryCodes ?? $this->recoveryCodes,
         );
     }
 }

@@ -24,6 +24,7 @@ use ValorePay\Customers\Application\Contracts\LogInAttemptLimiterInterface;
 use ValorePay\Customers\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Customers\Application\Contracts\PasswordLinkEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\PasswordTokenGeneratorInterface;
+use ValorePay\Customers\Application\Contracts\RecoveryCodeGeneratorInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
 use ValorePay\Customers\Application\Contracts\TwoFactorAttemptLimiterInterface;
 use ValorePay\Customers\Application\Contracts\TwoFactorCodeVerifierInterface;
@@ -54,6 +55,7 @@ use ValorePay\Customers\Infrastructure\Persistence\Eloquent\EloquentKycWebhookEv
 use ValorePay\Customers\Infrastructure\Persistence\LaravelTransactionManager;
 use ValorePay\Customers\Infrastructure\Security\LaravelPasswordHasher;
 use ValorePay\Customers\Infrastructure\Security\RandomPasswordTokenGenerator;
+use ValorePay\Customers\Infrastructure\Security\RandomRecoveryCodeGenerator;
 use ValorePay\Customers\Infrastructure\Security\RateLimiterLogInAttemptLimiter;
 use ValorePay\Customers\Infrastructure\Security\RateLimiterTwoFactorAttemptLimiter;
 use ValorePay\Customers\Infrastructure\Security\SanctumClientTokens;
@@ -87,6 +89,7 @@ final class CustomersServiceProvider extends ServiceProvider
         $this->app->bind(PasswordLinkEmailSenderInterface::class, LaravelPasswordLinkEmailSender::class);
         $this->app->bind(EmailConfirmationEmailSenderInterface::class, LaravelEmailConfirmationEmailSender::class);
         $this->app->bind(PasswordTokenGeneratorInterface::class, RandomPasswordTokenGenerator::class);
+        $this->app->bind(RecoveryCodeGeneratorInterface::class, RandomRecoveryCodeGenerator::class);
         $this->app->bind(CustomerAuditTrailInterface::class, AuditTrail::class);
         $this->app->bind(CustomerFeesInterface::class, CustomerFees::class);
         $this->app->bind(CustomerAccountsInterface::class, CustomerAccounts::class);

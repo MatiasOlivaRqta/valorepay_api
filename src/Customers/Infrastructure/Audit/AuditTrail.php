@@ -32,6 +32,8 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     private const CUSTOMER_LOGGED_OUT = 'customer_logged_out';
 
+    private const CUSTOMER_RECOVERY_CODE_USED = 'customer_recovery_code_used';
+
     private const VERIFICATION_EMAIL_RESENT = 'verification_email_resent';
 
     private const VERIFICATION_EMAIL_RESEND_FAILED = 'verification_email_resend_failed';
@@ -92,6 +94,18 @@ final class AuditTrail implements CustomerAuditTrailInterface
             self::CUSTOMER_ACTOR_TYPE,
             $customerId,
             self::CUSTOMER_LOGGED_OUT,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $customerId,
+        ));
+    }
+
+    public function recordRecoveryCodeUsed(string $customerId, string $ipAddress): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::CUSTOMER_ACTOR_TYPE,
+            $customerId,
+            self::CUSTOMER_RECOVERY_CODE_USED,
             $ipAddress,
             targetType: self::TARGET_TYPE,
             targetId: $customerId,

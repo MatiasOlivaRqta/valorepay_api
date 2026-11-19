@@ -17,7 +17,7 @@ final class VerifyTwoFactorChallengeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'regex:/^\d{6}$/'],
+            'code' => ['required', 'string', 'regex:/^(?:\d{6}|[a-z0-9]{5}-[a-z0-9]{5})$/'],
         ];
     }
 }

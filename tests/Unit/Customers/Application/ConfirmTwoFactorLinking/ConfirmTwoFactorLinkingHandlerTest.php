@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Tests\Fakes\Customers\FakeClientTokens;
 use Tests\Fakes\Customers\FakeCustomerRepository;
+use Tests\Fakes\Customers\FakePasswordHasher;
+use Tests\Fakes\Customers\FakeRecoveryCodeGenerator;
 use Tests\Fakes\Customers\FakeTwoFactorAuthenticator;
 use ValorePay\Customers\Application\ConfirmTwoFactorLinking\ConfirmTwoFactorLinkingCommand;
 use ValorePay\Customers\Application\ConfirmTwoFactorLinking\ConfirmTwoFactorLinkingHandler;
@@ -28,15 +30,36 @@ beforeEach(function (): void {
         pendingTwoFactorSecret: FakeTwoFactorAuthenticator::SECRET,
     ));
     $this->tokens = new FakeClientTokens;
-    $this->handler = new ConfirmTwoFactorLinkingHandler($this->customers, new FakeTwoFactorAuthenticator, $this->tokens);
+    $this->handler = new ConfirmTwoFactorLinkingHandler(
+        $this->customers,
+        new FakeTwoFactorAuthenticator,
+        $this->tokens,
+        new FakeRecoveryCodeGenerator([
+            'aaaaa-11111', 'bbbbb-22222', 'aaaaa-11111', 'ccccc-33333',
+            'ddddd-44444', 'eeeee-55555', 'fffff-66666',
+        ]),
+        new FakePasswordHasher,
+    );
 });
 
 it('enables two-factor and issues a client token for a valid code', function (): void {
-    $token = $this->handler->handle(new ConfirmTwoFactorLinkingCommand(LINKING_CUSTOMER_ID, FakeTwoFactorAuthenticator::VALID_CODE));
+    $linked = $this->handler->handle(new ConfirmTwoFactorLinkingCommand(LINKING_CUSTOMER_ID, FakeTwoFactorAuthenticator::VALID_CODE));
 
-    expect($token)->toBe('client-token:'.LINKING_CUSTOMER_ID)
+    expect($linked->token)->toBe('client-token:'.LINKING_CUSTOMER_ID)
         ->and($this->customers->findById(new CustomerId(LINKING_CUSTOMER_ID))?->isTwoFactorEnabled())->toBeTrue()
         ->and($this->tokens->revokedTwoFactorFor)->toBe([LINKING_CUSTOMER_ID]);
+});
+
+it('returns 6 distinct recovery codes and stores only their hashes', function (): void {
+    $linked = $this->handler->handle(new ConfirmTwoFactorLinkingCommand(LINKING_CUSTOMER_ID, FakeTwoFactorAuthenticator::VALID_CODE));
+
+    expect($linked->recoveryCodes)->toBe([
+        'aaaaa-11111', 'bbbbb-22222', 'ccccc-33333', 'ddddd-44444', 'eeeee-55555', 'fffff-66666',
+    ])
+        ->and($this->customers->findById(new CustomerId(LINKING_CUSTOMER_ID))?->unusedRecoveryCodeHashes())->toBe([
+            'hashed:aaaaa-11111', 'hashed:bbbbb-22222', 'hashed:ccccc-33333',
+            'hashed:ddddd-44444', 'hashed:eeeee-55555', 'hashed:fffff-66666',
+        ]);
 });
 
 it('does not link the authenticator for an invalid code', function (): void {

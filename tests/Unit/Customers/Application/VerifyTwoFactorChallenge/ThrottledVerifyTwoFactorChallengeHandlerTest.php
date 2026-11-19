@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Tests\Fakes\Customers\FakeClientTokens;
+use Tests\Fakes\Customers\FakeCustomerAuditTrail;
 use Tests\Fakes\Customers\FakeCustomerRepository;
+use Tests\Fakes\Customers\FakePasswordHasher;
 use Tests\Fakes\Customers\FakeTwoFactorAttemptLimiter;
 use Tests\Fakes\Customers\FakeTwoFactorAuthenticator;
 use ValorePay\Customers\Application\Exceptions\InvalidTwoFactorCodeException;
@@ -33,7 +35,7 @@ beforeEach(function (): void {
     $this->tokens = new FakeClientTokens;
     $this->attempts = new FakeTwoFactorAttemptLimiter;
     $this->handler = new ThrottledVerifyTwoFactorChallengeHandler(
-        new VerifyTwoFactorChallengeHandler($customers, new FakeTwoFactorAuthenticator, $this->tokens),
+        new VerifyTwoFactorChallengeHandler($customers, new FakeTwoFactorAuthenticator, $this->tokens, new FakePasswordHasher, new FakeCustomerAuditTrail),
         $this->attempts,
         $this->tokens,
     );
@@ -43,7 +45,7 @@ function failChallenge(ThrottledVerifyTwoFactorChallengeHandler $handler, int $t
 {
     foreach (range(1, $times) as $attempt) {
         try {
-            $handler->handle(new VerifyTwoFactorChallengeCommand(THROTTLED_CUSTOMER_ID, '000000'));
+            $handler->handle(new VerifyTwoFactorChallengeCommand(THROTTLED_CUSTOMER_ID, '000000', '203.0.113.7'));
         } catch (InvalidTwoFactorCodeException) {
         }
     }
@@ -52,7 +54,7 @@ function failChallenge(ThrottledVerifyTwoFactorChallengeHandler $handler, int $t
 it('locks the code step after 5 invalid codes, even with a correct code, and revokes the limited token', function (): void {
     failChallenge($this->handler, 5);
 
-    expect(fn () => $this->handler->handle(new VerifyTwoFactorChallengeCommand(THROTTLED_CUSTOMER_ID, FakeTwoFactorAuthenticator::VALID_CODE)))
+    expect(fn () => $this->handler->handle(new VerifyTwoFactorChallengeCommand(THROTTLED_CUSTOMER_ID, FakeTwoFactorAuthenticator::VALID_CODE, '203.0.113.7')))
         ->toThrow(TooManyTwoFactorAttemptsException::class);
 
     expect($this->tokens->revokedTwoFactorFor)->toBe([THROTTLED_CUSTOMER_ID]);
@@ -61,7 +63,7 @@ it('locks the code step after 5 invalid codes, even with a correct code, and rev
 it('clears the wrong-code count after a correct code', function (): void {
     failChallenge($this->handler, 4);
 
-    $this->handler->handle(new VerifyTwoFactorChallengeCommand(THROTTLED_CUSTOMER_ID, FakeTwoFactorAuthenticator::VALID_CODE));
+    $this->handler->handle(new VerifyTwoFactorChallengeCommand(THROTTLED_CUSTOMER_ID, FakeTwoFactorAuthenticator::VALID_CODE, '203.0.113.7'));
     failChallenge($this->handler, 4);
 
     expect($this->attempts->isLockedOut(THROTTLED_CUSTOMER_ID))->toBeFalse();
