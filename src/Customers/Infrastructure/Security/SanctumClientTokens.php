@@ -29,6 +29,14 @@ final class SanctumClientTokens implements ClientTokensInterface
         return $customer->createToken('client', ['client'], now()->addMinutes(self::CLIENT_EXPIRATION_MINUTES))->plainTextToken;
     }
 
+    public function revokeAllTokens(CustomerId $customerId): void
+    {
+        PersonalAccessToken::query()
+            ->where('tokenable_type', (new CustomerModel)->getMorphClass())
+            ->where('tokenable_id', $customerId->value)
+            ->delete();
+    }
+
     public function revokeTwoFactorTokens(CustomerId $customerId): void
     {
         PersonalAccessToken::query()

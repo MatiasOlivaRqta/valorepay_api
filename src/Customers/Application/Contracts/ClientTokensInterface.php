@@ -13,4 +13,6 @@ interface ClientTokensInterface
     public function issueClientToken(CustomerId $customerId): string;
 
     public function revokeTwoFactorTokens(CustomerId $customerId): void;
+
+    public function revokeAllTokens(CustomerId $customerId): void;
 }

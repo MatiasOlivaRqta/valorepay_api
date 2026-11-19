@@ -26,4 +26,12 @@ final class FakeClientTokens implements ClientTokensInterface
     {
         $this->revokedTwoFactorFor[] = $customerId->value;
     }
+
+    /** @var list<string> */
+    public array $revokedAllFor = [];
+
+    public function revokeAllTokens(CustomerId $customerId): void
+    {
+        $this->revokedAllFor[] = $customerId->value;
+    }
 }
