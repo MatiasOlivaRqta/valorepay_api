@@ -6,7 +6,6 @@ namespace ValorePay\Customers\Infrastructure\Http\Auth;
 
 use App\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\Cookie;
 use ValorePay\Customers\Application\LogIn\LogInCommand;
 use ValorePay\Customers\Application\LogIn\ThrottledLogInHandler;
 
@@ -25,11 +24,6 @@ final class LogInController
         ));
 
         return ApiResponse::success('Two-factor authentication required.', new LogInResource($result))
-            ->withCookie(Cookie::create('client_token')
-                ->withValue($result->token)
-                ->withExpires(now()->addMinutes(self::COOKIE_LIFETIME_MINUTES))
-                ->withSecure(true)
-                ->withHttpOnly(true)
-                ->withSameSite(Cookie::SAMESITE_STRICT));
+            ->withCookie(ClientTokenCookie::create($result->token, self::COOKIE_LIFETIME_MINUTES));
     }
 }

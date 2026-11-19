@@ -25,6 +25,7 @@ use ValorePay\Customers\Application\Contracts\PasswordHasherInterface;
 use ValorePay\Customers\Application\Contracts\PasswordLinkEmailSenderInterface;
 use ValorePay\Customers\Application\Contracts\PasswordTokenGeneratorInterface;
 use ValorePay\Customers\Application\Contracts\TransactionManagerInterface;
+use ValorePay\Customers\Application\Contracts\TwoFactorAttemptLimiterInterface;
 use ValorePay\Customers\Application\Contracts\TwoFactorCodeVerifierInterface;
 use ValorePay\Customers\Application\Contracts\TwoFactorConfirmationInterface;
 use ValorePay\Customers\Application\Contracts\TwoFactorEnrollmentInterface;
@@ -54,6 +55,7 @@ use ValorePay\Customers\Infrastructure\Persistence\LaravelTransactionManager;
 use ValorePay\Customers\Infrastructure\Security\LaravelPasswordHasher;
 use ValorePay\Customers\Infrastructure\Security\RandomPasswordTokenGenerator;
 use ValorePay\Customers\Infrastructure\Security\RateLimiterLogInAttemptLimiter;
+use ValorePay\Customers\Infrastructure\Security\RateLimiterTwoFactorAttemptLimiter;
 use ValorePay\Customers\Infrastructure\Security\SanctumClientTokens;
 use ValorePay\Customers\Infrastructure\TwoFactor\RobThree\RobThreeTwoFactorAuthenticator;
 
@@ -63,6 +65,7 @@ final class CustomersServiceProvider extends ServiceProvider
     {
         $this->app->bind(ClientTokensInterface::class, SanctumClientTokens::class);
         $this->app->bind(LogInAttemptLimiterInterface::class, RateLimiterLogInAttemptLimiter::class);
+        $this->app->bind(TwoFactorAttemptLimiterInterface::class, RateLimiterTwoFactorAttemptLimiter::class);
         $this->app->bind(TwoFactorCodeVerifierInterface::class, RobThreeTwoFactorAuthenticator::class);
         $this->app->bind(TwoFactorEnrollmentInterface::class, RobThreeTwoFactorAuthenticator::class);
 

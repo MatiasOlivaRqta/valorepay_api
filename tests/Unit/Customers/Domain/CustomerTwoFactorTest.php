@@ -7,6 +7,7 @@ use ValorePay\Customers\Domain\Customer\CustomerId;
 use ValorePay\Customers\Domain\Customer\CustomerProfile;
 use ValorePay\Customers\Domain\Customer\CustomerType;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorAlreadyEnabledException;
+use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotStartedException;
 
 function twoFactorCustomer(
@@ -70,3 +71,11 @@ it('rejects starting the linking when two-factor is already enabled', function (
 it('rejects confirming the linking when it was not started', function (): void {
     twoFactorCustomer()->confirmTwoFactorLinking();
 })->throws(TwoFactorNotStartedException::class);
+
+it('returns the linked secret to verify a login code', function (): void {
+    expect(twoFactorCustomer(twoFactorSecret: 'JBSWY3DPEHPK3PXP')->twoFactorSecretToVerify())->toBe('JBSWY3DPEHPK3PXP');
+});
+
+it('rejects verifying a login code when two-factor is not enabled', function (): void {
+    twoFactorCustomer()->twoFactorSecretToVerify();
+})->throws(TwoFactorNotEnabledException::class);
