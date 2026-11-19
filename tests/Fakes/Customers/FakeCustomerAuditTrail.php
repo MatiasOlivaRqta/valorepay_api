@@ -78,4 +78,12 @@ final class FakeCustomerAuditTrail implements CustomerAuditTrailInterface
     {
         $this->resendFailed[] = ['adminId' => $adminId, 'ipAddress' => $ipAddress, 'customerId' => $customerId];
     }
+
+    /** @var list<array{customerId: string, ipAddress: string}> */
+    public array $loggedOut = [];
+
+    public function recordCustomerLoggedOut(string $customerId, string $ipAddress): void
+    {
+        $this->loggedOut[] = ['customerId' => $customerId, 'ipAddress' => $ipAddress];
+    }
 }

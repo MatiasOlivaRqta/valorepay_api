@@ -8,6 +8,11 @@ use Symfony\Component\HttpFoundation\Cookie;
 
 final class ClientTokenCookie
 {
+    public static function forget(): Cookie
+    {
+        return self::create('', 0)->withExpires(now()->subYear());
+    }
+
     public static function create(string $token, int $lifetimeMinutes): Cookie
     {
         return Cookie::create('client_token')

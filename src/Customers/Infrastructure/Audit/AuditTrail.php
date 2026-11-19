@@ -30,6 +30,8 @@ final class AuditTrail implements CustomerAuditTrailInterface
 
     private const CUSTOMER_EMAIL_CONFIRMED = 'customer_email_confirmed';
 
+    private const CUSTOMER_LOGGED_OUT = 'customer_logged_out';
+
     private const VERIFICATION_EMAIL_RESENT = 'verification_email_resent';
 
     private const VERIFICATION_EMAIL_RESEND_FAILED = 'verification_email_resend_failed';
@@ -81,6 +83,18 @@ final class AuditTrail implements CustomerAuditTrailInterface
             targetId: $change->after->id()->value,
             oldValues: $diff['oldValues'],
             newValues: $diff['newValues'],
+        ));
+    }
+
+    public function recordCustomerLoggedOut(string $customerId, string $ipAddress): void
+    {
+        $this->handler->handle(new RecordAuditEntryCommand(
+            self::CUSTOMER_ACTOR_TYPE,
+            $customerId,
+            self::CUSTOMER_LOGGED_OUT,
+            $ipAddress,
+            targetType: self::TARGET_TYPE,
+            targetId: $customerId,
         ));
     }
 
