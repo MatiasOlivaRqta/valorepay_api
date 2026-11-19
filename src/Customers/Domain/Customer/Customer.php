@@ -15,6 +15,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\EmailConfirmationTokenExpired
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordAlreadySetException;
 use ValorePay\Customers\Domain\Customer\Exceptions\PasswordTokenExpiredException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorAlreadyEnabledException;
+use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotStartedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 
@@ -415,6 +416,11 @@ final readonly class Customer
     public function twoFactorSecret(): ?string
     {
         return $this->twoFactorSecret;
+    }
+
+    public function twoFactorSecretToVerify(): string
+    {
+        return $this->twoFactorSecret ?? throw new TwoFactorNotEnabledException;
     }
 
     public function pendingTwoFactorSecret(): ?string

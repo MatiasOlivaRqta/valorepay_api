@@ -7,9 +7,9 @@ namespace ValorePay\Customers\Infrastructure\Http\TwoFactor;
 use App\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\Cookie;
 use ValorePay\Customers\Application\ConfirmTwoFactorLinking\ConfirmTwoFactorLinkingCommand;
 use ValorePay\Customers\Application\ConfirmTwoFactorLinking\ConfirmTwoFactorLinkingHandler;
+use ValorePay\Customers\Infrastructure\Http\Auth\ClientTokenCookie;
 
 final class ConfirmTwoFactorLinkingController
 {
@@ -26,11 +26,6 @@ final class ConfirmTwoFactorLinkingController
         ));
 
         return ApiResponse::success('Two-factor authentication enabled.', null)
-            ->withCookie(Cookie::create('client_token')
-                ->withValue($token)
-                ->withExpires(now()->addMinutes(self::COOKIE_LIFETIME_MINUTES))
-                ->withSecure(true)
-                ->withHttpOnly(true)
-                ->withSameSite(Cookie::SAMESITE_STRICT));
+            ->withCookie(ClientTokenCookie::create($token, self::COOKIE_LIFETIME_MINUTES));
     }
 }

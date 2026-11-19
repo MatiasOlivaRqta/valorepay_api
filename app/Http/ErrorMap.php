@@ -36,6 +36,7 @@ use ValorePay\Customers\Application\Exceptions\InvalidTwoFactorCodeException as 
 use ValorePay\Customers\Application\Exceptions\VerificationEmailFailedException;
 use ValorePay\Customers\Application\LogIn\InvalidCredentialsException as ClientInvalidCredentialsException;
 use ValorePay\Customers\Application\LogIn\TooManyLogInAttemptsException as ClientTooManyLogInAttemptsException;
+use ValorePay\Customers\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemptsException as ClientTooManyTwoFactorAttemptsException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerAlreadyDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotDeactivatedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerNotPendingException;
@@ -43,6 +44,7 @@ use ValorePay\Customers\Domain\Customer\Exceptions\CustomerPendingActivationExce
 use ValorePay\Customers\Domain\Customer\Exceptions\CustomerUnderageException;
 use ValorePay\Customers\Domain\Customer\Exceptions\InvalidPasswordException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorAlreadyEnabledException as ClientTwoFactorAlreadyEnabledException;
+use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotEnabledException as ClientTwoFactorNotEnabledException;
 use ValorePay\Customers\Domain\Customer\Exceptions\TwoFactorNotStartedException as ClientTwoFactorNotStartedException;
 use ValorePay\Customers\Domain\Customer\Exceptions\VerificationEmailCooldownException;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\InvalidWebhookSignatureException;
@@ -63,6 +65,8 @@ final class ErrorMap
         ClientInvalidCredentialsException::class => ['status' => 401, 'code' => ErrorCode::InvalidCredentials, 'message' => 'Invalid credentials.'],
         ClientTooManyLogInAttemptsException::class => ['status' => 429, 'code' => ErrorCode::TooManyLogInAttempts, 'message' => 'Too many login attempts. Try again later.'],
         ClientInvalidTwoFactorCodeException::class => ['status' => 422, 'code' => ErrorCode::InvalidTwoFactorCode, 'message' => 'Invalid two-factor code.'],
+        ClientTooManyTwoFactorAttemptsException::class => ['status' => 429, 'code' => ErrorCode::TooManyTwoFactorAttempts, 'message' => 'Too many wrong codes. Try again later.'],
+        ClientTwoFactorNotEnabledException::class => ['status' => 409, 'code' => ErrorCode::TwoFactorNotEnabled, 'message' => 'Two-factor authentication is not enabled.'],
         ClientTwoFactorAlreadyEnabledException::class => ['status' => 409, 'code' => ErrorCode::TwoFactorAlreadyEnabled, 'message' => 'Two-factor authentication is already enabled.'],
         ClientTwoFactorNotStartedException::class => ['status' => 409, 'code' => ErrorCode::TwoFactorNotStarted, 'message' => 'Two-factor linking was not started.'],
         CustomerNotActiveException::class => ['status' => 409, 'code' => ErrorCode::CustomerNotActive, 'message' => 'Only active customers with a CUIT can open a CVU.'],
