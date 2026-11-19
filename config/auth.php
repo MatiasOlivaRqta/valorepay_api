@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use ValorePay\Access\Infrastructure\Persistence\Eloquent\AdminModel;
+use ValorePay\Customers\Infrastructure\Persistence\Eloquent\CustomerModel;
 
 return [
 
@@ -40,6 +41,10 @@ return [
     */
 
     'guards' => [
+        'client' => [
+            'driver' => 'sanctum',
+            'provider' => 'customers',
+        ],
         'web' => [
             'driver' => 'session',
             'provider' => 'admins',
@@ -68,6 +73,10 @@ return [
     */
 
     'providers' => [
+        'customers' => [
+            'driver' => 'eloquent',
+            'model' => CustomerModel::class,
+        ],
         'admins' => [
             'driver' => 'eloquent',
             'model' => AdminModel::class,

@@ -13,4 +13,9 @@ final class LaravelPasswordHasher implements PasswordHasherInterface
     {
         return Hash::make($password);
     }
+
+    public function verify(string $password, string $passwordHash): bool
+    {
+        return Hash::check($password, $passwordHash);
+    }
 }
