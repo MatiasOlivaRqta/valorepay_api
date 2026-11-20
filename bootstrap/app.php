@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\ErrorCode;
 use App\Http\ErrorMap;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\TokenFromCookie;
 use App\Http\Middleware\TrustProxyBySecret;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -27,7 +28,6 @@ use ValorePay\Access\Application\VerifyTwoFactorChallenge\TooManyTwoFactorAttemp
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorAlreadyEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotEnabledException;
 use ValorePay\Access\Domain\Admin\Exceptions\TwoFactorNotStartedException;
-use ValorePay\Customers\Infrastructure\Http\Auth\TokenFromCookie;
 use ValorePay\Fees\Application\Exceptions\FeeNotFoundException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;

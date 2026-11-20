@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ValorePay\Customers\Infrastructure\Http\Auth;
+namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
