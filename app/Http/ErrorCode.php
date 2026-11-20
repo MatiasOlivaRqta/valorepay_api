@@ -6,6 +6,11 @@ namespace App\Http;
 
 enum ErrorCode: string
 {
+    case IdempotencyKeyRequired = 'IDEMPOTENCY_KEY_REQUIRED';
+    case IdempotencyKeyReused = 'IDEMPOTENCY_KEY_REUSED';
+    case InsufficientBalance = 'INSUFFICIENT_BALANCE';
+    case DestinationNotFound = 'DESTINATION_NOT_FOUND';
+    case TransferRejected = 'TRANSFER_REJECTED';
     case CustomerNotActive = 'CUSTOMER_NOT_ACTIVE';
     case CustomerWithoutTaxId = 'CUSTOMER_WITHOUT_TAX_ID';
     case AliasAlreadyTaken = 'ALIAS_ALREADY_TAKEN';

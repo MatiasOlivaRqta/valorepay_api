@@ -2,11 +2,22 @@
 
 declare(strict_types=1);
 
+function exportedOpenApiSpec(mixed $test): array
+{
+    static $spec = null;
+
+    if ($spec === null) {
+        $path = storage_path('framework/testing/openapi-test.json');
+        $test->artisan('scramble:export', ['--path' => $path])->assertSuccessful();
+        $spec = json_decode((string) file_get_contents($path), true);
+        unlink($path);
+    }
+
+    return $spec;
+}
+
 beforeEach(function (): void {
-    $path = storage_path('framework/testing/openapi-test.json');
-    $this->artisan('scramble:export', ['--path' => $path])->assertSuccessful();
-    $this->spec = json_decode((string) file_get_contents($path), true);
-    unlink($path);
+    $this->spec = exportedOpenApiSpec($this);
 
     $this->errorSchema = function (string $path, string $method, string $status): array {
         $response = $this->spec['paths'][$path][$method]['responses'][$status] ?? null;

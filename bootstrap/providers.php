@@ -8,6 +8,8 @@ use App\Providers\AppServiceProvider;
 use App\Providers\AuditServiceProvider;
 use App\Providers\CustomersServiceProvider;
 use App\Providers\FeesServiceProvider;
+use App\Providers\LedgerServiceProvider;
+use App\Providers\PaymentsServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -16,4 +18,6 @@ return [
     AuditServiceProvider::class,
     CustomersServiceProvider::class,
     FeesServiceProvider::class,
+    LedgerServiceProvider::class,
+    PaymentsServiceProvider::class,
 ];

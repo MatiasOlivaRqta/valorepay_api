@@ -199,6 +199,37 @@ final readonly class Cvu
         return $this->balanceInCents;
     }
 
+    public function debit(int $amountInCents): self
+    {
+        if ($amountInCents <= 0) {
+            throw new Exceptions\InvalidAmountException;
+        }
+
+        if ($amountInCents > $this->balanceInCents) {
+            throw new Exceptions\InsufficientBalanceException;
+        }
+
+        return $this->withBalance($this->balanceInCents - $amountInCents);
+    }
+
+    public function credit(int $amountInCents): self
+    {
+        if ($amountInCents <= 0 || $this->balanceInCents > PHP_INT_MAX - $amountInCents) {
+            throw new Exceptions\InvalidAmountException;
+        }
+
+        return $this->withBalance($this->balanceInCents + $amountInCents);
+    }
+
+    private function withBalance(int $balanceInCents): self
+    {
+        return self::restore(new CvuState(
+            $this->id, $this->customerId, $this->provider, $this->number,
+            $this->alias, $balanceInCents, $this->active, $this->createdAt,
+            $this->closedAt, $this->deactivatedWithCustomer,
+        ));
+    }
+
     public function isActive(): bool
     {
         return $this->active;
