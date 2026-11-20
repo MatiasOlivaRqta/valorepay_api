@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Middleware\TokenFromCookie;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Http\Request;
@@ -41,7 +42,6 @@ use ValorePay\Customers\Infrastructure\Accounts\CustomerAccounts;
 use ValorePay\Customers\Infrastructure\Accounts\CustomerCvuStatus;
 use ValorePay\Customers\Infrastructure\Audit\AuditTrail;
 use ValorePay\Customers\Infrastructure\Fees\CustomerFees;
-use ValorePay\Customers\Infrastructure\Http\Auth\TokenFromCookie;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditGateway;
 use ValorePay\Customers\Infrastructure\IdentityVerification\Didit\DiditWebhookSignature;
 use ValorePay\Customers\Infrastructure\Lock\CacheCustomerDeactivationLock;
