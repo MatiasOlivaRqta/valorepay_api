@@ -25,6 +25,7 @@ use ValorePay\Accounts\Application\Exceptions\CustomerNotActiveException;
 use ValorePay\Accounts\Application\Exceptions\CustomerNotFoundException as AccountsCustomerNotFoundException;
 use ValorePay\Accounts\Application\Exceptions\CustomerWithoutTaxIdException;
 use ValorePay\Accounts\Application\Exceptions\CvuNotFoundException;
+use ValorePay\Accounts\Application\Exceptions\InsufficientBalanceException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
@@ -57,11 +58,22 @@ use ValorePay\Fees\Domain\Fee\Exceptions\FeeAccountWithoutCustomerException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyActiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeAlreadyInactiveException;
 use ValorePay\Fees\Domain\Fee\Exceptions\FeeNotActiveException;
+use ValorePay\Payments\Application\Exceptions\BankUnavailableException as PaymentsBankUnavailableException;
+use ValorePay\Payments\Application\Exceptions\DestinationNotFoundException;
+use ValorePay\Payments\Application\Exceptions\IdempotencyKeyRequiredException;
+use ValorePay\Payments\Application\Exceptions\IdempotencyKeyReusedException;
+use ValorePay\Payments\Application\Exceptions\TransferRejectedException;
 
 final class ErrorMap
 {
     /** @var array<class-string<Throwable>, array{status: int, code: ErrorCode, message: string}> */
     public const ERRORS = [
+        InsufficientBalanceException::class => ['status' => 422, 'code' => ErrorCode::InsufficientBalance, 'message' => 'Insufficient balance.'],
+        IdempotencyKeyRequiredException::class => ['status' => 400, 'code' => ErrorCode::IdempotencyKeyRequired, 'message' => 'The Idempotency-Key header is required.'],
+        IdempotencyKeyReusedException::class => ['status' => 409, 'code' => ErrorCode::IdempotencyKeyReused, 'message' => 'The idempotency key was already used for a different request.'],
+        DestinationNotFoundException::class => ['status' => 422, 'code' => ErrorCode::DestinationNotFound, 'message' => 'Destination account not found.'],
+        TransferRejectedException::class => ['status' => 422, 'code' => ErrorCode::TransferRejected, 'message' => 'The bank rejected the transfer.'],
+        PaymentsBankUnavailableException::class => ['status' => 503, 'code' => ErrorCode::BankUnavailable, 'message' => 'The bank is unavailable. Please try again.'],
         ClientInvalidCredentialsException::class => ['status' => 401, 'code' => ErrorCode::InvalidCredentials, 'message' => 'Invalid credentials.'],
         ClientTooManyLogInAttemptsException::class => ['status' => 429, 'code' => ErrorCode::TooManyLogInAttempts, 'message' => 'Too many login attempts. Try again later.'],
         ClientInvalidTwoFactorCodeException::class => ['status' => 422, 'code' => ErrorCode::InvalidTwoFactorCode, 'message' => 'Invalid two-factor code.'],

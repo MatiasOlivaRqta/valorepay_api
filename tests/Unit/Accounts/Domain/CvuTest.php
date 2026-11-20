@@ -11,6 +11,8 @@ use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyActiveException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyClosedException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuAlreadyInactiveException;
 use ValorePay\Accounts\Domain\Cvu\Exceptions\CvuNotDeactivatedWithCustomerException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\InsufficientBalanceException;
+use ValorePay\Accounts\Domain\Cvu\Exceptions\InvalidAmountException;
 use ValorePay\Accounts\Domain\Cvu\Provider;
 
 function domainCvu(): Cvu
@@ -94,3 +96,20 @@ it('clears the customer mark when reactivated manually or closed', function (): 
     expect($reactivated->isDeactivatedWithCustomer())->toBeFalse()
         ->and($closed->isDeactivatedWithCustomer())->toBeFalse();
 });
+
+it('debits and credits the balance', function (): void {
+    $cvu = domainCvu()->credit(100000)->debit(40000);
+
+    expect($cvu->balanceInCents())->toBe(60000);
+});
+
+it('rejects a debit above the balance', function (): void {
+    domainCvu()->credit(100000)->debit(100001);
+})->throws(InsufficientBalanceException::class);
+
+it('rejects debits and credits of zero or less', function (Closure $move): void {
+    $move(domainCvu()->credit(100000));
+})->with([
+    'debit zero' => [fn (Cvu $cvu) => $cvu->debit(0)],
+    'credit negative' => [fn (Cvu $cvu) => $cvu->credit(-1)],
+])->throws(InvalidAmountException::class);

@@ -7,13 +7,16 @@ namespace App\Providers;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use ValorePay\Accounts\Application\Contracts\BalanceTransactionManagerInterface;
 use ValorePay\Accounts\Application\Contracts\BankGatewayInterface;
 use ValorePay\Accounts\Application\Contracts\CustomerDirectoryInterface;
 use ValorePay\Accounts\Application\Contracts\CvuAuditTrailInterface;
 use ValorePay\Accounts\Application\Contracts\CvuRetrySchedulerInterface;
+use ValorePay\Accounts\Application\Contracts\OpeningBalanceLedgerInterface;
 use ValorePay\Accounts\Application\Contracts\TwoFactorConfirmationInterface;
 use ValorePay\Accounts\Application\OpenCustomerCvu\OpenCustomerCvuHandler;
 use ValorePay\Accounts\Application\RetryCustomerCvu\RetryCustomerCvuHandler;
+use ValorePay\Accounts\Domain\Cvu\CvuBalanceRepositoryInterface;
 use ValorePay\Accounts\Domain\Cvu\CvuRepositoryInterface;
 use ValorePay\Accounts\Domain\Cvu\Provider;
 use ValorePay\Accounts\Domain\PendingCvu\PendingCvuRepositoryInterface;
@@ -23,7 +26,11 @@ use ValorePay\Accounts\Infrastructure\Bank\BankSimulator\BankSimulatorClient;
 use ValorePay\Accounts\Infrastructure\Bank\BankSimulator\BankSimulatorGateway;
 use ValorePay\Accounts\Infrastructure\Bank\CircuitBreaker;
 use ValorePay\Accounts\Infrastructure\Bank\FailoverBankGateway;
+use ValorePay\Accounts\Infrastructure\Console\OpeningBalanceCommand;
 use ValorePay\Accounts\Infrastructure\Customers\CustomerDirectory;
+use ValorePay\Accounts\Infrastructure\Ledger\OpeningBalanceLedger;
+use ValorePay\Accounts\Infrastructure\Persistence\BalanceTransactionManager;
+use ValorePay\Accounts\Infrastructure\Persistence\Eloquent\EloquentCvuBalanceRepository;
 use ValorePay\Accounts\Infrastructure\Persistence\Eloquent\EloquentCvuRepository;
 use ValorePay\Accounts\Infrastructure\Persistence\Eloquent\EloquentPendingCvuRepository;
 use ValorePay\Accounts\Infrastructure\Queue\QueuedCvuRetryScheduler;
@@ -32,6 +39,9 @@ final class AccountsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(CvuBalanceRepositoryInterface::class, EloquentCvuBalanceRepository::class);
+        $this->app->bind(OpeningBalanceLedgerInterface::class, OpeningBalanceLedger::class);
+        $this->app->bind(BalanceTransactionManagerInterface::class, BalanceTransactionManager::class);
         $this->app->bind(BankGatewayInterface::class, function (): FailoverBankGateway {
             $banks = [];
 
@@ -76,6 +86,8 @@ final class AccountsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->commands([OpeningBalanceCommand::class]);
+
         if ($this->app->routesAreCached()) {
             return;
         }

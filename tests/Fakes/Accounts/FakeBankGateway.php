@@ -29,6 +29,10 @@ final class FakeBankGateway implements BankGatewayInterface
 
     public bool $aliasTaken = false;
 
+    public int $aliasLookupAttempts = 0;
+
+    public ?\RuntimeException $aliasLookupFailure = null;
+
     public ?\RuntimeException $aliasFailure = null;
 
     public ?\RuntimeException $createFailure = null;
